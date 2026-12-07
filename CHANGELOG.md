@@ -1,3 +1,10 @@
+AssetsManager - League of Legends | v4.2.0.1
+
+Bug Fixes
+  - Explorer / Restored loading archived comparison backups directly into the Explorer tree in RESULT mode with status badges, status-grouping toggle, and View Changes context menu action.
+  - Explorer / Restored Ctrl+Click, Shift+Click range selection, Ctrl+A, and batch context menu actions across both the Explorer tree and GridView Gallery.
+  - Explorer / Added full Explorer context menu actions to GridView Gallery cards and fixed clipped hover borders with crisp rounded 10px corners.
+
 AssetsManager - League of Legends | v4.2.0.0
 
 MAJOR UPDATE
@@ -85,6 +92,7 @@ Bug Fixes
   - Comparator / Guard source selection handlers against unhandled async errors and prevent duplicate base WAD auto-syncs.
 
 >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
+
 AssetsManager - League of Legends | v4.1.0.12
 
 HOTFIX UPDATE

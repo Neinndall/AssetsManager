@@ -214,15 +214,21 @@ namespace AssetsManager.Views.Controls.Explorer
             }
         }
 
+        public async Task ResetToDefaultStateAsync()
+        {
+            EnsureInitialized();
+            ViewModel.PinnedFilesManager.PinnedFiles.Clear();
+            ViewModel.PinnedFilesManager.SelectedFile = null;
+            _currentImageNode = null;
+            if (ExplorerPreviewService != null) await ExplorerPreviewService.ResetPreviewAsync();
+            UpdateLayoutColumns();
+        }
+
         private async void CloseAllTabs_Click(object sender, RoutedEventArgs e)
         {
             try
             {
-                ViewModel.PinnedFilesManager.PinnedFiles.Clear();
-                ViewModel.PinnedFilesManager.SelectedFile = null;
-                _currentImageNode = null;
-                if (ExplorerPreviewService != null) await ExplorerPreviewService.ResetPreviewAsync();
-                UpdateLayoutColumns();
+                await ResetToDefaultStateAsync();
             }
             catch (Exception ex)
             {

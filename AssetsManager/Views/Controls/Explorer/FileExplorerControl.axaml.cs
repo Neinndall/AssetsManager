@@ -66,6 +66,12 @@ namespace AssetsManager.Views.Controls.Explorer
 
         private string _currentRootPath;
         private string _currentMode = "PBE";
+        private string _previousSourceMode = "PBE";
+        private bool _isBackupMode;
+        private bool _isBackupSortingEnabled;
+        private string _backupJsonPath;
+        private string _newLolPath;
+        private string _oldLolPath;
         private bool _isGridMode;
         private bool _isBreadcrumbEnabled = true;
         private bool _isFavoritesEnabled = true;
@@ -77,6 +83,11 @@ namespace AssetsManager.Views.Controls.Explorer
         private readonly HashSet<FileSystemNodeModel> _expandedAudioBanks = new();
         private readonly HashSet<FileSystemNodeModel> _loadingNodes = new();
         private readonly HashSet<TreeViewItem> _wiredContainers = new();
+        private readonly HashSet<FileSystemNodeModel> _multiSelectedNodes = new();
+        private FileSystemNodeModel _selectionAnchorNode;
+
+        public bool IsBackupMode => _isBackupMode;
+        public bool IsWadSourceMode => _currentMode is "PBE" or "LIVE";
 
         public FileExplorerControl()
         {
@@ -116,7 +127,7 @@ namespace AssetsManager.Views.Controls.Explorer
             {
                 if (_expandedAudioBanks.Add(node) && TreeBuilderService != null)
                 {
-                    await TreeBuilderService.ExpandAudioBankAsync(node, RootNodes, _currentRootPath);
+                    await TreeBuilderService.ExpandAudioBankAsync(node, RootNodes, _currentRootPath, _newLolPath, _oldLolPath);
                 }
                 return;
             }
@@ -174,11 +185,23 @@ namespace AssetsManager.Views.Controls.Explorer
         private void RefreshFavoritesVisibility()
         {
             int count = FavoritesManager?.Favorites?.Count ?? 0;
-            FavoritesSection.IsVisible = _isFavoritesEnabled && count > 0;
+            bool showFavorites = !_isBackupMode && _isFavoritesEnabled && count > 0;
+            FavoritesSection.IsVisible = showFavorites;
             TxtFavCount.Text = count.ToString();
-            FavoritesScroll.IsVisible = _isFavoritesEnabled && _isFavoritesExpanded && count > 0;
+            FavoritesScroll.IsVisible = showFavorites && _isFavoritesExpanded;
             IconFavChevron.Kind = _isFavoritesExpanded ? MaterialIconKind.ChevronDown : MaterialIconKind.ChevronRight;
             IconFavoritesToggle.Kind = _isFavoritesEnabled ? MaterialIconKind.Star : MaterialIconKind.StarOutline;
+        }
+
+        private void ClearBackupModeState()
+        {
+            _isBackupMode = false;
+            _backupJsonPath = null;
+            _newLolPath = null;
+            _oldLolPath = null;
+            ResultModeBanner.IsVisible = false;
+            IconLoadResults.Foreground = new SolidColorBrush(Color.Parse("#F59E0B"));
+            RefreshFavoritesVisibility();
         }
 
         public async Task InitializeWithMode(string mode)
@@ -189,7 +212,9 @@ namespace AssetsManager.Views.Controls.Explorer
                 normalized = AppSettings?.PreferredClient == PreferredClient.LIVE ? "LIVE" : "PBE";
             }
 
+            ClearBackupModeState();
             _currentMode = normalized;
+            _previousSourceMode = normalized;
             UpdateModeButtons(normalized);
 
             if (normalized == "PBE")
@@ -236,6 +261,8 @@ namespace AssetsManager.Views.Controls.Explorer
             _isLoading = true;
 
             _expandedAudioBanks.Clear();
+            ClearMultiSelection();
+            _selectionAnchorNode = null;
             WadSearchBoxService?.InvalidateIndex(RootNodes);
             RootNodes.Clear();
             _currentRootPath = rootPath;
@@ -307,7 +334,9 @@ namespace AssetsManager.Views.Controls.Explorer
             var folders = await top.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = "Select Local Directory to Explore" });
             if (folders.Count > 0)
             {
+                ClearBackupModeState();
                 _currentMode = "LOCAL";
+                _previousSourceMode = "LOCAL";
                 UpdateModeButtons("LOCAL");
                 await MountSourceAsync(folders[0].Path.LocalPath, isWadMode: false, label: "LOCAL");
             }
@@ -315,6 +344,11 @@ namespace AssetsManager.Views.Controls.Explorer
 
         private async void ReloadTree_Click(object sender, RoutedEventArgs e)
         {
+            if (_isBackupMode && !string.IsNullOrEmpty(_backupJsonPath))
+            {
+                await BuildTreeFromBackupAsync(_backupJsonPath);
+                return;
+            }
             bool isWad = _currentMode is "PBE" or "LIVE";
             await MountSourceAsync(_currentRootPath, isWad, _currentMode);
         }
@@ -334,41 +368,139 @@ namespace AssetsManager.Views.Controls.Explorer
             var top = TopLevel.GetTopLevel(this);
             if (top?.StorageProvider == null) return;
 
+            IStorageFolder startLocation = null;
+            if (!string.IsNullOrWhiteSpace(DirectoriesCreator?.WadComparisonSavePath) &&
+                Directory.Exists(DirectoriesCreator.WadComparisonSavePath))
+            {
+                startLocation = await top.StorageProvider.TryGetFolderFromPathAsync(DirectoriesCreator.WadComparisonSavePath);
+            }
+
             var files = await top.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
             {
-                Title = "Load Archived Comparison Results (.json)",
+                Title = "Select a comparison result file (.json)",
                 AllowMultiple = false,
+                SuggestedStartLocation = startLocation,
                 FileTypeFilter = new[]
                 {
-                    new FilePickerFileType("Comparison Archive (*.json)") { Patterns = new[] { "*.json" } }
+                    new FilePickerFileType("WadComparison (*.json)") { Patterns = new[] { "*.json" } }
                 }
             });
 
             if (files.Count == 0) return;
 
             string jsonPath = files[0].Path.LocalPath;
+            await BuildTreeFromBackupAsync(jsonPath);
+        }
+
+        private async Task BuildTreeFromBackupAsync(string jsonPath)
+        {
+            if (TreeBuilderService == null || string.IsNullOrWhiteSpace(jsonPath)) return;
+
+            _loadCts?.Cancel();
+            _loadCts?.Dispose();
+            _loadCts = new CancellationTokenSource();
+            var ct = _loadCts.Token;
+            int myGen = ++_loadGeneration;
+            _isLoading = true;
+
+            if (_currentMode is "PBE" or "LIVE" or "LOCAL")
+            {
+                _previousSourceMode = _currentMode;
+            }
+
+            _isBackupMode = true;
+            _backupJsonPath = jsonPath;
+            _currentMode = "RESULT";
+            _currentRootPath = null;
+            _newLolPath = null;
+            _oldLolPath = null;
+
+            UpdateModeButtons("RESULT");
+            ResultModeBanner.IsVisible = true;
+            TxtResultFileName.Text = Path.GetFileNameWithoutExtension(jsonPath);
+            ToolTip.SetTip(ResultModeBanner, jsonPath);
+            IconLoadResults.Foreground = new SolidColorBrush(Color.Parse("#2DD4BF"));
+            UpdateBackupSortIcon();
+            RefreshFavoritesVisibility();
+
+            _expandedAudioBanks.Clear();
+            ClearMultiSelection();
+            _selectionAnchorNode = null;
+            WadSearchBoxService?.InvalidateIndex(RootNodes);
+            RootNodes.Clear();
+
+            if (FilePreviewer != null)
+            {
+                await FilePreviewer.ResetToDefaultStateAsync();
+            }
+
+            EmptyTreeState.IsVisible = false;
+            LoadingOverlay.IsVisible = true;
+            TxtLoadingStatus.Text = "Loading comparison backup...";
+
             try
             {
-                string json = await File.ReadAllTextAsync(jsonPath);
-                var historyData = Newtonsoft.Json.JsonConvert.DeserializeObject<Views.Models.Wad.WadComparisonData>(json);
-                if (historyData?.Diffs == null || historyData.Diffs.Count == 0)
+                if (HashResolverService?.HasLocalHashCatalogs == true)
                 {
-                    CustomMessageBoxService?.ShowInfo("Load Results", "The selected JSON file does not contain comparison diffs.", top as Window ?? App.MainWindowInstance);
-                    return;
+                    TxtLoadingStatus.Text = "Loading hash catalogs...";
+                    await HashResolverService.LoadAllHashesAsync().WaitAsync(ct);
                 }
 
-                var resultWindow = App.ServiceProvider.GetService(typeof(Views.Dialogs.WadComparisonResultWindow)) as Views.Dialogs.WadComparisonResultWindow;
-                if (resultWindow != null)
-                {
-                    resultWindow.Initialize(historyData.Diffs, historyData.OldLolPath, historyData.NewLolPath, jsonPath, Path.GetFileNameWithoutExtension(jsonPath));
-                    resultWindow.Show(top as Window ?? App.MainWindowInstance);
-                }
+                ct.ThrowIfCancellationRequested();
+                TxtLoadingStatus.Text = "Building backup tree...";
+
+                var (nodes, newLolPath, oldLolPath) = await TreeBuilderService.BuildTreeFromBackupAsync(
+                    jsonPath,
+                    _isBackupSortingEnabled,
+                    ct);
+
+                ct.ThrowIfCancellationRequested();
+                _newLolPath = newLolPath;
+                _oldLolPath = oldLolPath;
+
+                RootNodes.ReplaceRange(nodes);
+                WadSearchBoxService?.RebuildIndex(RootNodes);
+                EmptyTreeState.IsVisible = RootNodes.Count == 0;
+                LogService?.LogDebug($"Explorer mounted comparison backup: {jsonPath}");
             }
+            catch (OperationCanceledException) { }
             catch (Exception ex)
             {
-                LogService?.LogError(ex, $"Failed to load comparison results from '{jsonPath}'.");
-                CustomMessageBoxService?.ShowError("Load Results", ex.Message, top as Window ?? App.MainWindowInstance);
+                LogService?.LogError(ex, $"Failed to build tree from backup '{jsonPath}'.");
+                EmptyTreeState.IsVisible = true;
+                var top = TopLevel.GetTopLevel(this);
+                CustomMessageBoxService?.ShowError("Load Results", $"Failed to build tree from backup: {ex.Message}", top as Window ?? App.MainWindowInstance);
             }
+            finally
+            {
+                if (myGen == _loadGeneration)
+                {
+                    _isLoading = false;
+                    LoadingOverlay.IsVisible = false;
+                }
+            }
+        }
+
+        private async void ToggleBackupSort_Click(object sender, RoutedEventArgs e)
+        {
+            if (!_isBackupMode || string.IsNullOrEmpty(_backupJsonPath)) return;
+            _isBackupSortingEnabled = !_isBackupSortingEnabled;
+            UpdateBackupSortIcon();
+            await BuildTreeFromBackupAsync(_backupJsonPath);
+        }
+
+        private void UpdateBackupSortIcon()
+        {
+            IconBackupSort.Foreground = new SolidColorBrush(Color.Parse(_isBackupSortingEnabled ? "#2DD4BF" : "#94A3B8"));
+        }
+
+        private async void ExitResultMode_Click(object sender, RoutedEventArgs e)
+        {
+            if (FilePreviewer != null)
+            {
+                await FilePreviewer.ResetToDefaultStateAsync();
+            }
+            await InitializeWithMode(_previousSourceMode);
         }
 
         private void ToggleBreadcrumb_Click(object sender, RoutedEventArgs e)
@@ -548,9 +680,63 @@ namespace AssetsManager.Views.Controls.Explorer
             }
         }
 
+        private void ClearMultiSelection()
+        {
+            foreach (var n in _multiSelectedNodes)
+            {
+                n.IsMultiSelected = false;
+            }
+            _multiSelectedNodes.Clear();
+        }
+
+        private void SetNodeMultiSelected(FileSystemNodeModel node, bool selected)
+        {
+            if (node == null) return;
+            node.IsMultiSelected = selected;
+            if (selected) _multiSelectedNodes.Add(node);
+            else _multiSelectedNodes.Remove(node);
+        }
+
+        private List<FileSystemNodeModel> CollectVisibleTreeNodes()
+        {
+            var result = new List<FileSystemNodeModel>();
+            void Walk(IEnumerable<FileSystemNodeModel> nodes)
+            {
+                if (nodes == null) return;
+                foreach (var n in nodes)
+                {
+                    if (!n.IsVisible || n.Name == "Loading...") continue;
+                    result.Add(n);
+                    if (n.IsExpanded && n.HasLoadedChildren)
+                    {
+                        Walk(n.LoadedChildren);
+                    }
+                }
+            }
+            Walk(RootNodes);
+            return result;
+        }
+
+        private void FileTreeView_KeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.Key == Key.A && e.KeyModifiers.HasFlag(KeyModifiers.Control))
+            {
+                var visible = CollectVisibleTreeNodes();
+                foreach (var n in visible) SetNodeMultiSelected(n, true);
+                e.Handled = true;
+            }
+            else if (e.Key == Key.Escape && _multiSelectedNodes.Count > 0)
+            {
+                ClearMultiSelection();
+                e.Handled = true;
+            }
+        }
+
         private async void FileTreeView_PointerPressed(object sender, PointerPressedEventArgs e)
         {
-            if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
+            var props = e.GetCurrentPoint(this).Properties;
+            if (!props.IsLeftButtonPressed && !props.IsRightButtonPressed) return;
+
             if (e.Source is Visual v)
             {
                 if (v is Button or ToggleButton || v.FindAncestorOfType<Button>() != null || v.FindAncestorOfType<ToggleButton>() != null)
@@ -559,6 +745,70 @@ namespace AssetsManager.Views.Controls.Explorer
                 var tvi = v as TreeViewItem ?? v.FindAncestorOfType<TreeViewItem>();
                 if (tvi?.DataContext is FileSystemNodeModel node)
                 {
+                    if (props.IsRightButtonPressed)
+                    {
+                        // Preserve existing multi-selection when right-clicking a selected item
+                        if (!_multiSelectedNodes.Contains(node))
+                        {
+                            ClearMultiSelection();
+                            _selectionAnchorNode = node;
+                            FileTreeView.SelectedItem = node;
+                        }
+                        return;
+                    }
+
+                    bool isCtrl = e.KeyModifiers.HasFlag(KeyModifiers.Control);
+                    bool isShift = e.KeyModifiers.HasFlag(KeyModifiers.Shift);
+
+                    if (isShift)
+                    {
+                        var visible = CollectVisibleTreeNodes();
+                        var anchor = _selectionAnchorNode ?? FileTreeView.SelectedItem as FileSystemNodeModel;
+                        int targetIdx = visible.IndexOf(node);
+                        int anchorIdx = anchor != null ? visible.IndexOf(anchor) : -1;
+
+                        if (!isCtrl) ClearMultiSelection();
+
+                        if (targetIdx >= 0 && anchorIdx >= 0)
+                        {
+                            int start = Math.Min(anchorIdx, targetIdx);
+                            int end = Math.Max(anchorIdx, targetIdx);
+                            for (int i = start; i <= end; i++)
+                            {
+                                SetNodeMultiSelected(visible[i], true);
+                            }
+                        }
+                        else
+                        {
+                            SetNodeMultiSelected(node, true);
+                            _selectionAnchorNode = node;
+                        }
+
+                        FileTreeView.SelectedItem = node;
+                        e.Handled = true;
+                        return;
+                    }
+
+                    if (isCtrl)
+                    {
+                        if (_multiSelectedNodes.Count == 0 &&
+                            FileTreeView.SelectedItem is FileSystemNodeModel prevSelected &&
+                            !ReferenceEquals(prevSelected, node))
+                        {
+                            SetNodeMultiSelected(prevSelected, true);
+                        }
+
+                        SetNodeMultiSelected(node, !node.IsMultiSelected);
+                        _selectionAnchorNode = node;
+                        FileTreeView.SelectedItem = node;
+                        e.Handled = true;
+                        return;
+                    }
+
+                    // Normal left click clears multi-selection and sets new anchor
+                    if (_multiSelectedNodes.Count > 0) ClearMultiSelection();
+                    _selectionAnchorNode = node;
+
                     if (IsAudioBankNode(node))
                     {
                         FileTreeView.SelectedItem = node;
@@ -567,7 +817,7 @@ namespace AssetsManager.Views.Controls.Explorer
                         {
                             if (_expandedAudioBanks.Add(node) && TreeBuilderService != null)
                             {
-                                await TreeBuilderService.ExpandAudioBankAsync(node, RootNodes, _currentRootPath);
+                                await TreeBuilderService.ExpandAudioBankAsync(node, RootNodes, _currentRootPath, _newLolPath, _oldLolPath);
                             }
                             node.IsExpanded = true;
                         }
@@ -636,6 +886,65 @@ namespace AssetsManager.Views.Controls.Explorer
         private FileSystemNodeModel ResolveContextNode(object sender)
             => (sender as Control)?.DataContext as FileSystemNodeModel ?? FileTreeView.SelectedItem as FileSystemNodeModel;
 
+        private void TreeNodeContextMenu_Opening(object sender, System.ComponentModel.CancelEventArgs e)
+        {
+            if (sender is not ContextMenu menu) return;
+            var node = (menu.PlacementTarget as Control)?.DataContext as FileSystemNodeModel ?? FileTreeView.SelectedItem as FileSystemNodeModel;
+
+            bool canViewChanges = node?.ChunkDiff != null && node.Status != DiffStatus.Dependency;
+            bool canPin = node != null && !FileSystemNodeModel.CanHaveChildren(node.Type);
+            bool isWadMode = _currentMode is "PBE" or "LIVE";
+
+            foreach (var item in menu.Items)
+            {
+                if (item is Control ctl && ctl.Tag is string tag)
+                {
+                    switch (tag)
+                    {
+                        case "ViewChanges":
+                        case "ViewChangesSep":
+                            ctl.IsVisible = canViewChanges;
+                            break;
+                        case "PinNode":
+                            ctl.IsEnabled = canPin;
+                            break;
+                        case "AddFavorite":
+                            ctl.IsEnabled = isWadMode && !_isBackupMode;
+                            break;
+                        case "WatchAsset":
+                            ctl.IsEnabled = isWadMode && !_isBackupMode && node?.Type == NodeType.VirtualFile;
+                            break;
+                    }
+                }
+            }
+        }
+
+        private async void CtxViewChanges_Click(object sender, RoutedEventArgs e)
+        {
+            var node = ResolveContextNode(sender);
+            await ShowNodeChangesAsync(node);
+        }
+
+        public async Task ShowNodeChangesAsync(FileSystemNodeModel node)
+        {
+            if (node?.ChunkDiff == null || node.Status == DiffStatus.Dependency || DiffViewService == null) return;
+
+            string oldPath = _isBackupMode ? null : _oldLolPath;
+            string newPath = _isBackupMode ? null : _newLolPath;
+            var owner = TopLevel.GetTopLevel(this) as Window ?? App.MainWindowInstance;
+            await DiffViewService.ShowWadDiffAsync(node.ChunkDiff, oldPath, newPath, owner, _isBackupMode ? _backupJsonPath : null);
+        }
+
+        private List<FileSystemNodeModel> ResolveBatchTargetNodes(object sender)
+        {
+            var contextNode = ResolveContextNode(sender);
+            if (TreeUIManager != null)
+            {
+                return TreeUIManager.GetSelectedNodes(RootNodes, contextNode);
+            }
+            return contextNode != null ? new List<FileSystemNodeModel> { contextNode } : new List<FileSystemNodeModel>();
+        }
+
         private async void CtxPinNode_Click(object sender, RoutedEventArgs e)
         {
             var node = ResolveContextNode(sender);
@@ -644,8 +953,12 @@ namespace AssetsManager.Views.Controls.Explorer
 
         private void CtxAddFavorite_Click(object sender, RoutedEventArgs e)
         {
-            var node = ResolveContextNode(sender);
-            if (node == null || FavoritesManager == null) return;
+            AddNodeToFavorites(ResolveContextNode(sender));
+        }
+
+        public void AddNodeToFavorites(FileSystemNodeModel node)
+        {
+            if (node == null || FavoritesManager == null || _isBackupMode) return;
 
             var nodePath = TreeUIManager?.FindNodePath(RootNodes, node);
             string favoritePath = nodePath != null && nodePath.Count > 0
@@ -660,10 +973,10 @@ namespace AssetsManager.Views.Controls.Explorer
         }
 
         private async void CtxExportSmart_Click(object sender, RoutedEventArgs e)
-            => await ExportNodeAsync(ResolveContextNode(sender), smart: true);
+            => await ExportNodesBatchAsync(ResolveBatchTargetNodes(sender), smart: true);
 
         private async void CtxExportRaw_Click(object sender, RoutedEventArgs e)
-            => await ExportNodeAsync(ResolveContextNode(sender), smart: false);
+            => await ExportNodesBatchAsync(ResolveBatchTargetNodes(sender), smart: false);
 
         private async Task ExportNodeAsync(FileSystemNodeModel node, bool smart)
         {
@@ -713,18 +1026,16 @@ namespace AssetsManager.Views.Controls.Explorer
 
         private async void CtxAddToMerger_Click(object sender, RoutedEventArgs e)
         {
-            var node = ResolveContextNode(sender);
-            if (node != null && ImageMergerService != null)
-            {
-                bool added = await ImageMergerService.AddNodeAsync(node);
-                if (!added) LogService?.LogWarning($"'{node.Name}' is not a supported image or texture.");
-            }
+            var nodes = ResolveBatchTargetNodes(sender);
+            if (nodes.Count > 0) await AddNodesToMergerAsync(nodes);
         }
 
         private async void CtxWatchAsset_Click(object sender, RoutedEventArgs e)
+            => await WatchNodeAsync(ResolveContextNode(sender));
+
+        public async Task WatchNodeAsync(FileSystemNodeModel node)
         {
-            var node = ResolveContextNode(sender);
-            if (node == null || AssetWatcherService == null || TreeUIManager == null) return;
+            if (node == null || AssetWatcherService == null || TreeUIManager == null || _isBackupMode) return;
 
             try
             {
@@ -751,13 +1062,14 @@ namespace AssetsManager.Views.Controls.Explorer
 
         private async void CtxCopyPath_Click(object sender, RoutedEventArgs e)
         {
-            var node = ResolveContextNode(sender);
-            if (node == null) return;
+            var nodes = ResolveBatchTargetNodes(sender);
+            if (nodes.Count == 0) return;
             var top = TopLevel.GetTopLevel(this);
             if (top?.Clipboard != null)
             {
-                await top.Clipboard.SetTextAsync(node.VirtualPath ?? node.Name);
-                LogService?.Log($"Copied path: {node.VirtualPath ?? node.Name}");
+                string text = string.Join(Environment.NewLine, nodes.Select(n => n.VirtualPath ?? n.Name));
+                await top.Clipboard.SetTextAsync(text);
+                LogService?.Log(nodes.Count == 1 ? $"Copied path: {text}" : $"Copied {nodes.Count} paths.");
             }
         }
 

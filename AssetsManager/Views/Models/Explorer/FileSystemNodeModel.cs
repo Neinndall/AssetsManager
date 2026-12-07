@@ -251,6 +251,11 @@ namespace AssetsManager.Views.Models.Explorer
 
         public Material.Icons.MaterialIconKind NodeIconKind => NodeIconResolver.Resolve(this).Kind;
         public Avalonia.Media.IBrush NodeIconColor => NodeIconResolver.Resolve(this).Color;
+        public Avalonia.Media.IBrush NodeNameBrush => NodeIconResolver.ResolveNodeNameBrush(this);
+        public bool HasStatusBadge => Status != DiffStatus.Unchanged && !IsGroupingFolder;
+        public string StatusBadgeText => NodeIconResolver.ResolveStatusBadgeText(Status);
+        public Avalonia.Media.IBrush StatusBadgeBackground => NodeIconResolver.ResolveStatusBadgeBackground(Status);
+        public Avalonia.Media.IBrush StatusBadgeForeground => NodeIconResolver.ResolveStatusForeground(Status);
 
         private bool _isSelected;
         public bool IsSelected

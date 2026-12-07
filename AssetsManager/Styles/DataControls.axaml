@@ -292,22 +292,34 @@
     <Setter Property="Height" Value="11" />
   </Style>
 
-  <!-- Content Browser / Gallery Tile (Explorer Pane 2) -->
+  <!-- Content Browser / Gallery Tile (Explorer Pane 2 — Overlay Pattern for crisp 10px corners) -->
   <Style Selector="Border.gallery-tile">
     <Setter Property="Background" Value="#101622" />
-    <Setter Property="BorderBrush" Value="#1C2433" />
-    <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="10" />
     <Setter Property="Cursor" Value="Hand" />
     <Setter Property="Transitions">
       <Transitions>
-        <BrushTransition Property="BorderBrush" Duration="0:0:0.12" />
         <BrushTransition Property="Background" Duration="0:0:0.12" />
       </Transitions>
     </Setter>
   </Style>
   <Style Selector="Border.gallery-tile:pointerover">
     <Setter Property="Background" Value="#162033" />
+  </Style>
+  <Style Selector="Border.gallery-tile-outline">
+    <Setter Property="BorderBrush" Value="#1C2433" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="10" />
+    <Setter Property="IsHitTestVisible" Value="False" />
+    <Setter Property="Transitions">
+      <Transitions>
+        <BrushTransition Property="BorderBrush" Duration="0:0:0.12" />
+      </Transitions>
+    </Setter>
+  </Style>
+  <Style Selector="Border.gallery-tile:pointerover Border.gallery-tile-outline">
     <Setter Property="BorderBrush" Value="#38BDF8" />
+    <Setter Property="BorderThickness" Value="1.5" />
   </Style>
 </Styles>
