@@ -1,7 +1,7 @@
 AssetsManager - League of Legends | v4.2.0.1
 
 Improvements
-  - 3D Studio / Expanded the 3D viewport and timeline deck edge-to-edge across the center pane with hairline dividers.
+  - 3D Studio / Expanded the 3D viewport and timeline deck edge-to-edge with hairline dividers, a softer obsidian viewport background, and borderless active toggle icons.
 
 Bug Fixes
   - 3D Studio / Prevented the Asset Browser scrollbar from overlapping folder count badges and the Add to Scene button.
