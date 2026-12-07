@@ -1,8 +1,8 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Numerics;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
+using Avalonia.Media;
+using Avalonia.Media.Imaging;
 using AssetsManager.Services.Viewer.Animation;
 using AssetsManager.Services.Viewer.Runtime;
 using AssetsManager.Views.Models.Viewer;
@@ -244,14 +244,7 @@ namespace AssetsManager.Tests.xUnit.Services.Viewer.Map
 
         private static MapTextureImage Image(byte value)
         {
-            BitmapSource bitmap = BitmapSource.Create(
-                1,
-                1,
-                96,
-                96,
-                PixelFormats.Bgra32,
-                null,
-                new byte[] { value, value, value, 255 },
+            Bitmap bitmap = AvaloniaTestBitmapHelpers.CreateBgra32Bitmap(1, 1, new byte[] { value, value, value, 255 },
                 4);
             bitmap.Freeze();
             return new MapTextureImage(new[] { bitmap });

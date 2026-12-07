@@ -1,0 +1,80 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:icons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+             x:Class="AssetsManager.Views.Controls.StatusBarView">
+
+  <UserControl.Styles>
+    <Style Selector="Button.status-cancel">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Padding" Value="5,4" />
+      <Setter Property="CornerRadius" Value="5" />
+      <Setter Property="Foreground" Value="#64748B" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Button.status-cancel:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="#26EF4444" />
+      <Setter Property="Foreground" Value="#F87171" />
+    </Style>
+  </UserControl.Styles>
+
+  <Border x:Name="MainStatusBarBorder"
+          Background="#0B0F15"
+          BorderBrush="#1C2433"
+          BorderThickness="0,1,0,0"
+          Padding="14,0"
+          Height="32"
+          IsVisible="False">
+    <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+      <!-- Semantic Status Icon -->
+      <icons:MaterialIcon x:Name="StatusIcon"
+                          Grid.Column="0"
+                          Kind="CheckCircleOutline"
+                          Width="14"
+                          Height="14"
+                          Foreground="#34D399"
+                          Margin="0,0,8,0"
+                          VerticalAlignment="Center" />
+
+      <!-- Status Text -->
+      <TextBlock x:Name="StatusTextBlock"
+                 Grid.Column="1"
+                 Text=""
+                 FontSize="11.5"
+                 FontWeight="Medium"
+                 Foreground="#94A3B8"
+                 VerticalAlignment="Center"
+                 TextTrimming="CharacterEllipsis" />
+
+      <!-- Clickable Progress Percentage (Clean IDE Text) -->
+      <Button x:Name="ProgressSummaryButton"
+              Grid.Column="2"
+              Classes="ghost"
+              Padding="6,2"
+              IsVisible="False"
+              Click="ProgressSummary_Click"
+              ToolTip.Tip="Click to view detailed progress"
+              Margin="8,0,0,0"
+              VerticalAlignment="Center">
+        <TextBlock x:Name="ProgressSummaryText"
+                   Text="0%"
+                   FontSize="11"
+                   FontWeight="Medium"
+                   Foreground="#94A3B8"
+                   VerticalAlignment="Center" />
+      </Button>
+
+      <!-- Discreet Cancel Active Task Icon -->
+      <Button x:Name="CancelTaskButton"
+              Grid.Column="3"
+              Classes="status-cancel"
+              IsVisible="False"
+              Click="CancelTask_Click"
+              ToolTip.Tip="Cancel operation"
+              Margin="2,0,0,0"
+              VerticalAlignment="Center">
+        <icons:MaterialIcon Kind="Close" Width="13" Height="13" />
+      </Button>
+    </Grid>
+  </Border>
+</UserControl>

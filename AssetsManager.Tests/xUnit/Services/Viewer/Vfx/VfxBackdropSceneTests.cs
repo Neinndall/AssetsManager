@@ -1,5 +1,5 @@
 using System.Numerics;
-using System.Windows.Media.Media3D;
+using AssetsManager.Utils.Viewport;
 using AssetsManager.Views.Models.Viewer;
 using Xunit;
 

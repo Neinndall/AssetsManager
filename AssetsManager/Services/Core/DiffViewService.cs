@@ -1,474 +1,328 @@
 using System;
-using System.Collections.Generic;
 using System.IO;
-using System.Linq;
-using System.Text.Json;
-using System.Text.Json.Serialization;
+using System.Text;
 using System.Threading.Tasks;
-using System.Windows;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
+using Avalonia.Controls;
+using Avalonia.Media.Imaging;
+using Avalonia.Threading;
 using Microsoft.Extensions.DependencyInjection;
-using LeagueToolkit.Core.Wad;
+using AssetsManager.Services.Explorer;
 using AssetsManager.Services.Formatting;
-using AssetsManager.Services.Parsers;
 using AssetsManager.Utils;
 using AssetsManager.Views.Dialogs;
 using AssetsManager.Views.Models.Wad;
-using AssetsManager.Services.Comparator;
-using AssetsManager.Services.Explorer;
-using AssetsManager.Views.Helpers;
-using AssetsManager.Services.Audio;
-using AssetsManager.Services.Viewer.Loading;
-using AssetsManager.Views.Models.Dialogs.Controls;
-using AssetsManager.Views.Models.Audio;
 
 namespace AssetsManager.Services.Core
 {
     public class DiffViewService
     {
         private readonly IServiceProvider _serviceProvider;
-        private readonly ContentFormatterService _contentFormatterService;
         private readonly WadContentProvider _wadContentProvider;
+        private readonly ContentFormatterService _contentFormatterService;
         private readonly CustomMessageBoxService _customMessageBoxService;
         private readonly LogService _logService;
-        private readonly AudioBankLinkerService _audioBankLinkerService;
-        private readonly SvgParser _svgParser;
 
         public DiffViewService(
             IServiceProvider serviceProvider,
-            ContentFormatterService contentFormatterService,
             WadContentProvider wadContentProvider,
+            ContentFormatterService contentFormatterService,
             CustomMessageBoxService customMessageBoxService,
-            LogService logService,
-            AudioBankLinkerService audioBankLinkerService,
-            SvgParser svgParser)
+            LogService logService)
         {
             _serviceProvider = serviceProvider;
-            _contentFormatterService = contentFormatterService;
             _wadContentProvider = wadContentProvider;
+            _contentFormatterService = contentFormatterService;
             _customMessageBoxService = customMessageBoxService;
             _logService = logService;
-            _audioBankLinkerService = audioBankLinkerService;
-            _svgParser = svgParser;
+        }
+
+        private sealed class DeferredLoadingScope : IDisposable
+        {
+            private readonly Window _owner;
+            private readonly string _title;
+            private readonly System.Threading.CancellationTokenSource _delayCts = new();
+            private LoadingDiffWindow _window;
+            private string _lastDescription = "Acquiring binary data...";
+            private double _lastProgress = 15;
+            private bool _disposed;
+
+            public DeferredLoadingScope(Window owner, string title, int delayMs = 150)
+            {
+                _owner = owner;
+                _title = title;
+                _ = ShowAfterDelayAsync(delayMs);
+            }
+
+            private async Task ShowAfterDelayAsync(int delayMs)
+            {
+                try
+                {
+                    await Task.Delay(delayMs, _delayCts.Token);
+                    await Dispatcher.UIThread.InvokeAsync(() =>
+                    {
+                        if (_disposed || _delayCts.IsCancellationRequested) return;
+                        _window = new LoadingDiffWindow();
+                        if (!string.IsNullOrWhiteSpace(_title)) _window.SetTitleText(_title);
+                        _window.UpdateStage(_lastDescription, _lastProgress);
+                        if (_owner != null && _owner.IsVisible) _window.Show(_owner);
+                        else _window.Show();
+                    }, DispatcherPriority.Render);
+                }
+                catch (OperationCanceledException) { }
+            }
+
+            public void Update(string description, double progress)
+            {
+                _lastDescription = description;
+                _lastProgress = progress;
+                _window?.UpdateStage(description, progress);
+            }
+
+            public async Task CompleteAndCloseAsync()
+            {
+                _delayCts.Cancel();
+                if (_window == null) return;
+
+                _window.UpdateStage("Ready", 100);
+                await Task.Delay(160);
+                await Dispatcher.UIThread.InvokeAsync(() =>
+                {
+                    if (_window != null)
+                    {
+                        try { _window.Close(); } catch { }
+                        _window = null;
+                    }
+                });
+            }
+
+            public void CloseNow()
+            {
+                _delayCts.Cancel();
+                if (_window != null)
+                {
+                    try { _window.Close(); } catch { }
+                    _window = null;
+                }
+            }
+
+            public void Dispose()
+            {
+                if (_disposed) return;
+                _disposed = true;
+                _delayCts.Cancel();
+                _delayCts.Dispose();
+                if (_window != null)
+                {
+                    var w = _window;
+                    _window = null;
+                    Dispatcher.UIThread.Post(() => { try { w.Close(); } catch { } });
+                }
+            }
         }
 
         public async Task ShowWadDiffAsync(SerializableChunkDiff diff, string oldPbePath, string newPbePath, Window owner, string sourceJsonPath = null)
         {
             if (diff == null) return;
-
-            var pathForCheck = diff.NewPath ?? diff.OldPath;
-            if (!SupportedFileTypes.IsDiffSupported(pathForCheck))
-            {
-                _customMessageBoxService.ShowInfo("Information", "This file type cannot be displayed in the difference viewer.", owner);
-                return;
-            }
-
-            string extension = Path.GetExtension(pathForCheck).ToLowerInvariant();
-
-            await RunWithLoadingAsync(owner, async loadingWindow =>
-            {
-                if (SupportedFileTypes.IsImage(pathForCheck))
-                {
-                    await HandleImageDiffAsync(diff, oldPbePath, newPbePath, owner, extension, loadingWindow);
-                }
-                else if (extension == ".bnk")
-                {
-                    await HandleParsedAudioBankDiffAsync(diff, oldPbePath, newPbePath, owner, loadingWindow, sourceJsonPath);
-                }
-                else if (extension == ".skn")
-                {
-                    await HandleSknDiffAsync(diff, oldPbePath, newPbePath, owner, loadingWindow);
-                }
-                else
-                {
-                    await HandleTextDiffAsync(diff, oldPbePath, newPbePath, owner, loadingWindow);
-                }
-            }, "WAD diff");
-        }
-
-        public async Task ShowBatchWadDiffAsync(List<SerializableChunkDiff> diffs, int startIndex, string oldPbePath, string newPbePath, Window owner, string sourceJsonPath = null)
-        {
-            if (diffs == null || diffs.Count == 0) return;
-
-            if (diffs.Count == 1)
-            {
-                await ShowWadDiffAsync(diffs[0], oldPbePath, newPbePath, owner, sourceJsonPath);
-                return;
-            }
-
-            var firstDiff = diffs[startIndex];
-            var pathForCheck = firstDiff.NewPath ?? firstDiff.OldPath;
-            bool isImageBatch = SupportedFileTypes.IsImage(pathForCheck);
-
-            await RunWithLoadingAsync(owner, async loadingWindow =>
-            {
-                if (isImageBatch)
-                {
-                    if (!diffs.All(d => SupportedFileTypes.IsImage(d.NewPath ?? d.OldPath)))
-                    {
-                        loadingWindow.Close();
-                        _customMessageBoxService.ShowError("Error", "Batch comparison only supports files of the same category (all Images).", owner);
-                        return;
-                    }
-
-                    await ProcessBatchInternalAsync(
-                        diffs,
-                        startIndex,
-                        oldPbePath,
-                        newPbePath,
-                        owner,
-                        loadingWindow,
-                        "texture",
-                        async (diff, dataType, oldData, newData, oldPath, newPath) =>
-                        {
-                            var ext = Path.GetExtension(diff.NewPath ?? diff.OldPath).ToLowerInvariant();
-                            var oldImage = await Task.Run(() => LoadDiffImage((byte[])oldData, ext));
-                            var newImage = await Task.Run(() => LoadDiffImage((byte[])newData, ext));
-                            return (oldImage, newImage, oldPath ?? diff.OldPath, newPath ?? diff.NewPath);
-                        },
-                        preparedImages =>
-                        {
-                            var imageDiffWindow = new ImageDiffWindow();
-                            imageDiffWindow.Owner = owner;
-                            imageDiffWindow.LoadingWindow = loadingWindow;
-                            imageDiffWindow.LoadAndDisplayPreloadedBatchAsync(preparedImages, startIndex);
-                            imageDiffWindow.ShowDialog();
-                            return Task.CompletedTask;
-                        });
-                }
-                else
-                {
-                    if (diffs.Any(d => SupportedFileTypes.IsImage(d.NewPath ?? d.OldPath)))
-                    {
-                        loadingWindow.Close();
-                        _customMessageBoxService.ShowError("Error", "Batch comparison only supports files of the same category (all Text/Data).", owner);
-                        return;
-                    }
-
-                    await ProcessBatchInternalAsync(
-                        diffs,
-                        startIndex,
-                        oldPbePath,
-                        newPbePath,
-                        owner,
-                        loadingWindow,
-                        null,
-                        async (diff, dataType, oldData, newData, oldPath, newPath) =>
-                        {
-                            string ext = Path.GetExtension(diff.Path).ToLowerInvariant();
-                            string oldText, newText;
-                            if (ext == ".bnk")
-                            {
-                                (oldText, newText) = await ProcessAudioBankDataAsync(diff, oldPbePath, newPbePath, (byte[])oldData, (byte[])newData, sourceJsonPath, null);
-                            }
-                            else
-                            {
-                                (oldText, newText) = await ProcessDataAsync(dataType, (byte[])oldData, (byte[])newData);
-                            }
-                            return (oldText, newText, oldPath ?? diff.OldPath, newPath ?? diff.NewPath);
-                        },
-                        async preparedData =>
-                        {
-                            var diffWindow = _serviceProvider.GetRequiredService<JsonDiffWindow>();
-                            diffWindow.Owner = owner;
-                            diffWindow.LoadingWindow = loadingWindow;
-                            await diffWindow.LoadAndDisplayPreloadedBatchAsync(preparedData, startIndex);
-                            diffWindow.ShowDialog();
-                        });
-                }
-            }, "Batch WAD diff");
-        }
-
-        // Semantic audio bank comparison with sibling resolution (.wpk, .bin).
-        private async Task HandleParsedAudioBankDiffAsync(SerializableChunkDiff diff, string oldPbePath, string newPbePath, Window owner, LoadingDiffWindow loadingWindow, string sourceJsonPath)
-        {
-            byte[] oldData = null;
-            byte[] newData = null;
-            string oldPath = null;
-            string newPath = null;
+            string ext = Path.GetExtension(diff.Path ?? string.Empty).ToLowerInvariant();
+            string fileName = Path.GetFileName(diff.Path ?? "Differences");
+            var resolvedOwner = owner ?? App.MainWindowInstance;
 
             try
             {
-                await SetStateAndRenderAsync(loadingWindow, DiffLoadingState.AcquiringBinaryData);
-                var result = await _wadContentProvider.GetFullDiffDataAsync(diff, oldPbePath, newPbePath);
-                oldData = (byte[])result.OldData;
-                newData = (byte[])result.NewData;
-                oldPath = result.OldPath;
-                newPath = result.NewPath;
-
-                if (oldData == null && newData == null)
+                if (string.IsNullOrEmpty(diff.BackupChunkPath) && !string.IsNullOrEmpty(sourceJsonPath))
                 {
-                    await ShowTextComparisonInternal(oldData, newData, "bnk", oldPath, newPath, owner, loadingWindow);
+                    string backupRoot = Path.GetDirectoryName(sourceJsonPath);
+                    if (!string.IsNullOrEmpty(backupRoot))
+                        diff.BackupChunkPath = WadNodeLoaderService.GetBackupChunkPath(backupRoot, diff);
+                }
+
+                using var loading = new DeferredLoadingScope(resolvedOwner, fileName);
+                loading.Update("Acquiring binary data...", 20);
+                byte[] oldBytes = diff.Type != ChunkDiffType.New
+                    ? await _wadContentProvider.GetDiffSideBytesAsync(diff, oldPbePath, isOld: true)
+                    : null;
+                byte[] newBytes = diff.Type != ChunkDiffType.Removed
+                    ? await _wadContentProvider.GetDiffSideBytesAsync(diff, newPbePath, isOld: false)
+                    : null;
+
+                if (ext == ".skn")
+                {
+                    loading.Update("Analyzing 3D mesh & vertex differences...", 55);
+                    var win = await Dispatcher.UIThread.InvokeAsync(() => _serviceProvider.GetRequiredService<SknDiffWindow>());
+                    loading.Update("Building 3D comparison scene...", 80);
+                    await Dispatcher.UIThread.InvokeAsync(async () => await win.LoadSknDiffAsync(diff.Path, oldBytes, newBytes));
+                    await loading.CompleteAndCloseAsync();
+                    await Dispatcher.UIThread.InvokeAsync(() =>
+                    {
+                        if (resolvedOwner != null && resolvedOwner.IsVisible) win.Show(resolvedOwner);
+                        else win.Show();
+                    });
                     return;
                 }
 
-                var (oldJson, newJson) = await ProcessAudioBankDataAsync(diff, oldPbePath, newPbePath, oldData, newData, sourceJsonPath, loadingWindow);
-
-                if (oldJson == newJson)
+                if (SupportedFileTypes.Textures.Contains(ext) || SupportedFileTypes.Images.Contains(ext))
                 {
-                    loadingWindow.Close();
-                    _customMessageBoxService.ShowInfo("Information", "No differences found in parsed audio bank.", owner);
+                    loading.Update("Decoding textures...", 55);
+                    if ((oldBytes != null && ext == ".tex" && FileTypeDetector.IsEncryptedRiotTex(oldBytes)) ||
+                        (newBytes != null && ext == ".tex" && FileTypeDetector.IsEncryptedRiotTex(newBytes)))
+                    {
+                        _logService.LogWarning($"'{fileName}' is an encrypted Riot .tex texture and cannot be decoded.");
+                    }
+
+                    Bitmap oldBmp = oldBytes != null
+                        ? await Task.Run(() => { using var ms = new MemoryStream(oldBytes); return TextureUtils.LoadViewerTexture(ms, ext, _logService, $"OLD:{diff.Path}"); })
+                        : null;
+                    Bitmap newBmp = newBytes != null
+                        ? await Task.Run(() => { using var ms = new MemoryStream(newBytes); return TextureUtils.LoadViewerTexture(ms, ext, _logService, $"NEW:{diff.Path}"); })
+                        : null;
+
+                    if (oldBytes == null && diff.Type != ChunkDiffType.New)
+                        _logService.LogWarning($"Image diff OLD bytes unavailable for '{diff.Path}' (WAD: {diff.SourceWadFile}).");
+                    if (newBytes == null && diff.Type != ChunkDiffType.Removed)
+                        _logService.LogWarning($"Image diff NEW bytes unavailable for '{diff.Path}' (WAD: {diff.SourceWadFile}).");
+
+                    loading.Update("Preparing image comparison...", 85);
+                    var imgWin = await Dispatcher.UIThread.InvokeAsync(() =>
+                    {
+                        var win = _serviceProvider.GetRequiredService<ImageDiffWindow>();
+                        win.Initialize(fileName, oldBmp, newBmp);
+                        return win;
+                    });
+                    await loading.CompleteAndCloseAsync();
+                    await Dispatcher.UIThread.InvokeAsync(() =>
+                    {
+                        if (resolvedOwner != null && resolvedOwner.IsVisible) imgWin.Show(resolvedOwner);
+                        else imgWin.Show();
+                    });
                     return;
                 }
 
-                var diffWindow = _serviceProvider.GetRequiredService<JsonDiffWindow>();
-                diffWindow.Owner = owner;
-                diffWindow.LoadingWindow = loadingWindow;
-                await diffWindow.LoadAndDisplayDiffAsync(oldJson, newJson, oldPath, newPath);
+                loading.Update("Formatting content...", 55);
+                string oldText;
+                string newText;
+                if (ext == ".bin" && oldBytes != null && newBytes != null)
+                {
+                    var pair = await _contentFormatterService.GetBinDiffRitobinAsync(oldBytes, newBytes);
+                    oldText = pair.OldRitobin;
+                    newText = pair.NewRitobin;
+                }
+                else
+                {
+                    oldText = oldBytes != null ? await FormatBytesAsync(oldBytes, ext) : string.Empty;
+                    newText = newBytes != null ? await FormatBytesAsync(newBytes, ext) : string.Empty;
+                }
 
-                // [PROGRESS] 100% Reached before opening window
-                await SetStateAndRenderAsync(loadingWindow, DiffLoadingState.Ready);
-                await Task.Delay(300);
-                diffWindow.ShowDialog();
+                loading.Update("Computing line & word differences...", 82);
+                var jsonWin = await Dispatcher.UIThread.InvokeAsync(() => _serviceProvider.GetRequiredService<JsonDiffWindow>());
+                await Dispatcher.UIThread.InvokeAsync(async () => await jsonWin.InitializeAsync(diff.Path ?? "Diff Viewer", oldText, newText));
+                await loading.CompleteAndCloseAsync();
+                await Dispatcher.UIThread.InvokeAsync(() =>
+                {
+                    if (resolvedOwner != null && resolvedOwner.IsVisible) jsonWin.Show(resolvedOwner);
+                    else jsonWin.Show();
+                });
             }
             catch (Exception ex)
             {
-                _logService.LogError(ex, "Error showing parsed audio bank diff; falling back to raw JSON view.");
-                try
-                {
-                    await SetStateAndRenderAsync(loadingWindow, DiffLoadingState.ParsingTextContent);
-                    await ShowTextComparisonInternal(oldData, newData, "bnk", oldPath, newPath, owner, loadingWindow);
-                }
-                catch (Exception)
-                {
-                    if (loadingWindow != null && loadingWindow.IsVisible) loadingWindow.Close();
-                    _customMessageBoxService.ShowError("Error", "Failed to prepare audio bank diff.", owner);
-                }
+                _logService.LogError(ex, $"Failed to open diff for {diff.Path}");
+                await _customMessageBoxService.ShowErrorAsync("Diff Viewer Error", ex.Message, resolvedOwner);
             }
-        }
-
-        private async Task<(string oldJson, string newJson)> ProcessAudioBankDataAsync(SerializableChunkDiff diff, string oldPbePath, string newPbePath, byte[] oldData, byte[] newData, string sourceJsonPath, LoadingDiffWindow loadingWindow = null)
-        {
-            string backupRoot = !string.IsNullOrEmpty(sourceJsonPath) ? Path.GetDirectoryName(sourceJsonPath) : null;
-            List<AudioEventNode> oldNodes, newNodes;
-
-            if (string.IsNullOrEmpty(backupRoot))
-            {
-                if (loadingWindow != null) await SetStateAndRenderAsync(loadingWindow, DiffLoadingState.LinkingAudio);
-                (oldNodes, newNodes) = await _audioBankLinkerService.ResolveLiveAudioBankDiffAsync(diff, oldPbePath, newPbePath, oldData, newData);
-            }
-            else
-            {
-                if (loadingWindow != null) await SetStateAndRenderAsync(loadingWindow, DiffLoadingState.LinkingAudio);
-                (oldNodes, newNodes) = await _audioBankLinkerService.ResolveArchivedAudioBankDiffAsync(diff, backupRoot, oldData, newData);
-            }
-
-            if (loadingWindow != null) await SetStateAndRenderAsync(loadingWindow, DiffLoadingState.AcquiringAudioComponents);
-            if (loadingWindow != null) await SetStateAndRenderAsync(loadingWindow, DiffLoadingState.ParsingAudioHierarchy);
-
-            var settings = new JsonSerializerOptions { DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull, WriteIndented = true };
-            var oldJson = await Task.Run(() => JsonSerializer.Serialize(oldNodes, settings));
-            var newJson = await Task.Run(() => JsonSerializer.Serialize(newNodes, settings));
-            return (oldJson, newJson);
-        }
-
-        private async Task HandleTextDiffAsync(SerializableChunkDiff diff, string oldPbePath, string newPbePath, Window owner, LoadingDiffWindow loadingWindow)
-        {
-            await SetStateAndRenderAsync(loadingWindow, DiffLoadingState.AcquiringBinaryData);
-            var (dataType, oldData, newData, oldPath, newPath) = await _wadContentProvider.GetFullDiffDataAsync(diff, oldPbePath, newPbePath);
-            await ShowTextComparisonInternal((byte[])oldData, (byte[])newData, dataType, oldPath, newPath, owner, loadingWindow);
-        }
-
-        private async Task HandleImageDiffAsync(SerializableChunkDiff diff, string oldPbePath, string newPbePath, Window owner, string extension, LoadingDiffWindow loadingWindow)
-        {
-            await SetStateAndRenderAsync(loadingWindow, DiffLoadingState.AcquiringTextureData);
-            var (dataType, oldData, newData, oldPath, newPath) = await _wadContentProvider.GetFullDiffDataAsync(diff, oldPbePath, newPbePath);
-            await ShowImageComparisonInternal((byte[])oldData, (byte[])newData, oldPath, newPath, extension, owner, loadingWindow);
-        }
-
-        private async Task ShowTextComparisonInternal(byte[] oldData, byte[] newData, string dataType, string oldPath, string newPath, Window owner, LoadingDiffWindow loadingWindow)
-        {
-            await SetStateAndRenderAsync(loadingWindow, DiffLoadingState.ParsingTextContent);
-            var (oldText, newText) = await ProcessDataAsync(dataType, oldData, newData);
-
-            if (oldText == newText)
-            {
-                loadingWindow.Close();
-                _customMessageBoxService.ShowInfo("Information", "No differences found. The two files are identical.", owner);
-                return;
-            }
-
-            var diffWindow = _serviceProvider.GetRequiredService<JsonDiffWindow>();
-            diffWindow.Owner = owner;
-            diffWindow.LoadingWindow = loadingWindow;
-            await diffWindow.LoadAndDisplayDiffAsync(oldText, newText, oldPath, newPath);
-
-            // [PROGRESS] 100% Reached before opening window
-            await SetStateAndRenderAsync(loadingWindow, DiffLoadingState.Ready);
-            await Task.Delay(300);
-            diffWindow.ShowDialog();
-        }
-
-        private async Task ShowImageComparisonInternal(byte[] oldData, byte[] newData, string oldPath, string newPath, string extension, Window owner, LoadingDiffWindow loadingWindow)
-        {
-            await SetStateAndRenderAsync(loadingWindow, DiffLoadingState.DecodingTextures);
-            var oldImage = await Task.Run(() => LoadDiffImage(oldData, extension));
-            var newImage = await Task.Run(() => LoadDiffImage(newData, extension));
-
-            var imageDiffWindow = new ImageDiffWindow(oldImage, newImage, oldPath, newPath);
-            imageDiffWindow.Owner = owner;
-            imageDiffWindow.LoadingWindow = loadingWindow;
-            
-            // [PROGRESS] 100% Reached before opening window
-            await SetStateAndRenderAsync(loadingWindow, DiffLoadingState.Ready);
-            await Task.Delay(300);
-            imageDiffWindow.ShowDialog();
-        }
-
-        internal ImageSource LoadDiffImage(byte[] data, string extension)
-        {
-            if (data == null || data.Length == 0) return null;
-
-            if (SupportedFileTypes.VectorImages.Contains(extension))
-            {
-                return _svgParser.LoadSvg(data);
-            }
-
-            return TextureUtils.LoadTexture(data, extension);
-        }
-
-        private async Task HandleSknDiffAsync(SerializableChunkDiff diff, string oldPbePath, string newPbePath, Window owner, LoadingDiffWindow loadingWindow)
-        {
-            await SetStateAndRenderAsync(loadingWindow, DiffLoadingState.AcquiringBinaryData);
-            var (_, oldData, newData, oldPath, newPath) = await _wadContentProvider.GetFullDiffDataAsync(diff, oldPbePath, newPbePath);
-            await HandleSknDiffInternalAsync((byte[])oldData, (byte[])newData, oldPath, newPath, owner, loadingWindow);
-        }
-
-        private async Task HandleSknDiffInternalAsync(byte[] oldData, byte[] newData, string oldPath, string newPath, Window owner, LoadingDiffWindow loadingWindow)
-        {
-            await SetStateAndRenderAsync(loadingWindow, DiffLoadingState.Parsing3DModel);
-            var sknLoadingService = _serviceProvider.GetRequiredService<SknLoadingService>();
-            var sknDiffWindow = new SknDiffWindow(sknLoadingService, _logService);
-            sknDiffWindow.Owner = owner;
-            sknDiffWindow.LoadingWindow = loadingWindow;
-
-            await sknDiffWindow.LoadAndDisplayDiffAsync(oldData, newData, oldPath, newPath, loadingWindow);
-
-            // [PROGRESS] 100% Reached before opening window
-            await SetStateAndRenderAsync(loadingWindow, DiffLoadingState.Ready);
-            await Task.Delay(300);
-            sknDiffWindow.ShowDialog();
         }
 
         public async Task ShowFileDiffAsync(string oldFilePath, string newFilePath, Window owner)
         {
-            if (!File.Exists(oldFilePath) && !File.Exists(newFilePath))
+            var resolvedOwner = owner ?? App.MainWindowInstance;
+            try
             {
-                _customMessageBoxService.ShowError("Error", "Neither of the files to compare exist.", owner);
-                return;
-            }
+                string target = !string.IsNullOrEmpty(newFilePath) ? newFilePath : oldFilePath;
+                string fileName = Path.GetFileName(target ?? "Differences");
+                string ext = Path.GetExtension(target ?? string.Empty).ToLowerInvariant();
 
-            string extension = Path.GetExtension(newFilePath ?? oldFilePath).ToLowerInvariant();
-            bool isImage = SupportedFileTypes.IsImage(newFilePath ?? oldFilePath);
-
-            await RunWithLoadingAsync(owner, async loadingWindow =>
-            {
-                await SetStateAndRenderAsync(loadingWindow, DiffLoadingState.ReadingLocalFiles);
-                if (isImage)
+                using var loading = new DeferredLoadingScope(resolvedOwner, fileName);
+                if (ext == ".skn")
                 {
-                    byte[] oldData = File.Exists(oldFilePath) ? await File.ReadAllBytesAsync(oldFilePath) : null;
-                    byte[] newData = File.Exists(newFilePath) ? await File.ReadAllBytesAsync(newFilePath) : null;
-                    await ShowImageComparisonInternal(oldData, newData, Path.GetFileName(oldFilePath), Path.GetFileName(newFilePath), extension, owner, loadingWindow);
+                    loading.Update("Reading SKN files...", 25);
+                    byte[] oldSkn = File.Exists(oldFilePath) ? await File.ReadAllBytesAsync(oldFilePath) : null;
+                    byte[] newSkn = File.Exists(newFilePath) ? await File.ReadAllBytesAsync(newFilePath) : null;
+                    loading.Update("Analyzing 3D mesh & vertex differences...", 60);
+                    var sknWin = await Dispatcher.UIThread.InvokeAsync(() => _serviceProvider.GetRequiredService<SknDiffWindow>());
+                    loading.Update("Building 3D comparison scene...", 82);
+                    await Dispatcher.UIThread.InvokeAsync(async () => await sknWin.LoadSknDiffAsync(target, oldSkn, newSkn));
+                    await loading.CompleteAndCloseAsync();
+                    await Dispatcher.UIThread.InvokeAsync(() =>
+                    {
+                        if (resolvedOwner != null && resolvedOwner.IsVisible) sknWin.Show(resolvedOwner);
+                        else sknWin.Show();
+                    });
+                    return;
                 }
-                else if (extension == ".skn")
+
+                if (SupportedFileTypes.Textures.Contains(ext) || SupportedFileTypes.Images.Contains(ext))
                 {
-                    byte[] oldData = File.Exists(oldFilePath) ? await File.ReadAllBytesAsync(oldFilePath) : null;
-                    byte[] newData = File.Exists(newFilePath) ? await File.ReadAllBytesAsync(newFilePath) : null;
-                    await HandleSknDiffInternalAsync(oldData, newData, Path.GetFileName(oldFilePath), Path.GetFileName(newFilePath), owner, loadingWindow);
+                    loading.Update("Decoding textures...", 55);
+                    Bitmap oldBmp = File.Exists(oldFilePath) ? await Task.Run(() => TextureUtils.LoadTextureFromFile(oldFilePath)) : null;
+                    Bitmap newBmp = File.Exists(newFilePath) ? await Task.Run(() => TextureUtils.LoadTextureFromFile(newFilePath)) : null;
+
+                    loading.Update("Preparing image comparison...", 85);
+                    var imgWin = await Dispatcher.UIThread.InvokeAsync(() =>
+                    {
+                        var win = _serviceProvider.GetRequiredService<ImageDiffWindow>();
+                        win.Initialize(fileName, oldBmp, newBmp);
+                        return win;
+                    });
+                    await loading.CompleteAndCloseAsync();
+                    await Dispatcher.UIThread.InvokeAsync(() =>
+                    {
+                        if (resolvedOwner != null && resolvedOwner.IsVisible) imgWin.Show(resolvedOwner);
+                        else imgWin.Show();
+                    });
+                    return;
+                }
+
+                loading.Update("Formatting content...", 55);
+                byte[] oldBytes = File.Exists(oldFilePath) ? await File.ReadAllBytesAsync(oldFilePath) : null;
+                byte[] newBytes = File.Exists(newFilePath) ? await File.ReadAllBytesAsync(newFilePath) : null;
+                string oldText;
+                string newText;
+                if (ext == ".bin" && oldBytes != null && newBytes != null)
+                {
+                    var pair = await _contentFormatterService.GetBinDiffRitobinAsync(oldBytes, newBytes);
+                    oldText = pair.OldRitobin;
+                    newText = pair.NewRitobin;
                 }
                 else
                 {
-                    var (dataType, oldData, newData) = await _wadContentProvider.GetFileDiffDataAsync(oldFilePath, newFilePath);
-                    await ShowTextComparisonInternal((byte[])oldData, (byte[])newData, dataType, Path.GetFileName(oldFilePath), Path.GetFileName(newFilePath), owner, loadingWindow);
+                    oldText = oldBytes != null ? await FormatBytesAsync(oldBytes, ext) : string.Empty;
+                    newText = newBytes != null ? await FormatBytesAsync(newBytes, ext) : string.Empty;
                 }
-            }, "File diff");
-        }
 
-        private async Task<(string oldText, string newText)> ProcessDataAsync(string dataType, byte[] oldData, byte[] newData)
-        {
-            if (dataType == "bin")
-            {
-                try
+                loading.Update("Computing line & word differences...", 82);
+                var jsonWin = await Dispatcher.UIThread.InvokeAsync(() => _serviceProvider.GetRequiredService<JsonDiffWindow>());
+                await Dispatcher.UIThread.InvokeAsync(async () => await jsonWin.InitializeAsync(target ?? "Diff Viewer", oldText, newText));
+                await loading.CompleteAndCloseAsync();
+                await Dispatcher.UIThread.InvokeAsync(() =>
                 {
-                    return await _contentFormatterService.GetBinDiffRitobinAsync(oldData, newData);
-                }
-                catch (Exception ex)
-                {
-                    _logService.LogError(ex, "Failed to create semantic BIN diff; falling back to full Ritobin comparison.");
-                }
-            }
-
-            // Run sequentially to optimize peak memory. Parsing two massive files concurrently (e.g. 33MB .bin files) 
-            // creates two massive object graphs in RAM simultaneously, causing LOH fragmentation and OOM exceptions.
-            string oldText = await _contentFormatterService.GetFormattedStringAsync(dataType, oldData);
-            string newText = await _contentFormatterService.GetFormattedStringAsync(dataType, newData);
-            return (oldText, newText);
-        }
-
-        private async Task SetStateAndRenderAsync(LoadingDiffWindow loadingWindow, DiffLoadingState state)
-        {
-            if (loadingWindow == null) return;
-            await loadingWindow.SetStateAndRenderAsync(state);
-        }
-
-        // Centraliza el ciclo de vida de la ventana de carga
-        private async Task RunWithLoadingAsync(Window owner, Func<LoadingDiffWindow, Task> body, string operationLabel)
-        {
-            var loadingWindow = new LoadingDiffWindow { Owner = owner };
-            loadingWindow.Show();
-            
-            // Wait until the window is fully initialized, visible, and has loaded the UI components.
-            await loadingWindow.LoadTask;
-            // Yield control to let the UI thread render the initial 0% state on screen.
-            await Application.Current.Dispatcher.InvokeAsync(() => { }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
-
-            try
-            {
-                await body(loadingWindow);
+                    if (resolvedOwner != null && resolvedOwner.IsVisible) jsonWin.Show(resolvedOwner);
+                    else jsonWin.Show();
+                });
             }
             catch (Exception ex)
             {
-                if (loadingWindow != null && loadingWindow.IsVisible) loadingWindow.Close();
-                _logService.LogError(ex, $"Error during {operationLabel}");
-                _customMessageBoxService.ShowError("Comparison Error", $"An unexpected error occurred while preparing the file for comparison. Details: {ex.Message}", owner);
+                _logService.LogError(ex, "Failed to open file diff.");
+                await _customMessageBoxService.ShowErrorAsync("Diff Viewer Error", ex.Message, resolvedOwner);
             }
         }
 
-        private async Task ProcessBatchInternalAsync<TResult>(
-            List<SerializableChunkDiff> diffs,
-            int startIndex,
-            string oldPbePath,
-            string newPbePath,
-            Window owner,
-            LoadingDiffWindow loadingWindow,
-            string fileTypeLabel,
-            Func<SerializableChunkDiff, string, object, object, string, string, Task<TResult>> processItemFunc,
-            Func<List<TResult>, Task> showWindowAction)
+        private async Task<string> FormatBytesAsync(byte[] bytes, string ext)
         {
-            var preparedItems = new List<TResult>();
-            for (int i = 0; i < diffs.Count; i++)
+            try
             {
-                var diff = diffs[i];
-                string ext = Path.GetExtension(diff.Path ?? diff.NewPath ?? diff.OldPath).ToLowerInvariant();
-                string currentFileType = fileTypeLabel ?? (ext == ".bnk" ? "audio bank" : "file");
-
-                loadingWindow.SetBatchIndex(i + 1, diffs.Count, currentFileType);
-                await SetStateAndRenderAsync(loadingWindow, DiffLoadingState.BatchLoadingFile);
-                var (dataType, oldData, newData, oldPath, newPath) = await _wadContentProvider.GetFullDiffDataAsync(diff, oldPbePath, newPbePath);
-
-                await SetStateAndRenderAsync(loadingWindow, DiffLoadingState.BatchFormattingFile);
-                var item = await processItemFunc(diff, dataType, oldData, newData, oldPath, newPath);
-                preparedItems.Add(item);
-
-                await SetStateAndRenderAsync(loadingWindow, DiffLoadingState.BatchFileReady);
+                string dataType = string.IsNullOrEmpty(ext) ? "text" : ext.TrimStart('.').ToLowerInvariant();
+                string formatted = await _contentFormatterService.GetFormattedStringAsync(dataType, bytes);
+                if (formatted != null) return formatted;
             }
-
-            // [PROGRESS] 100% Reached before opening batch window
-            await SetStateAndRenderAsync(loadingWindow, DiffLoadingState.Ready);
-            await Task.Delay(300);
-            await Application.Current.Dispatcher.InvokeAsync(() => { }, System.Windows.Threading.DispatcherPriority.Render);
-            await showWindowAction(preparedItems);
+            catch { }
+            return Encoding.UTF8.GetString(bytes);
         }
     }
 }

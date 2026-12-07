@@ -82,7 +82,7 @@ internal static class CharacterFormCensusDiagnostic
                         foreach (var range in mesh.Ranges)
                         {
                             string name = range.Material.TrimEnd('\0');
-                            model.AddPart(new ModelPart(name, new System.Windows.Media.Media3D.GeometryModel3D())
+                            model.AddPart(new ModelPart(name, new AssetsManager.Utils.Viewport.GeometryModel3D())
                             {
                                 MaterialDefinition = materials.ResolveMaterialDefinition(SknMaterialTextureResolver.NormalizeMaterialKey(name))
                             });

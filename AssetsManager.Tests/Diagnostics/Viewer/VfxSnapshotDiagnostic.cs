@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -6,8 +6,8 @@ using System.Linq;
 using System.Numerics;
 using System.Reflection;
 using System.Text.Json;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
+using Avalonia.Media;
+using Avalonia.Media.Imaging;
 using AssetsManager.Services.Core;
 using AssetsManager.Services.Explorer;
 using AssetsManager.Services.Parsers;
@@ -501,11 +501,8 @@ namespace AssetsManager.Tests.Diagnostics.Viewer
                 bytes[target + 2] = ToByte(pixels[source]);
                 bytes[target + 3] = 255;
             }
-            var bitmap = BitmapSource.Create(width, width, 96, 96, PixelFormats.Bgra32, null, bytes, width * 4);
-            var encoder = new PngBitmapEncoder();
-            encoder.Frames.Add(BitmapFrame.Create(bitmap));
-            using var stream = File.Create(path);
-            encoder.Save(stream);
+            var bitmap = AvaloniaTestBitmapHelpers.CreateBgra32Bitmap(width, width, bytes, width * 4);
+            bitmap.SavePng(path);
         }
 
         private static byte ToByte(float value) => (byte)Math.Clamp((int)MathF.Round(value * 255f), 0, 255);

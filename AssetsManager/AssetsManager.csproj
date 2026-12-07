@@ -3,25 +3,34 @@
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0-windows</TargetFramework>
     <ApplicationIcon>Resources\Img\logo.ico</ApplicationIcon>
-    <Version>4.1.0.12</Version>
+    <Version>4.2.0.0</Version>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-    <UseWPF>true</UseWPF>
+    <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
+    <AvaloniaUseCompiledBindingsByDefault>false</AvaloniaUseCompiledBindingsByDefault>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
   </PropertyGroup>
+
   <PropertyGroup>
     <Product>AssetsManager</Product>
     <Company>Neinndall</Company>
   </PropertyGroup>
+
   <ItemGroup>
+    <!-- Avalonia UI 11.2.5 Core Stack -->
+    <PackageReference Include="Avalonia" Version="11.2.5" />
+    <PackageReference Include="Avalonia.Desktop" Version="11.2.5" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="11.2.5" />
+    <PackageReference Include="Avalonia.Fonts.Inter" Version="11.2.5" />
+    <PackageReference Include="Avalonia.Controls.DataGrid" Version="11.2.5" />
+    <PackageReference Include="Avalonia.AvaloniaEdit" Version="11.2.0" />
+    <PackageReference Include="Material.Icons.Avalonia" Version="2.4.1" />
+
+    <!-- Domain & Engine Packages -->
     <PackageReference Include="AssetRipper.TextureDecoder" Version="2.6.3" />
-    <PackageReference Include="AvalonEdit" Version="6.3.1.120" />
     <PackageReference Include="Blake3" Version="2.2.0" />
-    <PackageReference Include="Hardcodet.NotifyIcon.Wpf" Version="1.1.0" />
     <PackageReference Include="DiffPlex" Version="1.9.0" />
-    <PackageReference Include="Material.Icons.WPF" Version="2.4.1" />
     <PackageReference Include="Silk.NET.OpenGL" Version="2.23.0" />
-    <PackageReference Include="OpenTK.GLWpfControl" Version="4.3.6" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.2" />
     <PackageReference Include="NAudio.SoundFile" Version="3.0.1" />
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.3650.58" />
@@ -32,14 +41,12 @@
     <PackageReference Include="Serilog.Sinks.Debug" Version="3.0.0" />
     <PackageReference Include="Serilog.Sinks.File" Version="7.0.0" />
     <PackageReference Include="SharpCompress" Version="0.48.0" />
-    <PackageReference Include="SharpVectors.Wpf" Version="1.8.5" />
     <PackageReference Include="SixLabors.ImageSharp" Version="3.1.12" />
     <PackageReference Include="System.IO.Hashing" Version="10.0.2" />
     <PackageReference Include="VideoLibrary" Version="3.3.1" />
-    <PackageReference Include="VirtualizingWrapPanel" Version="2.3.2" />
-    <PackageReference Include="WindowsAPICodePack" Version="8.0.14" />
-    <PackageReference Include="WindowsAPICodePackShell" Version="8.0.14" />
     <PackageReference Include="ZstdSharp.Port" Version="0.8.7" />
+		
+		<!-- Libraries -->
     <ProjectReference Include="..\..\LeagueToolkit-4.1.0-beta.53\src\LeagueToolkit\LeagueToolkit.csproj" />
     <ProjectReference Include="..\AssetsManager.Shaders\AssetsManager.Shaders.csproj" />
   </ItemGroup>
@@ -53,9 +60,10 @@
       <HintPath>..\..\LeagueToolkit-4.1.0-beta.53\src\LeagueToolkit\BCnEncoder.dll</HintPath>
     </Reference>
   </ItemGroup>
-  
+
   <ItemGroup>
-    <EmbeddedResource Include="changelogs.txt" />
+    <AvaloniaResource Include="Resources\Img\**" />
+    <EmbeddedResource Include="..\CHANGELOG.md" LogicalName="AssetsManager.CHANGELOG.md" />
     <EmbeddedResource Include="Resources\Shaders\Smaa\*" />
     <EmbeddedResource Include="Resources\AudioPlayer.html" />
     <EmbeddedResource Include="Resources\JsonSyntaxHighlighting.xshd" />
@@ -64,43 +72,20 @@
     <EmbeddedResource Include="Resources\Updater\**" />
   </ItemGroup>
 
-  <ItemGroup>
-    <Resource Include="Resources\**\*.dds" />
-    <Resource Include="Resources\Img\logo.ico" />
-  </ItemGroup>
-
   <Target Name="MoveWebView2Loader" AfterTargets="Build;Publish">
-    <!-- Mover WebView2Loader.dll desde runtimes\win-x64\native -->
     <ItemGroup>
       <WebView2NativeDlls Include="$(OutputPath)runtimes\win-x64\native\*.dll" />
       <WebView2NativeDllsPublish Include="$(PublishDir)runtimes\win-x64\native\*.dll" />
       <OtherNativeDlls Include="$(OutputPath)native\*.dll" />
       <OtherNativeDllsPublish Include="$(PublishDir)native\*.dll" />
     </ItemGroup>
-    
-    <!-- Para Build -->
     <Copy SourceFiles="@(WebView2NativeDlls)" DestinationFolder="$(OutputPath)" Condition="Exists('$(OutputPath)runtimes\win-x64\native')" />
     <Copy SourceFiles="@(OtherNativeDlls)" DestinationFolder="$(OutputPath)" Condition="Exists('$(OutputPath)native')" />
     <RemoveDir Directories="$(OutputPath)runtimes" Condition="Exists('$(OutputPath)runtimes')" />
     <RemoveDir Directories="$(OutputPath)native" Condition="Exists('$(OutputPath)native')" />
-    
-    <!-- Para Publish -->
     <Copy SourceFiles="@(WebView2NativeDllsPublish)" DestinationFolder="$(PublishDir)" Condition="Exists('$(PublishDir)runtimes\win-x64\native')" />
     <Copy SourceFiles="@(OtherNativeDllsPublish)" DestinationFolder="$(PublishDir)" Condition="Exists('$(PublishDir)native')" />
     <RemoveDir Directories="$(PublishDir)runtimes" Condition="Exists('$(PublishDir)runtimes')" />
     <RemoveDir Directories="$(PublishDir)native" Condition="Exists('$(PublishDir)native')" />
-  </Target>
-  
-  <Target Name="RemoveDocumentationFiles" AfterTargets="Build;Publish">
-    <ItemGroup>
-      <DocFilesToDelete Include="$(OutputPath)Microsoft.Web.WebView2.Wpf.xml" />
-      <DocFilesToDelete Include="$(OutputPath)Microsoft.Web.WebView2.Core.xml" />
-      <DocFilesToDelete Include="$(OutputPath)Microsoft.Web.WebView2.WinForms.xml" />
-      <DocFilesToDeletePublish Include="$(PublishDir)Microsoft.Web.WebView2.Wpf.xml" />
-      <DocFilesToDeletePublish Include="$(PublishDir)Microsoft.Web.WebView2.Core.xml" />
-      <DocFilesToDeletePublish Include="$(PublishDir)Microsoft.Web.WebView2.WinForms.xml" />
-    </ItemGroup>
-    <Delete Files="@(DocFilesToDelete)" />
-    <Delete Files="@(DocFilesToDeletePublish)" />
   </Target>
 </Project>

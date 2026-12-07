@@ -1,0 +1,81 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:icons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+             x:Class="AssetsManager.Views.Settings.DefaultPathsSettingsView">
+
+  <StackPanel Spacing="16" HorizontalAlignment="Stretch">
+
+    <!-- GAME INSTALLATIONS -->
+    <Border Classes="panel" Padding="20,16">
+      <StackPanel Spacing="18">
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <icons:MaterialIcon Kind="MonitorDashboard" Width="16" Height="16" Foreground="#38BDF8" />
+          <TextBlock Text="GAME INSTALLATIONS" Classes="section-title" VerticalAlignment="Center" />
+        </StackPanel>
+
+        <!-- PBE -->
+        <StackPanel Spacing="6">
+          <TextBlock Text="PBE Client Directory" FontWeight="SemiBold" FontSize="13" Foreground="#F1F5F9" />
+          <TextBlock Text="Main location for League of Legends Public Beta Environment files" FontSize="11.5" Foreground="#64748B" />
+          <Grid ColumnDefinitions="*,Auto" Margin="0,4,0,0">
+            <TextBox Grid.Column="0" Text="{Binding Settings.LolPbeDirectory, Mode=TwoWay}" Margin="0,0,8,0" Watermark="C:\Riot Games\League of Legends (PBE)" />
+            <Button Grid.Column="1" Classes="subtle" Click="BtnBrowsePbe_Click" ToolTip.Tip="Browse PBE Directory" Padding="12,6">
+              <icons:MaterialIcon Kind="FolderOpenOutline" Width="17" Height="17" Foreground="#38BDF8" />
+            </Button>
+          </Grid>
+        </StackPanel>
+
+        <Border Height="1" Background="#161E2C" />
+
+        <!-- LIVE -->
+        <StackPanel Spacing="6">
+          <TextBlock Text="Live Client Directory" FontWeight="SemiBold" FontSize="13" Foreground="#F1F5F9" />
+          <TextBlock Text="Main location for League of Legends Live Environment files" FontSize="11.5" Foreground="#64748B" />
+          <Grid ColumnDefinitions="*,Auto" Margin="0,4,0,0">
+            <TextBox Grid.Column="0" Text="{Binding Settings.LolLiveDirectory, Mode=TwoWay}" Margin="0,0,8,0" Watermark="C:\Riot Games\League of Legends" />
+            <Button Grid.Column="1" Classes="subtle" Click="BtnBrowseLive_Click" ToolTip.Tip="Browse Live Directory" Padding="12,6">
+              <icons:MaterialIcon Kind="FolderOpenOutline" Width="17" Height="17" Foreground="#38BDF8" />
+            </Button>
+          </Grid>
+        </StackPanel>
+      </StackPanel>
+    </Border>
+
+    <!-- RESOURCES & OUTPUT -->
+    <Border Classes="panel" Padding="20,16">
+      <StackPanel Spacing="18">
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <icons:MaterialIcon Kind="PaletteSwatchOutline" Width="16" Height="16" Foreground="#818CF8" />
+          <TextBlock Text="RESOURCES &amp; OUTPUT" Classes="section-title" VerticalAlignment="Center" />
+        </StackPanel>
+
+        <!-- Ground Logo -->
+        <StackPanel Spacing="6">
+          <TextBlock Text="Ground Logo Image" FontWeight="SemiBold" FontSize="13" Foreground="#F1F5F9" />
+          <TextBlock Text="Select the image used over the 3D Studio viewer ground (.png, .webp)" FontSize="11.5" Foreground="#64748B" />
+          <Grid ColumnDefinitions="*,Auto" Margin="0,4,0,0">
+            <TextBox Grid.Column="0" Text="{Binding Settings.CustomGroundLogoPath, Mode=TwoWay}" Margin="0,0,8,0" Watermark="Optional custom logo path..." />
+            <Button Grid.Column="1" Classes="subtle" Click="BtnBrowseGroundLogo_Click" ToolTip.Tip="Select Ground Logo Image" Padding="12,6">
+              <icons:MaterialIcon Kind="ImageOutline" Width="17" Height="17" Foreground="#818CF8" />
+            </Button>
+          </Grid>
+        </StackPanel>
+
+        <Border Height="1" Background="#161E2C" />
+
+        <!-- Extraction Directory -->
+        <StackPanel Spacing="6">
+          <TextBlock Text="Default Extraction Directory" FontWeight="SemiBold" FontSize="13" Foreground="#F1F5F9" />
+          <TextBlock Text="Target folder for manual asset exports" FontSize="11.5" Foreground="#64748B" />
+          <Grid ColumnDefinitions="*,Auto" Margin="0,4,0,0">
+            <TextBox Grid.Column="0" Text="{Binding Settings.DefaultExtractedSelectDirectory, Mode=TwoWay}" Margin="0,0,8,0" Watermark="Select default export directory..." />
+            <Button Grid.Column="1" Classes="subtle" Click="BtnBrowseExtraction_Click" ToolTip.Tip="Browse Extraction Directory" Padding="12,6">
+              <icons:MaterialIcon Kind="FolderDownloadOutline" Width="17" Height="17" Foreground="#34D399" />
+            </Button>
+          </Grid>
+        </StackPanel>
+      </StackPanel>
+    </Border>
+
+  </StackPanel>
+</UserControl>

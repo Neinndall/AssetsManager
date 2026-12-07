@@ -1,6 +1,6 @@
 using System.Reflection;
 using System.Runtime.CompilerServices;
-using System.Windows.Media;
+using Avalonia.Media;
 using AssetsManager.Utils;
 using AssetsManager.Views.Models.Monitor;
 using Material.Icons;

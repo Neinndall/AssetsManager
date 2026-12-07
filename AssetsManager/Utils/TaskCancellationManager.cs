@@ -9,6 +9,7 @@ namespace AssetsManager.Utils
         private CancellationTokenSource _cancellationTokenSource;
 
         public bool IsCancelling { get; private set; }
+        public bool IsOperationRunning => _cancellationTokenSource != null;
         public string CancellationMessage { get; private set; } = CancellationStatusState.Message;
 
         public event EventHandler OperationStateChanged;

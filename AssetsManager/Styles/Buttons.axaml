@@ -1,0 +1,219 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:icons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia">
+  <!-- Primary Accent Button -->
+  <Style Selector="Button.accent">
+    <Setter Property="Background" Value="#0284C7" />
+    <Setter Property="Foreground" Value="#FFFFFF" />
+    <Setter Property="BorderBrush" Value="#0EA5E9" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="6" />
+    <Setter Property="Padding" Value="12,6" />
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Button.accent:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="#0369A1" />
+    <Setter Property="BorderBrush" Value="#38BDF8" />
+  </Style>
+  <Style Selector="Button.accent:disabled /template/ ContentPresenter">
+    <Setter Property="Opacity" Value="0.45" />
+  </Style>
+
+  <!-- Violet Secondary Action Button -->
+  <Style Selector="Button.violet">
+    <Setter Property="Background" Value="#4F46E5" />
+    <Setter Property="Foreground" Value="#FFFFFF" />
+    <Setter Property="BorderBrush" Value="#6366F1" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="6" />
+    <Setter Property="Padding" Value="12,6" />
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Button.violet:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="#4338CA" />
+    <Setter Property="BorderBrush" Value="#818CF8" />
+  </Style>
+  <Style Selector="Button.violet:disabled /template/ ContentPresenter">
+    <Setter Property="Opacity" Value="0.45" />
+  </Style>
+
+  <!-- Success Emerald Button -->
+  <Style Selector="Button.success">
+    <Setter Property="Background" Value="#059669" />
+    <Setter Property="Foreground" Value="#FFFFFF" />
+    <Setter Property="BorderBrush" Value="#10B981" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="6" />
+    <Setter Property="Padding" Value="12,6" />
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Button.success:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="#047857" />
+    <Setter Property="BorderBrush" Value="#34D399" />
+  </Style>
+  <Style Selector="Button.success:disabled /template/ ContentPresenter">
+    <Setter Property="Opacity" Value="0.45" />
+  </Style>
+
+  <!-- Danger Button -->
+  <Style Selector="Button.danger">
+    <Setter Property="Background" Value="#7F1D1D" />
+    <Setter Property="Foreground" Value="#FEE2E2" />
+    <Setter Property="BorderBrush" Value="#B91C1C" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="6" />
+    <Setter Property="Padding" Value="10,5" />
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Button.danger:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="#991B1B" />
+    <Setter Property="BorderBrush" Value="#F87171" />
+  </Style>
+
+  <!-- Subtle Flat Button -->
+  <Style Selector="Button.subtle">
+    <Setter Property="Background" Value="{StaticResource BgElevated}" />
+    <Setter Property="Foreground" Value="#E2E8F0" />
+    <Setter Property="BorderBrush" Value="{StaticResource BorderStrong}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="6" />
+    <Setter Property="Padding" Value="10,5" />
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="FontWeight" Value="Medium" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Button.subtle:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="{StaticResource BgHover}" />
+    <Setter Property="BorderBrush" Value="#3B4D6B" />
+  </Style>
+  <Style Selector="Button.subtle:disabled /template/ ContentPresenter">
+    <Setter Property="Opacity" Value="0.45" />
+  </Style>
+
+  <!-- Ghost Icon / Toolbar Button -->
+  <Style Selector="Button.ghost">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{StaticResource TextSecondary}" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="6" />
+    <Setter Property="Padding" Value="7,5" />
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Button.ghost:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="{StaticResource BgElevated}" />
+    <Setter Property="Foreground" Value="{StaticResource TextPrimary}" />
+  </Style>
+
+  <!-- Sidebar Navigation Button -->
+  <Style Selector="Button.nav">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{StaticResource TextSecondary}" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="7" />
+    <Setter Property="Padding" Value="10,8" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalContentAlignment" Value="Left" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="Cursor" Value="Hand" />
+  </Style>
+  <Style Selector="Button.nav:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="#151D2B" />
+    <Setter Property="Foreground" Value="{StaticResource TextPrimary}" />
+  </Style>
+  <Style Selector="Button.nav.active">
+    <Setter Property="Background" Value="#13233A" />
+    <Setter Property="Foreground" Value="#F8FAFC" />
+    <Setter Property="BorderBrush" Value="#1E3A5F" />
+  </Style>
+  <Style Selector="Button.nav.active /template/ ContentPresenter">
+    <Setter Property="Background" Value="#13233A" />
+    <Setter Property="BorderBrush" Value="#1E3A5F" />
+  </Style>
+  <Style Selector="Button.nav icons|MaterialIcon">
+    <Setter Property="Foreground" Value="#94A3B8" />
+  </Style>
+  <Style Selector="Button.nav:pointerover icons|MaterialIcon">
+    <Setter Property="Foreground" Value="#CBD5E1" />
+  </Style>
+  <Style Selector="Button.nav.active icons|MaterialIcon">
+    <Setter Property="Foreground" Value="#38BDF8" />
+  </Style>
+
+  <!-- Segmented Filter Pill Button -->
+  <Style Selector="Button.pill">
+    <Setter Property="Background" Value="#0E1420" />
+    <Setter Property="Foreground" Value="{StaticResource TextSecondary}" />
+    <Setter Property="BorderBrush" Value="{StaticResource BorderHairline}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="5" />
+    <Setter Property="Padding" Value="9,4" />
+    <Setter Property="FontSize" Value="11" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Cursor" Value="Hand" />
+  </Style>
+  <Style Selector="Button.pill:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="#172030" />
+    <Setter Property="Foreground" Value="#E2E8F0" />
+  </Style>
+  <Style Selector="Button.pill.active">
+    <Setter Property="Background" Value="#0F2A44" />
+    <Setter Property="Foreground" Value="#38BDF8" />
+    <Setter Property="BorderBrush" Value="#0284C7" />
+  </Style>
+  <Style Selector="Button.pill.active /template/ ContentPresenter">
+    <Setter Property="Background" Value="#0F2A44" />
+    <Setter Property="BorderBrush" Value="#0284C7" />
+  </Style>
+
+  <!-- Interactive Log Link Button -->
+  <Style Selector="Button.log-link">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="#38BDF8" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="MinHeight" Value="0" />
+    <Setter Property="MinWidth" Value="0" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Button.log-link:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="#7DD3FC" />
+  </Style>
+
+  <!-- Utility Pill Button -->
+  <Style Selector="Button.util-card">
+    <Setter Property="Background" Value="#0E1420" />
+    <Setter Property="BorderBrush" Value="#1C2433" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="Padding" Value="14,10" />
+    <Setter Property="Cursor" Value="Hand" />
+  </Style>
+  <Style Selector="Button.util-card:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="#151E2E" />
+    <Setter Property="BorderBrush" Value="#2D3D56" />
+  </Style>
+</Styles>

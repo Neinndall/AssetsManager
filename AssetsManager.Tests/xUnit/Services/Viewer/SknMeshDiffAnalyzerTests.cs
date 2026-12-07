@@ -1,4 +1,5 @@
-using System.Windows.Media.Media3D;
+using AssetsManager.Services.Viewer.Semantics;
+using AssetsManager.Utils.Viewport;
 using AssetsManager.Views.Dialogs;
 using Xunit;
 
@@ -98,7 +99,7 @@ namespace AssetsManager.Tests.xUnit.Services.Viewer
             for (int i = 0; i < points.Length; i++)
             {
                 newMesh.Normals.Add(new Vector3D(0, 0, 1));
-                newMesh.TextureCoordinates.Add(new System.Windows.Point(i / 2.0, 0));
+                newMesh.TextureCoordinates.Add(new Avalonia.Point(i / 2.0, 0));
             }
 
             var common = SknMeshDiffAnalyzer.ExtractCommonMesh(oldMesh, newMesh);

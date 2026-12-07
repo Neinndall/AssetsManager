@@ -5,8 +5,8 @@ using System.Linq;
 using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
-using System.Windows.Media;
-using System.Windows.Media.Media3D;
+using Avalonia.Media;
+using AssetsManager.Utils.Viewport;
 using AssetsManager.Services.Core;
 using AssetsManager.Services.Explorer;
 using AssetsManager.Services.Parsers;
@@ -315,7 +315,7 @@ public sealed class CharacterMaterialClockGpuTests
         {
             Positions = new Point3DCollection(asset.Mesh.Positions.Select(p => new Point3D(p.X, p.Y, p.Z))),
             Normals = new Vector3DCollection(asset.Mesh.Normals.Select(p => new Vector3D(p.X, p.Y, p.Z))),
-            TextureCoordinates = new PointCollection(asset.Mesh.Uv.Select(p => new System.Windows.Point(p.X, p.Y))),
+            TextureCoordinates = new PointCollection(asset.Mesh.Uv.Select(p => new Avalonia.Point(p.X, p.Y))),
             TriangleIndices = new Int32Collection(asset.Mesh.Indices.Skip(range.StartIndex).Take(range.IndexCount).Select(i => (int)i))
         };
         var material = asset.Materials.ResolveMaterialDefinition(range.Name);

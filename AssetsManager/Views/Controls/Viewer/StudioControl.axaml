@@ -1,0 +1,141 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:viewer="clr-namespace:AssetsManager.Views.Controls.Viewer"
+             xmlns:models="clr-namespace:AssetsManager.Views.Models.Viewer"
+             xmlns:icons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+             x:Class="AssetsManager.Views.Controls.Viewer.StudioControl"
+             Background="{StaticResource SidebarBackground}">
+
+  <Grid x:Name="RootGrid" Background="{StaticResource SidebarBackground}">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="*" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="0" MaxHeight="420" />
+    </Grid.RowDefinitions>
+
+    <!-- 3D STUDIO WORKSPACE -->
+    <Grid x:Name="WorkspaceGrid" Grid.Row="0" Margin="0">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="320" />
+        <ColumnDefinition Width="4" />
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="Auto" />
+      </Grid.ColumnDefinitions>
+
+      <!-- LEFT PANEL: project browser -->
+      <Border Grid.Column="0" Background="{StaticResource SidebarBackground}"
+              BorderBrush="{StaticResource BorderColor}" BorderThickness="0,0,1,0">
+        <viewer:StudioBrowserControl x:Name="StudioBrowserView" />
+      </Border>
+
+      <GridSplitter Grid.Column="1" Width="4" HorizontalAlignment="Center" Background="Transparent" ResizeDirection="Columns" />
+
+      <!-- CENTER PANEL: workspace tabs + 3D viewport + independent timeline deck -->
+      <Grid x:Name="CenterGrid" Grid.Column="2" Margin="6,8,10,10">
+        <Grid.RowDefinitions>
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="3*" MinHeight="220" />
+          <RowDefinition Height="0" />
+          <RowDefinition Height="0" MinHeight="0" />
+        </Grid.RowDefinitions>
+
+        <!-- Open Skin / MAP workspace tabs -->
+        <Border Grid.Row="0" Margin="0,0,0,6" Padding="0,0,0,1"
+                BorderBrush="{StaticResource BorderColor}" BorderThickness="0,0,0,1"
+                IsVisible="{Binding HasWorkspaceTabs}">
+          <Grid ColumnDefinitions="Auto,*,Auto" Height="34">
+            <Button x:Name="WorkspaceTabsScrollLeftButton" Grid.Column="0" Click="WorkspaceTabsScrollLeft_Click"
+                    Classes="studio-icon" Width="24" Height="28" Padding="0"
+                    IsVisible="False" ToolTip.Tip="Scroll tabs left">
+              <icons:MaterialIcon Kind="ChevronLeft" Width="14" Height="14" />
+            </Button>
+            <ScrollViewer x:Name="WorkspaceTabsScrollViewer" Grid.Column="1"
+                          HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled"
+                          ScrollChanged="WorkspaceTabsScrollViewer_ScrollChanged">
+              <ItemsControl ItemsSource="{Binding WorkspaceTabs}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <StackPanel Orientation="Horizontal" />
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate DataType="{x:Type models:StudioWorkspaceTab}">
+                    <Border Classes="workspace-tab"
+                            Classes.selected="{Binding IsSelected}"
+                            Background="{Binding IsSelected, Converter={x:Static viewer:StudioConverters.TabSelectedBackground}}"
+                            BorderBrush="{Binding IsSelected, Converter={x:Static viewer:StudioConverters.TabSelectedBorder}}"
+                            PointerPressed="WorkspaceTab_PointerPressed">
+                      <StackPanel Orientation="Horizontal" Margin="8,4,4,4" VerticalAlignment="Center">
+                        <icons:MaterialIcon Width="14" Height="14" Margin="0,0,6,0"
+                                            Kind="{Binding Kind, Converter={x:Static viewer:StudioConverters.WorkspaceTabIcon}}"
+                                            Foreground="{Binding Kind, Converter={x:Static viewer:StudioConverters.WorkspaceTabBrush}}" />
+                        <TextBlock Text="{Binding Title}" FontSize="10.5" Foreground="{StaticResource TextPrimary}"
+                                   VerticalAlignment="Center" MaxWidth="190" TextTrimming="CharacterEllipsis"
+                                   ToolTip.Tip="{Binding Subtitle}" />
+                        <Border Background="#15FFFFFF" CornerRadius="6" BorderBrush="{StaticResource AccentBrush}" BorderThickness="1"
+                                Padding="4,0" Margin="6,0,0,0" VerticalAlignment="Center"
+                                ToolTip.Tip="Characters in this scene"
+                                IsVisible="{Binding HasExtraActors}">
+                          <TextBlock Text="{Binding ExtraActorCount, StringFormat='+{0}'}" FontSize="9" FontWeight="Bold"
+                                     Foreground="{StaticResource AccentBrush}" />
+                        </Border>
+                        <Button Click="CloseWorkspaceTab_Click" Margin="8,0,0,0" Classes="studio-close" ToolTip.Tip="Close tab">
+                          <icons:MaterialIcon Kind="Close" Width="11" Height="11" />
+                        </Button>
+                      </StackPanel>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </ScrollViewer>
+            <Button x:Name="WorkspaceTabsScrollRightButton" Grid.Column="2" Click="WorkspaceTabsScrollRight_Click"
+                    Classes="studio-icon" Width="24" Height="28" Padding="0"
+                    IsVisible="False" ToolTip.Tip="Scroll tabs right">
+              <icons:MaterialIcon Kind="ChevronRight" Width="14" Height="14" />
+            </Button>
+          </Grid>
+        </Border>
+
+        <!-- 1. 3D REAL-TIME VIEWPORT CARD -->
+        <viewer:StudioViewportControl x:Name="StudioViewportView" Grid.Row="1" />
+
+        <!-- SPLITTER (Viewport vs Timeline) -->
+        <GridSplitter Grid.Row="2" Height="8" HorizontalAlignment="Stretch" VerticalAlignment="Center"
+                      IsVisible="{Binding TimelineVisible}"
+                      Background="Transparent" Cursor="SizeNorthSouth" ResizeDirection="Rows" />
+
+        <!-- 2. TIMELINE & TRANSPORT DECK -->
+        <Border Grid.Row="3" Background="{StaticResource CardBackground}" CornerRadius="10"
+                IsVisible="{Binding TimelineVisible}"
+                BorderBrush="{StaticResource BorderColor}" BorderThickness="1" Padding="10,8">
+          <viewer:StudioTimelineControl x:Name="StudioTimelineView" />
+        </Border>
+      </Grid>
+
+      <GridSplitter x:Name="InspectorSplitter" Grid.Column="3" Width="4" HorizontalAlignment="Center" VerticalAlignment="Stretch"
+                    Background="Transparent" Cursor="SizeWestEast" ResizeDirection="Columns"
+                    DragCompleted="InspectorSplitter_DragCompleted"
+                    IsVisible="{Binding IsInspectorPanelVisible}" />
+
+      <Border x:Name="InspectorPanelBorder" Grid.Column="4" MinWidth="260"
+              Background="{StaticResource SidebarBackground}" BorderBrush="{StaticResource BorderColor}"
+              BorderThickness="1,0,0,0" Padding="12"
+              IsVisible="{Binding IsInspectorPanelVisible}">
+        <viewer:StudioInspectorControl x:Name="StudioInspectorView" />
+      </Border>
+
+      <Grid Grid.Column="2" Grid.ColumnSpan="3" ZIndex="10" IsVisible="{Binding IsChromaLibraryVisible}">
+        <viewer:ChromaSelectionControl x:Name="StudioChromaLibrary" />
+      </Grid>
+    </Grid>
+
+    <GridSplitter Grid.Row="1" Height="4" HorizontalAlignment="Stretch" Background="Transparent"
+                  ResizeDirection="Rows"
+                  IsVisible="{Binding IsProjectFilesVisible}" />
+
+    <ContentControl x:Name="ProjectFilesHost" Grid.Row="2"
+                    HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
+                    IsVisible="{Binding IsProjectFilesVisible}" />
+  </Grid>
+</UserControl>

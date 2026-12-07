@@ -1,0 +1,279 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:icons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+             x:Class="AssetsManager.Views.Controls.Comparator.WadComparisonControl">
+
+  <UserControl.Resources>
+    <!-- Compact single-line template for the closed ComboBox (hidden when null so PlaceholderText never overlaps) -->
+    <DataTemplate x:Key="BackupComboSelectionTemplate">
+      <Grid ColumnDefinitions="Auto,*" VerticalAlignment="Center" IsVisible="{Binding DisplayName, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+        <icons:MaterialIcon Grid.Column="0"
+                            Kind="FolderZipOutline"
+                            Width="13"
+                            Height="13"
+                            Foreground="#38BDF8"
+                            Margin="0,0,7,0"
+                            VerticalAlignment="Center" />
+        <TextBlock Grid.Column="1"
+                   Text="{Binding DisplayName}"
+                   FontWeight="SemiBold"
+                   FontSize="11.5"
+                   Foreground="#F1F5F9"
+                   TextTrimming="CharacterEllipsis"
+                   VerticalAlignment="Center" />
+      </Grid>
+    </DataTemplate>
+
+    <!-- Rich 2-line template for the dropdown popup items -->
+    <DataTemplate x:Key="BackupComboItemTemplate">
+      <Grid ColumnDefinitions="Auto,*,Auto" Margin="2,2">
+        <icons:MaterialIcon Grid.Column="0"
+                            Kind="FolderZipOutline"
+                            Width="15"
+                            Height="15"
+                            Foreground="#64748B"
+                            Margin="0,0,10,0"
+                            VerticalAlignment="Center" />
+        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
+          <TextBlock Text="{Binding DisplayName}"
+                     FontWeight="SemiBold"
+                     FontSize="11.5"
+                     Foreground="#F1F5F9"
+                     TextTrimming="CharacterEllipsis" />
+          <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+            <TextBlock Text="{Binding Version}"
+                       FontSize="10"
+                       Foreground="#94A3B8"
+                       VerticalAlignment="Center" />
+            <Border Background="#0284C7"
+                    CornerRadius="4"
+                    Padding="4,1"
+                    IsVisible="{Binding IsMainClient}"
+                    VerticalAlignment="Center">
+              <TextBlock Text="MAIN" FontSize="8" FontWeight="Bold" Foreground="#FFFFFF" />
+            </Border>
+            <Border Background="#161E2C"
+                    BorderBrush="#263348"
+                    BorderThickness="1"
+                    CornerRadius="4"
+                    Padding="4,1"
+                    IsVisible="{Binding CanModify}"
+                    VerticalAlignment="Center">
+              <TextBlock Text="BACKUP" FontSize="8" FontWeight="Bold" Foreground="#94A3B8" />
+            </Border>
+          </StackPanel>
+        </StackPanel>
+        <StackPanel Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="12,0,2,0">
+          <TextBlock Text="{Binding CreationDate, StringFormat={}{0:dd/MM/yyyy}}"
+                     FontSize="9.5"
+                     Foreground="#94A3B8"
+                     HorizontalAlignment="Right" />
+          <TextBlock Text="{Binding CreationDate, StringFormat={}{0:HH:mm}}"
+                     FontSize="9"
+                     Foreground="#64748B"
+                     HorizontalAlignment="Right" />
+        </StackPanel>
+      </Grid>
+    </DataTemplate>
+  </UserControl.Resources>
+
+  <ScrollViewer VerticalScrollBarVisibility="Auto">
+    <StackPanel Spacing="16" Margin="0,0,8,20">
+      <!-- ANALYSIS CONTEXT & MODE SWITCHER -->
+      <Border Classes="panel" Padding="18,14">
+        <Grid ColumnDefinitions="Auto,*,Auto">
+          <Border Grid.Column="0" Background="#111926" BorderBrush="#1C2433" BorderThickness="1" CornerRadius="10" Width="38" Height="38" Margin="0,0,14,0" VerticalAlignment="Center">
+            <icons:MaterialIcon Kind="TuneVariant" Width="19" Height="19" Foreground="#38BDF8" HorizontalAlignment="Center" VerticalAlignment="Center" />
+          </Border>
+
+          <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+            <TextBlock Text="Analysis Context" FontSize="13.5" FontWeight="SemiBold" Foreground="#F1F5F9" />
+            <TextBlock Text="Configure the scanning strategy: bulk directory processing or atomic WAD analysis" FontSize="11.5" Foreground="#94A3B8" />
+          </StackPanel>
+
+          <!-- Recessed Segmented Control Track -->
+          <Border Grid.Column="2" Background="#090C11" BorderBrush="#1C2433" BorderThickness="1" CornerRadius="8" Padding="3" VerticalAlignment="Center" Margin="16,0,0,0">
+            <StackPanel Orientation="Horizontal" Spacing="3">
+              <Button x:Name="BtnDirectoryMode" Classes="pill active" Padding="12,6" CornerRadius="6" Click="DirectoryMode_Click">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <icons:MaterialIcon Kind="FolderMultipleOutline" Width="14" Height="14" />
+                  <TextBlock Text="Directory" FontSize="11.5" VerticalAlignment="Center" />
+                </StackPanel>
+              </Button>
+              <Button x:Name="BtnSingleFileMode" Classes="pill" Padding="12,6" CornerRadius="6" Click="SingleFileMode_Click">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <icons:MaterialIcon Kind="FileCompare" Width="14" Height="14" />
+                  <TextBlock Text="WAD File" FontSize="11.5" VerticalAlignment="Center" />
+                </StackPanel>
+              </Button>
+            </StackPanel>
+          </Border>
+        </Grid>
+      </Border>
+
+      <!-- TARGET (NEW) vs BASE (OLD) CARDS (Target left, Base right; Quick Pick in header keeps both cards aligned in both modes) -->
+      <Grid ColumnDefinitions="*,14,*">
+        <!-- LEFT CARD: TARGET VERSION (NEW) -->
+        <Border Grid.Column="0" Classes="panel" Padding="20">
+          <StackPanel Spacing="14">
+            <!-- Header + Quick Pick -->
+            <Grid ColumnDefinitions="Auto,*,Auto">
+              <Border Grid.Column="0" Background="#0D2820" BorderBrush="#1A4D3E" BorderThickness="1" CornerRadius="10" Width="38" Height="38" Margin="0,0,12,0" VerticalAlignment="Center">
+                <icons:MaterialIcon Kind="AutoFix" Width="19" Height="19" Foreground="#34D399" HorizontalAlignment="Center" VerticalAlignment="Center" />
+              </Border>
+              <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
+                <TextBlock Text="TARGET VERSION (NEW)" FontSize="12.5" FontWeight="Bold" Foreground="#34D399" />
+                <TextBlock Text="New source to compare with" FontSize="11.5" Foreground="#94A3B8" TextTrimming="CharacterEllipsis" />
+              </StackPanel>
+              <ComboBox Grid.Column="2"
+                        x:Name="TargetBackupCombo"
+                        Width="190"
+                        Margin="10,0,0,0"
+                        VerticalAlignment="Center"
+                        MaxDropDownHeight="260"
+                        IsVisible="{Binding IsDirectoryMode}"
+                        ItemsSource="{Binding AvailableBackups}"
+                        SelectedItem="{Binding SelectedTargetBackup, Mode=TwoWay}"
+                        SelectionBoxItemTemplate="{StaticResource BackupComboSelectionTemplate}"
+                        ItemTemplate="{StaticResource BackupComboItemTemplate}"
+                        PlaceholderText="Quick pick..."
+                        SelectionChanged="TargetBackupCombo_SelectionChanged" />
+            </Grid>
+
+            <!-- Source Path -->
+            <StackPanel Spacing="6">
+              <TextBlock x:Name="TxtTargetPathLabel" Text="DIRECTORY PATH" FontSize="10" FontWeight="Bold" Foreground="#64748B" />
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBox x:Name="TxtTargetPath"
+                         Grid.Column="0"
+                         IsReadOnly="True"
+                         Watermark="Select new directory or .wad.client file..." />
+                <Button Grid.Column="1" Classes="subtle" Margin="8,0,0,0" Padding="10,6" Click="BrowseTarget_Click" ToolTip.Tip="Browse">
+                  <icons:MaterialIcon x:Name="IconBrowseTarget" Kind="FolderOpenOutline" Width="16" Height="16" Foreground="#38BDF8" />
+                </Button>
+              </Grid>
+            </StackPanel>
+
+            <!-- Metadata HUD -->
+            <StackPanel Spacing="6">
+              <TextBlock Text="METADATA INFORMATION" FontSize="10" FontWeight="Bold" Foreground="#64748B" />
+              <Border Background="#0B0F15" BorderBrush="#1C2433" BorderThickness="1" CornerRadius="10" Padding="14,11">
+                <Grid ColumnDefinitions="*,Auto">
+                  <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center">
+                    <TextBlock Text="VERSION" FontSize="9.5" FontWeight="Bold" Foreground="#64748B" />
+                    <TextBlock x:Name="TxtTargetVersion" Text="---" FontSize="15" FontWeight="Bold" Foreground="#F1F5F9" />
+                  </StackPanel>
+
+                  <StackPanel Grid.Column="1" Spacing="4" HorizontalAlignment="Right" VerticalAlignment="Center">
+                    <TextBlock Text="CLIENT TYPE" FontSize="9.5" FontWeight="Bold" Foreground="#64748B" HorizontalAlignment="Right" />
+                    <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Right">
+                      <Border x:Name="BadgeTargetEnv" Background="#111620" BorderBrush="#1C2433" BorderThickness="1" CornerRadius="6" Padding="8,2">
+                        <TextBlock x:Name="TxtTargetEnv" Text="---" FontSize="10" FontWeight="Bold" Foreground="#64748B" />
+                      </Border>
+                      <Border x:Name="BadgeTargetRole" Background="#161E2C" BorderBrush="#263348" BorderThickness="1" CornerRadius="6" Padding="8,2" IsVisible="False">
+                        <TextBlock x:Name="TxtTargetRole" Text="MAIN" FontSize="10" FontWeight="Bold" Foreground="#FFFFFF" />
+                      </Border>
+                    </StackPanel>
+                  </StackPanel>
+                </Grid>
+              </Border>
+            </StackPanel>
+          </StackPanel>
+        </Border>
+
+        <!-- RIGHT CARD: BASE VERSION (OLD) -->
+        <Border Grid.Column="2" Classes="panel" Padding="20">
+          <StackPanel Spacing="14">
+            <!-- Header + Quick Pick (always visible so Single WAD mode can auto-sync twin) -->
+            <Grid ColumnDefinitions="Auto,*,Auto">
+              <Border Grid.Column="0" Background="#241D0E" BorderBrush="#4D3B12" BorderThickness="1" CornerRadius="10" Width="38" Height="38" Margin="0,0,12,0" VerticalAlignment="Center">
+                <icons:MaterialIcon Kind="History" Width="19" Height="19" Foreground="#F59E0B" HorizontalAlignment="Center" VerticalAlignment="Center" />
+              </Border>
+              <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
+                <TextBlock Text="BASE VERSION (OLD)" FontSize="12.5" FontWeight="Bold" Foreground="#F59E0B" />
+                <TextBlock Text="Old source to compare against" FontSize="11.5" Foreground="#94A3B8" TextTrimming="CharacterEllipsis" />
+              </StackPanel>
+              <ComboBox Grid.Column="2"
+                        x:Name="BaseBackupCombo"
+                        Width="190"
+                        Margin="10,0,0,0"
+                        VerticalAlignment="Center"
+                        MaxDropDownHeight="260"
+                        ItemsSource="{Binding AvailableBackups}"
+                        SelectedItem="{Binding SelectedBaseBackup, Mode=TwoWay}"
+                        SelectionBoxItemTemplate="{StaticResource BackupComboSelectionTemplate}"
+                        ItemTemplate="{StaticResource BackupComboItemTemplate}"
+                        PlaceholderText="Quick pick..."
+                        SelectionChanged="BaseBackupCombo_SelectionChanged" />
+            </Grid>
+
+            <!-- Source Path -->
+            <StackPanel Spacing="6">
+              <TextBlock x:Name="TxtBasePathLabel" Text="DIRECTORY PATH" FontSize="10" FontWeight="Bold" Foreground="#64748B" />
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBox x:Name="TxtBasePath"
+                         Grid.Column="0"
+                         IsReadOnly="True"
+                         Watermark="Select old directory or .wad.client file..." />
+                <Button Grid.Column="1" Classes="subtle" Margin="8,0,0,0" Padding="10,6" Click="BrowseBase_Click" ToolTip.Tip="Browse">
+                  <icons:MaterialIcon x:Name="IconBrowseBase" Kind="FolderOpenOutline" Width="16" Height="16" Foreground="#38BDF8" />
+                </Button>
+              </Grid>
+            </StackPanel>
+
+            <!-- Metadata HUD -->
+            <StackPanel Spacing="6">
+              <TextBlock Text="METADATA INFORMATION" FontSize="10" FontWeight="Bold" Foreground="#64748B" />
+              <Border Background="#0B0F15" BorderBrush="#1C2433" BorderThickness="1" CornerRadius="10" Padding="14,11">
+                <Grid ColumnDefinitions="*,Auto">
+                  <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center">
+                    <TextBlock Text="VERSION" FontSize="9.5" FontWeight="Bold" Foreground="#64748B" />
+                    <TextBlock x:Name="TxtBaseVersion" Text="---" FontSize="15" FontWeight="Bold" Foreground="#F1F5F9" />
+                  </StackPanel>
+
+                  <StackPanel Grid.Column="1" Spacing="4" HorizontalAlignment="Right" VerticalAlignment="Center">
+                    <TextBlock Text="CLIENT TYPE" FontSize="9.5" FontWeight="Bold" Foreground="#64748B" HorizontalAlignment="Right" />
+                    <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Right">
+                      <Border x:Name="BadgeBaseEnv" Background="#111620" BorderBrush="#1C2433" BorderThickness="1" CornerRadius="6" Padding="8,2">
+                        <TextBlock x:Name="TxtBaseEnv" Text="---" FontSize="10" FontWeight="Bold" Foreground="#64748B" />
+                      </Border>
+                      <Border x:Name="BadgeBaseRole" Background="#161E2C" BorderBrush="#263348" BorderThickness="1" CornerRadius="6" Padding="8,2" IsVisible="False">
+                        <TextBlock x:Name="TxtBaseRole" Text="BACKUP" FontSize="10" FontWeight="Bold" Foreground="#CBD5E1" />
+                      </Border>
+                    </StackPanel>
+                  </StackPanel>
+                </Grid>
+              </Border>
+            </StackPanel>
+          </StackPanel>
+        </Border>
+      </Grid>
+
+      <!-- RUN COMPARISON CTA -->
+      <Border Classes="well" Padding="18,14">
+        <Grid ColumnDefinitions="Auto,*,Auto">
+          <Border Grid.Column="0" Background="#111926" BorderBrush="#1C2433" BorderThickness="1" CornerRadius="10" Width="40" Height="40" Margin="0,0,14,0" VerticalAlignment="Center">
+            <icons:MaterialIcon Kind="InformationVariant" Width="20" Height="20" Foreground="#38BDF8" HorizontalAlignment="Center" VerticalAlignment="Center" />
+          </Border>
+
+          <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="3">
+            <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+              <TextBlock Text="Analysis Strategy" FontSize="13.5" FontWeight="SemiBold" Foreground="#F1F5F9" VerticalAlignment="Center" />
+              <Border Background="#0D2620" BorderBrush="#145344" BorderThickness="1" CornerRadius="4" Padding="6,1" VerticalAlignment="Center">
+                <TextBlock Text="SMART SYNC" FontSize="8.5" FontWeight="Bold" Foreground="#34D399" />
+              </Border>
+            </StackPanel>
+            <TextBlock Text="Identifies new, modified, renamed, and removed assets. Automatically aligns version twins and relative subdirectories." FontSize="11.5" Foreground="#94A3B8" TextWrapping="Wrap" />
+          </StackPanel>
+
+          <Button x:Name="BtnCompare" Grid.Column="2" Classes="accent" Margin="16,0,0,0" Padding="22,10" Click="RunComparison_Click" VerticalAlignment="Center">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <icons:MaterialIcon Kind="Flash" Width="17" Height="17" Foreground="#FFFFFF" />
+              <TextBlock Text="Start Comparison" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
+        </Grid>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

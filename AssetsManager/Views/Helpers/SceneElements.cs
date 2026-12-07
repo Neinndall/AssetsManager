@@ -3,15 +3,15 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Numerics;
-using System.Windows;
-using System.Windows.Media.Imaging;
+using Avalonia.Media.Imaging;
+using Avalonia.Platform;
 using AssetsManager.Services.Core;
 using AssetsManager.Utils;
 
 namespace AssetsManager.Views.Helpers
 {
     internal readonly record struct GroundAppearance(
-        BitmapSource Texture, BitmapSource Logo = null, double LogoScale = 1, double LogoOpacity = 1)
+        Bitmap Texture, Bitmap Logo = null, double LogoScale = 1, double LogoOpacity = 1)
     {
         internal Vector2 LogoUvSize
         {
@@ -20,7 +20,7 @@ namespace AssetsManager.Views.Helpers
                 if (Logo == null) return Vector2.One;
                 double scale = double.IsFinite(LogoScale) ? Math.Clamp(LogoScale, 0.25, 1.5) : 1;
                 double size = 850.0 / SceneElements.GroundSize * scale;
-                double aspect = (double)Logo.PixelWidth / Logo.PixelHeight;
+                double aspect = (double)Logo.PixelSize.Width / Logo.PixelSize.Height;
                 return new Vector2((float)(size * Math.Min(1, aspect)), (float)(size / Math.Max(1, aspect)));
             }
         }
@@ -36,15 +36,15 @@ namespace AssetsManager.Views.Helpers
     {
         public const double GroundLevel = 1000;
         public const float GroundSize = 2000f;
-        public const string GroundTexturePath = "pack://application:,,,/AssetsManager;component/Resources/Scene/ground_rift.dds";
+        public const string GroundTexturePath = "avares://AssetsManager/Resources/Scene/ground_rift.dds";
         public const string SkyboxChunkVirtualPath = "assets/maps/skyboxes/riots_sru_skybox_cubemap.dds";
 
         #region Ground Cache & Loader
 
         private static readonly object GroundLock = new();
-        private static BitmapSource _cachedGroundTexture;
+        private static Bitmap _cachedGroundTexture;
         private static bool _groundLoaded;
-        private static BitmapSource _cachedGroundLogo;
+        private static Bitmap _cachedGroundLogo;
         private static (string Path, long Modified, long Length)? _cachedGroundLogoFile;
 
         internal static bool IsGroundLogoSetting(string propertyName) =>
@@ -102,17 +102,11 @@ namespace AssetsManager.Views.Helpers
             }
         }
 
-        private static BitmapSource LoadBundledGround(LogService logService)
+        private static Bitmap LoadBundledGround(LogService logService)
         {
             try
             {
-                var uri = new Uri(GroundTexturePath, UriKind.RelativeOrAbsolute);
-                var streamInfo = Application.GetResourceStream(uri);
-                if (streamInfo?.Stream != null)
-                {
-                    using var stream = streamInfo.Stream;
-                    return TextureUtils.LoadTexture(stream, ".dds");
-                }
+                var uri = new Uri(GroundTexturePath); if (AssetLoader.Exists(uri)) { using var stream = AssetLoader.Open(uri); return TextureUtils.LoadTexture(stream, ".dds"); }
             }
             catch (Exception ex)
             {

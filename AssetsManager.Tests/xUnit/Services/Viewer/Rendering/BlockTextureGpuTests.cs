@@ -36,12 +36,12 @@ public sealed class BlockTextureGpuTests
         for (int level = 0; level < image.LevelCount; level++)
         {
             var mip = image.MipLevels[level];
-            var pixels = new byte[mip.PixelWidth * mip.PixelHeight * 4];
-            mip.CopyPixels(pixels, mip.PixelWidth * 4, 0);
+            var pixels = new byte[mip.PixelSize.Width * mip.PixelSize.Height * 4];
+            mip.CopyPixels(pixels, mip.PixelSize.Width * 4, 0);
             var storage = srgb ? InternalFormat.Srgb8Alpha8 : InternalFormat.Rgba8;
-            if (array) gl.TexImage3D(type, level, storage, (uint)mip.PixelWidth, (uint)mip.PixelHeight, 1, 0,
+            if (array) gl.TexImage3D(type, level, storage, (uint)mip.PixelSize.Width, (uint)mip.PixelSize.Height, 1, 0,
                 PixelFormat.Bgra, PixelType.UnsignedByte, pixels.AsSpan());
-            else gl.TexImage2D(type, level, storage, (uint)mip.PixelWidth, (uint)mip.PixelHeight, 0,
+            else gl.TexImage2D(type, level, storage, (uint)mip.PixelSize.Width, (uint)mip.PixelSize.Height, 0,
                 PixelFormat.Bgra, PixelType.UnsignedByte, pixels.AsSpan());
         }
         SetSampling(gl, type);

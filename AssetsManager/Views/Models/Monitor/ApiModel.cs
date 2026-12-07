@@ -2,8 +2,7 @@ using System;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
-using System.Windows.Media;
-using System.Windows;
+using Avalonia.Media;
 using System.Collections.Generic;
 using AssetsManager.Utils;
 using AssetsManager.Utils.Framework; // Added for ObservableRangeCollection
@@ -20,8 +19,8 @@ namespace AssetsManager.Views.Models.Monitor
         private string _statusText;
         public string StatusText { get => _statusText; set => SetProperty(ref _statusText, value); }
 
-        private Brush _statusColor;
-        public Brush StatusColor { get => _statusColor; set => SetProperty(ref _statusColor, value); }
+        private IBrush _statusColor;
+        public IBrush StatusColor { get => _statusColor; set => SetProperty(ref _statusColor, value); }
 
         private bool _isConnected;
         public bool IsConnected { get => _isConnected; set => SetProperty(ref _isConnected, value); }
@@ -35,8 +34,8 @@ namespace AssetsManager.Views.Models.Monitor
         private string _authenticationStatusText;
         public string AuthenticationStatusText { get => _authenticationStatusText; set => SetProperty(ref _authenticationStatusText, value); }
 
-        private Brush _authenticationStatusColor;
-        public Brush AuthenticationStatusColor { get => _authenticationStatusColor; set => SetProperty(ref _authenticationStatusColor, value); }
+        private IBrush _authenticationStatusColor;
+        public IBrush AuthenticationStatusColor { get => _authenticationStatusColor; set => SetProperty(ref _authenticationStatusColor, value); }
 
         private bool _isAuthenticated;
         public bool IsAuthenticated { get => _isAuthenticated; set { if (SetProperty(ref _isAuthenticated, value)) OnPropertyChanged(nameof(HasClientProfile)); } }
@@ -83,14 +82,14 @@ namespace AssetsManager.Views.Models.Monitor
         {
             // Set default initial state for connection
             StatusText = "Status: Disconnected";
-            StatusColor = (SolidColorBrush)Application.Current.FindResource("AccentRed");
+            StatusColor = new SolidColorBrush(Color.Parse("#F87171"));
             ButtonContent = "Connect";
             IsConnected = false;
             IsBusy = false;
 
             // Set default initial state for authentication
             AuthenticationStatusText = "Status: Not Authenticated";
-            AuthenticationStatusColor = (SolidColorBrush)Application.Current.FindResource("AccentRed");
+            AuthenticationStatusColor = new SolidColorBrush(Color.Parse("#F87171"));
             IsAuthenticated = false;
             AuthButtonContent = "Authenticate";
 

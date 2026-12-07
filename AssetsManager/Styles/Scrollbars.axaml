@@ -1,0 +1,140 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!-- Modern Slim Pill ScrollBars (no square arrows, transparent track, rounded thumb) -->
+  <Style Selector="ScrollViewer">
+    <Setter Property="AllowAutoHide" Value="False" />
+  </Style>
+
+  <Style Selector="ScrollBar">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Cursor" Value="Arrow" />
+  </Style>
+
+  <Style Selector="ScrollBar:vertical">
+    <Setter Property="Width" Value="10" />
+    <Setter Property="MinWidth" Value="10" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="Transparent" Padding="2,4">
+          <Track Name="PART_Track"
+                 Minimum="{TemplateBinding Minimum}"
+                 Maximum="{TemplateBinding Maximum}"
+                 Value="{TemplateBinding Value, Mode=TwoWay}"
+                 ViewportSize="{TemplateBinding ViewportSize}"
+                 Orientation="Vertical"
+                 IsDirectionReversed="True">
+            <Track.DecreaseButton>
+              <RepeatButton Name="PART_PageUpButton" Classes="scrollbar-track" />
+            </Track.DecreaseButton>
+            <Track.IncreaseButton>
+              <RepeatButton Name="PART_PageDownButton" Classes="scrollbar-track" />
+            </Track.IncreaseButton>
+            <Track.Thumb>
+              <Thumb Classes="scrollbar-thumb" MinHeight="28" />
+            </Track.Thumb>
+          </Track>
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+
+  <Style Selector="ScrollBar:horizontal">
+    <Setter Property="Height" Value="10" />
+    <Setter Property="MinHeight" Value="10" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="Transparent" Padding="4,2">
+          <Track Name="PART_Track"
+                 Minimum="{TemplateBinding Minimum}"
+                 Maximum="{TemplateBinding Maximum}"
+                 Value="{TemplateBinding Value, Mode=TwoWay}"
+                 ViewportSize="{TemplateBinding ViewportSize}"
+                 Orientation="Horizontal"
+                 IsDirectionReversed="False">
+            <Track.DecreaseButton>
+              <RepeatButton Name="PART_PageUpButton" Classes="scrollbar-track" />
+            </Track.DecreaseButton>
+            <Track.IncreaseButton>
+              <RepeatButton Name="PART_PageDownButton" Classes="scrollbar-track" />
+            </Track.IncreaseButton>
+            <Track.Thumb>
+              <Thumb Classes="scrollbar-thumb" MinWidth="28" />
+            </Track.Thumb>
+          </Track>
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+
+  <Style Selector="RepeatButton.scrollbar-track">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="Focusable" Value="False" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="Transparent" />
+      </ControlTemplate>
+    </Setter>
+  </Style>
+
+  <Style Selector="Thumb.scrollbar-thumb">
+    <Setter Property="Background" Value="#2A364B" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border x:Name="PART_ThumbPill"
+                Background="{TemplateBinding Background}"
+                CornerRadius="4" />
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="Thumb.scrollbar-thumb:pointerover">
+    <Setter Property="Background" Value="#475569" />
+  </Style>
+  <Style Selector="Thumb.scrollbar-thumb:pressed">
+    <Setter Property="Background" Value="#38BDF8" />
+  </Style>
+
+  <!-- Hairline GridSplitter -->
+  <Style Selector="GridSplitter">
+    <Setter Property="Background" Value="{StaticResource BorderHairline}" />
+  </Style>
+  <Style Selector="GridSplitter:pointerover">
+    <Setter Property="Background" Value="#38BDF8" />
+  </Style>
+
+  <!-- Refined Horizontal Console Glinder (Floating Pill Handle, no center line) -->
+  <Style Selector="GridSplitter.glinder">
+    <Setter Property="Height" Value="8" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Cursor" Value="SizeNorthSouth" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="Transparent">
+          <Border x:Name="PART_Pill"
+                  Width="42"
+                  Height="4"
+                  CornerRadius="2"
+                  HorizontalAlignment="Center"
+                  VerticalAlignment="Center"
+                  Background="#2A364B"
+                  Opacity="0.45">
+            <Border.Transitions>
+              <Transitions>
+                <DoubleTransition Property="Width" Duration="0:0:0.18" />
+                <DoubleTransition Property="Opacity" Duration="0:0:0.18" />
+              </Transitions>
+            </Border.Transitions>
+          </Border>
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="GridSplitter.glinder:pointerover /template/ Border#PART_Pill">
+    <Setter Property="Background" Value="#38BDF8" />
+    <Setter Property="Width" Value="64" />
+    <Setter Property="Opacity" Value="1" />
+    <Setter Property="BoxShadow" Value="0 0 10 0 #6638BDF8" />
+  </Style>
+</Styles>

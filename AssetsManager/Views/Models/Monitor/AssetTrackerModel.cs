@@ -4,6 +4,8 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Linq;
 using System.Runtime.CompilerServices;
+using Avalonia.Media;
+using Material.Icons;
 using AssetsManager.Utils.Framework;
 using AssetsManager.Views.Models.Shared;
 
@@ -206,6 +208,27 @@ namespace AssetsManager.Views.Models.Monitor
         public string TimingText { get; set; }
         public bool IsGenerated { get; set; }
 
+        private static readonly IBrush BrushOk = new SolidColorBrush(Color.Parse("#34D399"));
+        private static readonly IBrush BrushChecking = new SolidColorBrush(Color.Parse("#38BDF8"));
+        private static readonly IBrush BrushMissing = new SolidColorBrush(Color.Parse("#F87171"));
+        private static readonly IBrush BrushPending = new SolidColorBrush(Color.Parse("#94A3B8"));
+
+        public MaterialIconKind StatusIconKind => State switch
+        {
+            TrackedAssetState.Available => MaterialIconKind.CheckCircle,
+            TrackedAssetState.Checking => MaterialIconKind.Sync,
+            TrackedAssetState.Missing or TrackedAssetState.RemovedCandidate or TrackedAssetState.Removed or TrackedAssetState.TemporaryError => MaterialIconKind.AlertCircleOutline,
+            _ => MaterialIconKind.ClockOutline
+        };
+
+        public IBrush StatusAccentBrush => State switch
+        {
+            TrackedAssetState.Available => BrushOk,
+            TrackedAssetState.Checking => BrushChecking,
+            TrackedAssetState.Missing or TrackedAssetState.RemovedCandidate or TrackedAssetState.Removed or TrackedAssetState.TemporaryError => BrushMissing,
+            _ => BrushPending
+        };
+
         public TrackedAssetState State
         {
             get => _state;
@@ -217,6 +240,8 @@ namespace AssetsManager.Views.Models.Monitor
                     Status = GetStatusText(value);
                     OnPropertyChanged();
                     OnPropertyChanged(nameof(CanDownload));
+                    OnPropertyChanged(nameof(StatusIconKind));
+                    OnPropertyChanged(nameof(StatusAccentBrush));
                 }
             }
         }

@@ -5,9 +5,9 @@ using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
-using System.Windows;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
+using Avalonia.Media;
+using Avalonia.Media.Imaging;
+using AssetsManager.Services.Viewer.Rendering.Core;
 using AssetsManager.Services.Core;
 using AssetsManager.Services.Viewer.Resolvers;
 using LeagueToolkit.Core.Meta;
@@ -139,7 +139,7 @@ namespace AssetsManager.Services.Viewer.Loading
                     FileMode.Open,
                     FileAccess.Read,
                     FileShare.Read);
-                BitmapSource bitmap = TextureUtils.LoadTexture(stream, ".tex", 256, 256);
+                Bitmap bitmap = TextureUtils.LoadTexture(stream, ".tex", 256, 256);
                 if (bitmap == null)
                     return new PreviewData(
                         null,
@@ -180,50 +180,37 @@ namespace AssetsManager.Services.Viewer.Loading
             return rank;
         }
 
-        private static Color ExtractDominantColor(BitmapSource bitmap)
+        private static Color ExtractDominantColor(Bitmap bitmap)
         {
             try
             {
+                var (bw, bh, pixels) = GlBitmapPixels.ToBgra32(bitmap);
                 const int sampleSize = 64;
-                int startX = Math.Max(0, (bitmap.PixelWidth - sampleSize) / 2);
-                int startY = Math.Max(0, (bitmap.PixelHeight - sampleSize) / 2);
-                int width = Math.Min(sampleSize, bitmap.PixelWidth);
-                int height = Math.Min(sampleSize, bitmap.PixelHeight);
-                var sourceRect = new Int32Rect(startX, startY, width, height);
-                int stride = (width * bitmap.Format.BitsPerPixel + 7) / 8;
-                int bufferSize = stride * height;
-                byte[] samplePixels = ArrayPool<byte>.Shared.Rent(bufferSize);
+                int startX = Math.Max(0, (bw - sampleSize) / 2);
+                int startY = Math.Max(0, (bh - sampleSize) / 2);
+                int width = Math.Min(sampleSize, bw);
+                int height = Math.Min(sampleSize, bh);
+                int stride = bw * 4;
 
-                try
+                long red = 0, green = 0, blue = 0;
+                int samples = 0;
+                for (int y = startY; y < startY + height; y++)
                 {
-                    bitmap.CopyPixels(sourceRect, samplePixels, stride, 0);
-                    long red = 0;
-                    long green = 0;
-                    long blue = 0;
-                    int samples = 0;
-                    int bytesPerPixel = bitmap.Format.BitsPerPixel / 8;
-
-                    for (int index = 0; index < bufferSize; index += bytesPerPixel)
+                    int row = y * stride;
+                    for (int x = startX; x < startX + width; x++)
                     {
-                        if (index + 2 >= bufferSize)
-                            break;
-                        blue += samplePixels[index];
-                        green += samplePixels[index + 1];
-                        red += samplePixels[index + 2];
+                        int idx = row + x * 4;
+                        if (idx + 2 >= pixels.Length) break;
+                        blue += pixels[idx];
+                        green += pixels[idx + 1];
+                        red += pixels[idx + 2];
                         samples++;
                     }
+                }
 
-                    return samples == 0
-                        ? Colors.Gray
-                        : Color.FromRgb(
-                            (byte)(red / samples),
-                            (byte)(green / samples),
-                            (byte)(blue / samples));
-                }
-                finally
-                {
-                    ArrayPool<byte>.Shared.Return(samplePixels);
-                }
+                return samples == 0
+                    ? Colors.Gray
+                    : Color.FromRgb((byte)(red / samples), (byte)(green / samples), (byte)(blue / samples));
             }
             catch
             {
@@ -280,7 +267,7 @@ namespace AssetsManager.Services.Viewer.Loading
         }
 
         private readonly record struct PreviewData(
-            BitmapSource Image,
+            Bitmap Image,
             Color Color,
             string TextureName);
     }

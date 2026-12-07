@@ -404,7 +404,7 @@ namespace AssetsManager.Services.Audio
                 if (targetWadNode != null)
                 {
                     _logService.LogDebug($"[FindAssociatedBinFileAsync] [LIVE] Target WAD '{strategy.TargetWadName}' found in tree. Searching for BIN '{strategy.BinPath}'...");
-                    var binNode = await _wadSearchBoxService.PerformSearchAsync(strategy.BinPath, new ObservableRangeCollection<FileSystemNodeModel> { targetWadNode });
+                    var binNode = FindNodeByVirtualPath(targetWadNode, strategy.BinPath);
                     if (binNode != null) return (binNode, baseName, strategy.Type);
                 }
                 else
@@ -419,7 +419,7 @@ namespace AssetsManager.Services.Audio
                            if (match != null)
                            {
                                _logService.LogDebug($"[FindAssociatedBinFileAsync] [LIVE] Fallback: Found target WAD '{strategy.TargetWadName}' in sub-hierarchy.");
-                               var binNode = await _wadSearchBoxService.PerformSearchAsync(strategy.BinPath, new ObservableRangeCollection<FileSystemNodeModel> { match });
+                               var binNode = FindNodeByVirtualPath(match, strategy.BinPath);
                                if (binNode != null) return (binNode, baseName, strategy.Type);
                            }
                         }
@@ -429,11 +429,58 @@ namespace AssetsManager.Services.Audio
                 var commonWadNode = FindNodeByName(rootNodes, "Common.wad.client");
                 if (commonWadNode != null && commonWadNode != targetWadNode)
                 {
-                    var binNodeInCommon = await _wadSearchBoxService.PerformSearchAsync(strategy.BinPath, new ObservableRangeCollection<FileSystemNodeModel> { commonWadNode });
+                    var binNodeInCommon = FindNodeByVirtualPath(commonWadNode, strategy.BinPath);
                     if (binNodeInCommon != null) return (binNodeInCommon, baseName, strategy.Type);
                 }
             }
             return (null, baseName, strategy.Type);
+        }
+
+        internal static FileSystemNodeModel FindNodeByVirtualPath(FileSystemNodeModel root, string targetPath)
+        {
+            if (root == null || string.IsNullOrWhiteSpace(targetPath)) return null;
+
+            string normalizedTarget = PathUtils.NormalizePath(targetPath);
+            string targetFileName = Path.GetFileName(normalizedTarget);
+            var stack = new Stack<FileSystemNodeModel>();
+            stack.Push(root);
+
+            while (stack.Count > 0)
+            {
+                var current = stack.Pop();
+                if (!string.IsNullOrEmpty(current.VirtualPath))
+                {
+                    string normalizedCurrent = PathUtils.NormalizePath(current.VirtualPath);
+                    if (string.Equals(normalizedCurrent, normalizedTarget, StringComparison.OrdinalIgnoreCase) ||
+                        normalizedCurrent.EndsWith("/" + normalizedTarget, StringComparison.OrdinalIgnoreCase))
+                    {
+                        return current;
+                    }
+                }
+                else if (current.Type != NodeType.VirtualDirectory &&
+                         current.Type != NodeType.WadFile &&
+                         string.Equals(current.Name, targetFileName, StringComparison.OrdinalIgnoreCase))
+                {
+                    // Fallback when a node only tracks hierarchy segments without VirtualPath
+                    var segments = new List<string>();
+                    for (var n = current; n != null && n != root; n = n.Parent)
+                        segments.Add(n.Name);
+                    segments.Reverse();
+                    string reconstructed = PathUtils.NormalizePath(string.Join("/", segments));
+                    if (string.Equals(reconstructed, normalizedTarget, StringComparison.OrdinalIgnoreCase))
+                        return current;
+                }
+
+                if (current.Children != null)
+                {
+                    for (int i = current.Children.Count - 1; i >= 0; i--)
+                    {
+                        stack.Push(current.Children[i]);
+                    }
+                }
+            }
+
+            return null;
         }
 
         // LIVE mode entry point for direct (non-archived) comparison: opens the
@@ -450,7 +497,6 @@ namespace AssetsManager.Services.Audio
             string sourceWadRelativePath = diff.SourceWadFile;
             string fileName = Path.GetFileName(diff.NewPath ?? diff.OldPath);
             string baseName = PathUtils.StripBankSuffix(fileName);
-            bool clickedIsEventsBnk = PathUtils.NormalizeBankFileName(fileName).EndsWith("_events.bnk", StringComparison.OrdinalIgnoreCase);
 
             string pathForStrategy = diff.NewPath ?? diff.OldPath;
             var binStrategy = GetBinFileSearchStrategy(pathForStrategy, sourceWadRelativePath);
@@ -469,18 +515,19 @@ namespace AssetsManager.Services.Audio
                     newPbePath, sourceWadRelativePath, fileName, binStrategy);
             }
 
-            if (clickedIsEventsBnk)
-            {
-                oldEventsBnk = oldEventsBnk ?? oldClickedBnk;
-                newEventsBnk = newEventsBnk ?? newClickedBnk;
-            }
-            else
-            {
-                oldAudioBnk = oldAudioBnk ?? oldClickedBnk;
-                newAudioBnk = newAudioBnk ?? newClickedBnk;
-            }
+            AssignClickedBankFallback(
+                fileName,
+                oldClickedBnk,
+                newClickedBnk,
+                ref oldEventsBnk,
+                ref newEventsBnk,
+                ref oldAudioBnk,
+                ref newAudioBnk,
+                ref oldWpk,
+                ref newWpk);
 
-            if (oldEventsBnk == null && oldAudioBnk == null && newEventsBnk == null && newAudioBnk == null)
+            if (oldEventsBnk == null && oldAudioBnk == null && oldWpk == null &&
+                newEventsBnk == null && newAudioBnk == null && newWpk == null)
             {
                 return (null, null);
             }
@@ -502,6 +549,34 @@ namespace AssetsManager.Services.Audio
             return (oldNodes, newNodes);
         }
 
+        internal static void AssignClickedBankFallback(
+            string fileName,
+            byte[] oldClicked,
+            byte[] newClicked,
+            ref byte[] oldEventsBnk,
+            ref byte[] newEventsBnk,
+            ref byte[] oldAudioBnk,
+            ref byte[] newAudioBnk,
+            ref byte[] oldWpk,
+            ref byte[] newWpk)
+        {
+            if (PathUtils.NormalizeBankFileName(fileName).EndsWith("_events.bnk", StringComparison.OrdinalIgnoreCase))
+            {
+                oldEventsBnk ??= oldClicked;
+                newEventsBnk ??= newClicked;
+            }
+            else if (fileName != null && fileName.EndsWith(".wpk", StringComparison.OrdinalIgnoreCase))
+            {
+                oldWpk ??= oldClicked;
+                newWpk ??= newClicked;
+            }
+            else
+            {
+                oldAudioBnk ??= oldClicked;
+                newAudioBnk ??= newClicked;
+            }
+        }
+
         // ARCHIVED mode entry point for comparisons saved in wad_chunks/:
         // resolves audio bank siblings (.bnk / .wpk / .bin) via the comparison's
         // dependency index, reads the bytes from the archived .chunk files via
@@ -518,7 +593,6 @@ namespace AssetsManager.Services.Audio
 
             string fileName = Path.GetFileName(diff.NewPath ?? diff.OldPath);
             string baseName = PathUtils.StripBankSuffix(fileName);
-            bool clickedIsEventsBnk = PathUtils.NormalizeBankFileName(fileName).EndsWith("_events.bnk", StringComparison.OrdinalIgnoreCase);
 
             var binStrategy = GetBinFileSearchStrategy(diff.NewPath ?? diff.OldPath, diff.SourceWadFile);
             byte[] oldEventsBnk = null, oldAudioBnk = null, oldWpk = null, oldBin = null;
@@ -548,18 +622,19 @@ namespace AssetsManager.Services.Audio
                 }
             }
 
-            if (clickedIsEventsBnk)
-            {
-                oldEventsBnk = oldEventsBnk ?? oldClickedBnk;
-                newEventsBnk = newEventsBnk ?? newClickedBnk;
-            }
-            else
-            {
-                oldAudioBnk = oldAudioBnk ?? oldClickedBnk;
-                newAudioBnk = newAudioBnk ?? newClickedBnk;
-            }
+            AssignClickedBankFallback(
+                fileName,
+                oldClickedBnk,
+                newClickedBnk,
+                ref oldEventsBnk,
+                ref newEventsBnk,
+                ref oldAudioBnk,
+                ref newAudioBnk,
+                ref oldWpk,
+                ref newWpk);
 
-            if (oldEventsBnk == null && oldAudioBnk == null && newEventsBnk == null && newAudioBnk == null)
+            if (oldEventsBnk == null && oldAudioBnk == null && oldWpk == null &&
+                newEventsBnk == null && newAudioBnk == null && newWpk == null)
             {
                 return (null, null);
             }

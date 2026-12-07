@@ -1,8 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
+using Avalonia.Media;
+using Avalonia.Media.Imaging;
 using AssetsManager.Services.Viewer.Vfx.Resources;
 using AssetsManager.Services.Viewer.Vfx.Runtime;
 using AssetsManager.Services.Viewer.Vfx.Session;
@@ -714,8 +714,7 @@ namespace AssetsManager.Tests.xUnit.Services.Viewer.Vfx
                     new float[9], new float[9], new float[6], null, new uint[] { 0, 1, 2 });
                 return;
             }
-            BitmapSource bitmap = BitmapSource.Create(
-                1, 1, 96, 96, PixelFormats.Bgra32, null, new byte[] { 255, 255, 255, 255 }, 4);
+            Bitmap bitmap = AvaloniaTestBitmapHelpers.CreateBgra32Bitmap(1, 1, new byte[] { 255, 255, 255, 255 }, 4);
             bitmap.Freeze();
             if (kind == "material") emitter.PendingProgramTextures["authored.dds"] = bitmap;
             else emitter.PendingTexture = bitmap;

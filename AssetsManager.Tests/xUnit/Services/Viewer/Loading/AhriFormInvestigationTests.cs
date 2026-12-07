@@ -60,7 +60,7 @@ public sealed class AhriFormInvestigationTests(ITestOutputHelper output, Install
             {
                 MaterialDefinition = material,
                 AllTextures = keys.Distinct(StringComparer.OrdinalIgnoreCase).ToDictionary(key => key,
-                    _ => (System.Windows.Media.Imaging.BitmapSource)null)
+                    _ => (Avalonia.Media.Imaging.Bitmap)null)
             };
             foreach (int gear in new[] { 0, 1, 2, 0 })
             {

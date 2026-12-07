@@ -377,7 +377,7 @@ namespace AssetsManager.Services.Viewer.Loading
                 await _decodeGate.WaitAsync(cancellationToken).ConfigureAwait(false);
                 try
                 {
-                    IReadOnlyList<System.Windows.Media.Imaging.BitmapSource> levels = await Task.Run(
+                    IReadOnlyList<Avalonia.Media.Imaging.Bitmap> levels = await Task.Run(
                         () => TextureUtils.LoadViewerTextureMipChain(stream, extension, requestedWidth),
                         cancellationToken).ConfigureAwait(false);
                     return levels.Count > 0 ? new MapTextureImage(levels) : null;

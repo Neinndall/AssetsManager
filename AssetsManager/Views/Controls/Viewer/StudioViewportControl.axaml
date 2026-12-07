@@ -1,0 +1,369 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:shared="clr-namespace:AssetsManager.Views.Controls.Shared"
+             xmlns:viewer="clr-namespace:AssetsManager.Views.Controls.Viewer"
+             xmlns:vp="clr-namespace:AssetsManager.Utils.Viewport"
+             xmlns:icons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+             x:Class="AssetsManager.Views.Controls.Viewer.StudioViewportControl">
+
+  <Grid>
+    <!-- Base background with rounded corners -->
+    <Border x:Name="ViewportBackgroundSurface"
+            Background="{StaticResource ViewportBackground}" CornerRadius="10" />
+
+    <!-- Viewport surface -->
+    <Grid x:Name="ViewportClipGrid" ClipToBounds="True" SizeChanged="ViewportClipGrid_SizeChanged">
+      <!-- OpenGL viewport surface -->
+      <vp:AvaloniaGlViewportControl x:Name="OpenTkControl" Opacity="0" />
+
+      <!-- Shared input surface: Character transform gizmo gets first chance to consume axis drags -->
+      <Border x:Name="CameraInputSurface" Background="Transparent" ZIndex="2" />
+
+      <shared:ViewportTransformGizmo x:Name="CharacterTransformGizmoCanvas" IsHitTestVisible="False" ZIndex="5" />
+
+      <!-- Character/Skin armature and optional joint labels -->
+      <Canvas x:Name="CharacterArmatureCanvas"
+              ZIndex="6"
+              IsHitTestVisible="False"
+              ClipToBounds="True" />
+
+      <!-- HUD Overlay in Viewport (Top-Left: System & Live Particles) -->
+      <Border VerticalAlignment="Top" HorizontalAlignment="Left" Margin="12" ZIndex="15"
+              Background="#CC111722" BorderBrush="{StaticResource BorderColor}" BorderThickness="1"
+              CornerRadius="6" Padding="10,6" IsHitTestVisible="False">
+        <StackPanel Orientation="Horizontal">
+          <icons:MaterialIcon Kind="AutoAwesome" Width="15" Height="15" Foreground="{StaticResource AccentGreen}" Margin="0,0,6,0" VerticalAlignment="Center" />
+          <TextBlock Text="{Binding ViewportSelectionTitle}" FontWeight="Bold" FontSize="11.5" Foreground="White" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="230" />
+          <Border Width="1" Height="14" Background="{StaticResource BorderColor}" Margin="8,0" VerticalAlignment="Center" />
+          <icons:MaterialIcon Kind="InformationOutline" Width="14" Height="14" Foreground="{StaticResource AccentBrush}" Margin="0,0,4,0" VerticalAlignment="Center" />
+          <TextBlock Text="{Binding ViewportSelectionDetail}" FontSize="10.5" FontFamily="Consolas" Foreground="{StaticResource TextSecondary}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="420" />
+        </StackPanel>
+      </Border>
+
+      <!-- Bottom-center floating action toolbar (compact icon + dropdown groups) -->
+      <Border VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,16"
+              ZIndex="20"
+              Background="#E6111722" BorderBrush="{StaticResource BorderStrong}" BorderThickness="1"
+              CornerRadius="18" Padding="6,4"
+              BoxShadow="0 4 22 0 #66000000"
+              IsVisible="{Binding ViewportToolbarVisible}">
+        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+          <!-- Group 1: Character / Actor Gizmo & Auto Rotate (Skin workspace only) -->
+          <Border Background="#1AFFFFFF" CornerRadius="11" Padding="2,1" Margin="0,0,2,0"
+                  IsVisible="{Binding IsSkinWorkspace}">
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+              <ToggleButton IsChecked="{Binding CharacterTransformGizmoEnabled, Mode=TwoWay}"
+                            Classes="studio-icon"
+                            Width="30" Height="30"
+                            ToolTip.Tip="Move Character in viewport">
+                <icons:MaterialIcon Kind="AxisArrow" Width="14" Height="14" />
+              </ToggleButton>
+              <ToggleButton IsChecked="{Binding CharacterAutoRotate, Mode=TwoWay}"
+                            Classes="studio-icon"
+                            Width="30" Height="30" Margin="2,0,0,0"
+                            ToolTip.Tip="Auto Rotate Character">
+                <icons:MaterialIcon Kind="Rotate3dVariant" Width="14" Height="14" />
+              </ToggleButton>
+            </StackPanel>
+          </Border>
+
+          <Rectangle Width="1" Fill="#22FFFFFF" Margin="2,7" VerticalAlignment="Stretch"
+                     IsVisible="{Binding IsSkinWorkspace}" />
+
+          <!-- Group 2: Display & Camera Options (Dropdown popups) -->
+          <Border Background="#1AFFFFFF" CornerRadius="11" Padding="2,1" Margin="2,0">
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+              <!-- Show dropdown -->
+              <Button x:Name="PreviewShowButton"
+                      Click="PreviewShow_Click"
+                      Classes="studio-icon"
+                      Height="30" Padding="8,0"
+                      ToolTip.Tip="Preview display options">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                  <icons:MaterialIcon Kind="Eye" Width="14" Height="14"
+                                      Foreground="{StaticResource TextSecondary}" Margin="0,0,5,0" VerticalAlignment="Center" />
+                  <TextBlock Text="Show" FontSize="11" FontWeight="SemiBold"
+                             Foreground="{StaticResource TextPrimary}" VerticalAlignment="Center" />
+                  <TextBlock Text="{Binding PreviewDisplayCount, StringFormat=' {0}'}" FontSize="10"
+                             FontFamily="Consolas" Foreground="{StaticResource TextMuted}" VerticalAlignment="Center" />
+                  <icons:MaterialIcon Kind="ChevronDown" Width="12" Height="12"
+                                      Foreground="{StaticResource TextSecondary}" Margin="4,0,0,0" VerticalAlignment="Center" />
+                </StackPanel>
+              </Button>
+
+              <!-- View Mode dropdown -->
+              <Button x:Name="PreviewViewModeButton"
+                      Click="PreviewViewMode_Click"
+                      Classes="studio-icon"
+                      Height="30" Padding="8,0" Margin="2,0,0,0"
+                      ToolTip.Tip="Preview view mode">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                  <icons:MaterialIcon Kind="CubeOutline" Width="13" Height="13"
+                                      Foreground="{StaticResource TextSecondary}" Margin="0,0,5,0" VerticalAlignment="Center" />
+                  <TextBlock Text="{Binding PreviewViewModeText}" FontSize="11" FontWeight="SemiBold"
+                             Foreground="{StaticResource TextPrimary}" VerticalAlignment="Center" />
+                  <icons:MaterialIcon Kind="ChevronDown" Width="12" Height="12"
+                                      Foreground="{StaticResource TextSecondary}" Margin="4,0,0,0" VerticalAlignment="Center" />
+                </StackPanel>
+              </Button>
+
+              <!-- Camera Preset dropdown -->
+              <Button x:Name="PreviewCameraButton"
+                      Click="PreviewCamera_Click"
+                      Classes="studio-icon"
+                      Height="30" Padding="8,0" Margin="2,0,0,0"
+                      ToolTip.Tip="Preview camera preset">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                  <icons:MaterialIcon Kind="VideoOutline" Width="13" Height="13"
+                                      Foreground="{StaticResource TextSecondary}" Margin="0,0,5,0" VerticalAlignment="Center" />
+                  <TextBlock Text="{Binding PreviewCameraText}" FontSize="11" FontWeight="SemiBold"
+                             Foreground="{StaticResource TextPrimary}" VerticalAlignment="Center" />
+                  <icons:MaterialIcon Kind="ChevronDown" Width="12" Height="12"
+                                      Foreground="{StaticResource TextSecondary}" Margin="4,0,0,0" VerticalAlignment="Center" />
+                </StackPanel>
+              </Button>
+
+              <!-- Standalone Simulation Rig Motion Preset -->
+              <Button x:Name="RigPresetButton"
+                      Click="RigPreset_Click"
+                      Classes="studio-icon"
+                      Height="30" Padding="8,0,10,0" Margin="2,0,0,0"
+                      IsVisible="{Binding HasStandaloneSystem}"
+                      ToolTip.Tip="Standalone system motion">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                  <icons:MaterialIcon Kind="{Binding RigPresetIcon}" Width="13" Height="13" Foreground="{StaticResource AccentBrush}" Margin="0,0,5,0" VerticalAlignment="Center" />
+                  <TextBlock Text="{Binding RigPresetText}" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" VerticalAlignment="Center" />
+                  <icons:MaterialIcon Kind="ChevronDown" Width="12" Height="12" Foreground="{StaticResource TextSecondary}" Margin="4,0,0,0" VerticalAlignment="Center" />
+                </StackPanel>
+                <Button.ContextMenu>
+                  <ContextMenu x:Name="RigPresetContextMenu" Closed="RigPresetContextMenu_Closed">
+                    <MenuItem Header="Still — Stationary, once" Tag="Still" Click="SetRigPreset_Click">
+                      <MenuItem.Icon>
+                        <icons:MaterialIcon Kind="CrosshairsGps" Width="14" Height="14" Foreground="{StaticResource TextSecondary}" />
+                      </MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem Header="Burst — Stationary, loop" Tag="Burst" Click="SetRigPreset_Click">
+                      <MenuItem.Icon>
+                        <icons:MaterialIcon Kind="Sparkles" Width="14" Height="14" Foreground="{StaticResource AccentGreen}" />
+                      </MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem Header="Missile — Moving path" Tag="Missile" Click="SetRigPreset_Click">
+                      <MenuItem.Icon>
+                        <icons:MaterialIcon Kind="RocketLaunchOutline" Width="14" Height="14" Foreground="{StaticResource AccentBrush}" />
+                      </MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem Header="Trail — Orbiting path" Tag="Trail" Click="SetRigPreset_Click">
+                      <MenuItem.Icon>
+                        <icons:MaterialIcon Kind="RotateRight" Width="14" Height="14" Foreground="{StaticResource AccentPurple}" />
+                      </MenuItem.Icon>
+                    </MenuItem>
+                  </ContextMenu>
+                </Button.ContextMenu>
+              </Button>
+            </StackPanel>
+          </Border>
+
+          <Rectangle Width="1" Fill="#22FFFFFF" Margin="2,7" VerticalAlignment="Stretch" />
+
+          <!-- 4K Snapshot -->
+          <Border Background="#1AFFFFFF" CornerRadius="11" Padding="2,1" Margin="2,0,0,0">
+            <Button x:Name="ViewportSnapshotButton"
+                    Click="ViewportSnapshotButton_Click"
+                    Classes="studio-icon"
+                    ToolTip.Tip="Take 4K Snapshot" Width="30" Height="30">
+              <icons:MaterialIcon Kind="Camera" Width="13" Height="13" />
+            </Button>
+          </Border>
+
+          <!-- Popups for display & camera options -->
+          <Popup x:Name="PreviewShowPopup"
+                 PlacementTarget="{Binding #PreviewShowButton}"
+                 Placement="Top" HorizontalOffset="-40" VerticalOffset="-8"
+                 IsLightDismissEnabled="True"
+                 Closed="PreviewShowPopup_Closed">
+            <Border Width="196" Background="#FF111722" BorderBrush="{StaticResource BorderStrong}"
+                    BorderThickness="1" CornerRadius="8" Padding="10"
+                    BoxShadow="0 4 16 0 #77000000">
+              <StackPanel>
+                <StackPanel Orientation="Horizontal" Margin="2,0,0,6" VerticalAlignment="Center">
+                  <icons:MaterialIcon Kind="Eye" Width="12" Height="12"
+                                      Foreground="{StaticResource AccentBrush}" Margin="0,0,5,0" VerticalAlignment="Center" />
+                  <TextBlock Text="SHOW" FontSize="10" FontWeight="Bold"
+                             Foreground="{StaticResource TextSecondary}" VerticalAlignment="Center" />
+                </StackPanel>
+                <CheckBox Content="Ground" Classes="studio-compact" Margin="0,2,0,0"
+                          IsChecked="{Binding ShowPreviewGround, Mode=TwoWay}" />
+                <CheckBox Content="Grid" Classes="studio-compact" Margin="0,2,0,0"
+                          IsChecked="{Binding ShowPreviewGrid, Mode=TwoWay}" />
+                <CheckBox Content="Stage" Classes="studio-compact" Margin="0,2,0,0"
+                          IsChecked="{Binding ShowPreviewStage, Mode=TwoWay}" />
+                <CheckBox Content="Sky" Classes="studio-compact" Margin="0,2,0,0"
+                          IsChecked="{Binding ShowPreviewSky, Mode=TwoWay}" />
+
+                <StackPanel Orientation="Horizontal" Margin="0,12,0,6">
+                  <icons:MaterialIcon Kind="PaletteOutline" Width="13" Height="13"
+                                      Foreground="{StaticResource AccentBrush}" Margin="0,0,6,0" VerticalAlignment="Center" />
+                  <TextBlock Text="BACKGROUND" Foreground="{StaticResource TextSecondary}" FontSize="10"
+                             FontWeight="Bold" VerticalAlignment="Center" />
+                </StackPanel>
+                <ComboBox x:Name="BgComboBox" Classes="studio-compact" Height="28"
+                          SelectionChanged="BgMode_SelectionChanged" SelectedIndex="0"
+                          ToolTip.Tip="Preview backdrop. Sky and scene surfaces draw over it.">
+                  <ComboBoxItem Content="Dark" Tag="Dark" />
+                  <ComboBoxItem Content="Light" Tag="Light" />
+                  <ComboBoxItem Content="Alpha (checkerboard)" Tag="Alpha" />
+                </ComboBox>
+              </StackPanel>
+            </Border>
+          </Popup>
+
+          <Popup x:Name="PreviewViewModePopup"
+                 PlacementTarget="{Binding #PreviewViewModeButton}"
+                 Placement="Top" HorizontalOffset="-40" VerticalOffset="-8"
+                 IsLightDismissEnabled="True"
+                 Closed="PreviewViewModePopup_Closed">
+            <Border Width="196" Background="#FF111722" BorderBrush="{StaticResource BorderStrong}"
+                    BorderThickness="1" CornerRadius="8" Padding="8"
+                    BoxShadow="0 4 16 0 #77000000">
+              <StackPanel>
+                <RadioButton GroupName="StudioViewMode" Content="Lit"
+                             Classes="studio-segmented"
+                             IsChecked="{Binding IsPreviewViewLit, Mode=TwoWay}" />
+                <RadioButton GroupName="StudioViewMode" Content="Unshaded"
+                             Classes="studio-segmented"
+                             IsChecked="{Binding IsPreviewViewUnshaded, Mode=TwoWay}" />
+                <RadioButton GroupName="StudioViewMode" Content="Untextured"
+                             Classes="studio-segmented"
+                             IsChecked="{Binding IsPreviewViewUntextured, Mode=TwoWay}" />
+                <RadioButton GroupName="StudioViewMode" Content="Wireframe"
+                             Classes="studio-segmented"
+                             IsChecked="{Binding IsPreviewViewWireframe, Mode=TwoWay}" />
+                <Border Height="1" Background="{StaticResource BorderColor}" Margin="0,6,0,5" />
+                <CheckBox Content="Wire overlay"
+                          Classes="studio-compact"
+                          IsChecked="{Binding PreviewWireOverlay, Mode=TwoWay}"
+                          IsEnabled="{Binding CanPreviewWireOverlay}" />
+                <CheckBox Content="Character outlines"
+                          Classes="studio-compact"
+                          IsChecked="{Binding PreviewOutlines, Mode=TwoWay}" />
+              </StackPanel>
+            </Border>
+          </Popup>
+
+          <Popup x:Name="PreviewCameraPopup"
+                 PlacementTarget="{Binding #PreviewCameraButton}"
+                 Placement="Top" HorizontalOffset="-30" VerticalOffset="-8"
+                 IsLightDismissEnabled="True"
+                 Closed="PreviewCameraPopup_Closed">
+            <Border Width="160" Background="#FF111722" BorderBrush="{StaticResource BorderStrong}"
+                    BorderThickness="1" CornerRadius="8" Padding="8"
+                    BoxShadow="0 4 16 0 #77000000">
+              <StackPanel>
+                <RadioButton GroupName="StudioCamera" Content="Game"
+                             Classes="studio-segmented"
+                             IsChecked="{Binding IsPreviewCameraGame, Mode=TwoWay}" />
+                <RadioButton GroupName="StudioCamera" Content="Orbit"
+                             Classes="studio-segmented"
+                             IsChecked="{Binding IsPreviewCameraOrbit, Mode=TwoWay}" />
+                <RadioButton GroupName="StudioCamera" Content="Top"
+                             Classes="studio-segmented"
+                             IsChecked="{Binding IsPreviewCameraTop, Mode=TwoWay}" />
+                <RadioButton GroupName="StudioCamera" Content="Front"
+                             Classes="studio-segmented"
+                             IsChecked="{Binding IsPreviewCameraFront, Mode=TwoWay}" />
+                <RadioButton GroupName="StudioCamera" Content="Side"
+                             Classes="studio-segmented"
+                             IsChecked="{Binding IsPreviewCameraSide, Mode=TwoWay}" />
+              </StackPanel>
+            </Border>
+          </Popup>
+
+          <Rectangle Width="1" Fill="#22FFFFFF" Margin="2,7" VerticalAlignment="Stretch"
+                     IsVisible="{Binding HasViewportContentControls}" />
+
+          <!-- Group 3: Content Controls & Shaders (Champion mesh/VFX, Map structures/VFX, Shaders) -->
+          <Border Background="#1AFFFFFF" CornerRadius="11" Padding="2,1" Margin="2,0"
+                  IsVisible="{Binding HasViewportContentControls}">
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+              <!-- Champion Controls -->
+              <StackPanel Orientation="Horizontal" IsVisible="{Binding HasChampionMesh}">
+                <ToggleButton IsChecked="{Binding ShowChampionMesh, Mode=TwoWay}"
+                              Classes="studio-icon"
+                              Width="30" Height="30"
+                              ToolTip.Tip="Show/Hide Champion">
+                  <icons:MaterialIcon Kind="AccountBoxOutline" Width="14" Height="14" />
+                </ToggleButton>
+                <ToggleButton Click="PreviewBindPoseToggle_Click"
+                              IsChecked="{Binding SelectedAnimation.IsBindPose, Mode=OneWay, FallbackValue=False, TargetNullValue=False}"
+                              Classes="studio-icon"
+                              IsEnabled="{Binding HasCharacterSkeleton}"
+                              Width="30" Height="30" Margin="2,0,0,0"
+                              ToolTip.Tip="T-Pose: toggle bind pose / return to animation">
+                  <icons:MaterialIcon Kind="Human" Width="14" Height="14" />
+                </ToggleButton>
+                <ToggleButton IsChecked="{Binding CharacterEffectsEnabled, Mode=TwoWay}"
+                              Classes="studio-icon"
+                              Width="30" Height="30" Margin="2,0,0,0"
+                              ToolTip.Tip="Show champion VFX">
+                  <icons:MaterialIcon Kind="MagicStaff" Width="14" Height="14" />
+                </ToggleButton>
+              </StackPanel>
+
+              <!-- Map Controls -->
+              <StackPanel Orientation="Horizontal" IsVisible="{Binding HasMapPreview}">
+                <ToggleButton IsChecked="{Binding MapStructuresVisible, Mode=TwoWay}"
+                              Classes="studio-icon"
+                              Width="30" Height="30" Margin="2,0,0,0"
+                              ToolTip.Tip="Show map structures and props">
+                  <icons:MaterialIcon Kind="HomeOutline" Width="14" Height="14" />
+                </ToggleButton>
+                <ToggleButton IsChecked="{Binding MapParticlesVisible, Mode=TwoWay}"
+                              Classes="studio-icon"
+                              Width="30" Height="30" Margin="2,0,0,0"
+                              ToolTip.Tip="Show map VFX">
+                  <icons:MaterialIcon Kind="WeatherWindy" Width="14" Height="14" />
+                </ToggleButton>
+              </StackPanel>
+
+              <!-- Shaders Toggle -->
+              <ToggleButton x:Name="PreviewShadersToggle"
+                            Classes="studio-icon"
+                            Width="30" Height="30" Margin="2,0,0,0"
+                            ToolTip.Tip="Show game shaders"
+                            IsChecked="{Binding PreviewShaders, Mode=TwoWay}">
+                <icons:MaterialIcon Kind="PaletteOutline" Width="14" Height="14" />
+              </ToggleButton>
+            </StackPanel>
+          </Border>
+
+          <Rectangle Width="1" Fill="#22FFFFFF" Margin="2,7" VerticalAlignment="Stretch" />
+
+          <!-- Group 4: Fit / Reset Camera -->
+          <Border Background="#1AFFFFFF" CornerRadius="11" Padding="2,1" Margin="2,0,0,0">
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+              <Button Click="ResetCamera_Click"
+                      Classes="studio-icon"
+                      Width="30" Height="30"
+                      ToolTip.Tip="Fit to view">
+                <icons:MaterialIcon Kind="CropFree" Width="14" Height="14" />
+              </Button>
+            </StackPanel>
+          </Border>
+        </StackPanel>
+      </Border>
+
+      <!-- Compact bottom-right viewport-toolbar toggle affordance -->
+      <ToggleButton IsChecked="{Binding ViewportToolbarVisible, Mode=TwoWay}"
+                    Classes="viewport-fab"
+                    HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                    Margin="0,0,12,12" ZIndex="30"
+                    ToolTip.Tip="Show / Hide Viewport Toolbar">
+        <icons:MaterialIcon Kind="TuneVariant" Width="16" Height="16"
+                            HorizontalAlignment="Center" VerticalAlignment="Center" />
+      </ToggleButton>
+    </Grid>
+
+    <!-- Rounded Border Stroke Overlay -->
+    <Border CornerRadius="10" BorderBrush="{StaticResource BorderColor}" BorderThickness="1" IsHitTestVisible="False" />
+  </Grid>
+</UserControl>

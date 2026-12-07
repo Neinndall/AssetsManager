@@ -1,0 +1,155 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:icons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+        xmlns:models="using:AssetsManager.Views.Models.Dialogs"
+        x:Class="AssetsManager.Views.Dialogs.ImageMergerWindow"
+        Title="Image Merger"
+        Icon="avares://AssetsManager/Resources/Img/logo.ico"
+        Width="1080"
+        Height="680"
+        MinWidth="860"
+        MinHeight="560"
+        WindowStartupLocation="CenterOwner"
+        Background="#090C11">
+
+  <!-- Edge-to-Edge Studio Split: Left Queue & Settings | Right Live Preview -->
+  <Grid ColumnDefinitions="320,*">
+    <!-- LEFT SIDEBAR: IMAGE LIST + LAYOUT SETTINGS -->
+    <Border Grid.Column="0" Background="#0E131B" BorderBrush="#1C2433" BorderThickness="0,0,1,0">
+      <Grid RowDefinitions="Auto,*,Auto" Margin="16">
+        <!-- Header & Add / Clear All -->
+        <StackPanel Grid.Row="0" Spacing="10" Margin="0,0,0,12">
+          <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
+            <icons:MaterialIcon Kind="FormatListBulleted" Width="14" Height="14" Foreground="#38BDF8" VerticalAlignment="Center" />
+            <TextBlock Text="IMAGE LIST" FontSize="10.5" FontWeight="Bold" Foreground="#94A3B8" VerticalAlignment="Center" />
+          </StackPanel>
+
+          <Grid ColumnDefinitions="*,8,*">
+            <Button Grid.Column="0" Classes="accent" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="10,6" Click="AddImages_Click">
+              <StackPanel Orientation="Horizontal" Spacing="5" HorizontalAlignment="Center">
+                <icons:MaterialIcon Kind="Plus" Width="15" Height="15" Foreground="#FFFFFF" />
+                <TextBlock Text="Add" FontSize="12" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+            <Button Grid.Column="2" Classes="subtle" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="10,6" Click="ClearAll_Click" IsEnabled="{Binding HasItems}">
+              <TextBlock Text="Clear All" FontSize="12" VerticalAlignment="Center" />
+            </Button>
+          </Grid>
+        </StackPanel>
+
+        <!-- Queued Items List -->
+        <Grid Grid.Row="1">
+          <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <ItemsControl ItemsSource="{Binding Items}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="models:ImageMergerItem">
+                  <Border Classes="well" Padding="8,6" Margin="0,0,0,6">
+                    <Grid ColumnDefinitions="Auto,*,Auto">
+                      <Border Grid.Column="0" Background="#090C11" BorderBrush="#1C2433" BorderThickness="1" CornerRadius="5" Width="34" Height="34" Margin="0,0,9,0" ClipToBounds="True">
+                        <Image Source="{Binding Image}" RenderOptions.BitmapInterpolationMode="HighQuality" Stretch="Uniform" />
+                      </Border>
+                      <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
+                        <TextBlock Text="{Binding Name}" FontSize="11.5" FontWeight="SemiBold" Foreground="#E2E8F0" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="Image Asset" FontSize="10" Foreground="#64748B" />
+                      </StackPanel>
+                      <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="1" VerticalAlignment="Center">
+                        <Button Classes="ghost" Padding="4" Tag="{Binding}" Click="MoveUp_Click" ToolTip.Tip="Move Up">
+                          <icons:MaterialIcon Kind="ArrowUp" Width="13" Height="13" Foreground="#94A3B8" />
+                        </Button>
+                        <Button Classes="ghost" Padding="4" Tag="{Binding}" Click="MoveDown_Click" ToolTip.Tip="Move Down">
+                          <icons:MaterialIcon Kind="ArrowDown" Width="13" Height="13" Foreground="#94A3B8" />
+                        </Button>
+                        <Button Classes="ghost" Padding="4" Tag="{Binding}" Click="RemoveItem_Click" ToolTip.Tip="Remove">
+                          <icons:MaterialIcon Kind="TrashCanOutline" Width="13" Height="13" Foreground="#F87171" />
+                        </Button>
+                      </StackPanel>
+                    </Grid>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+
+          <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="6" IsVisible="{Binding !HasItems}" IsHitTestVisible="False">
+            <icons:MaterialIcon Kind="ImageMultipleOutline" Width="34" Height="34" Foreground="#2A364B" HorizontalAlignment="Center" />
+            <TextBlock Text="No images queued" FontSize="12.5" FontWeight="SemiBold" Foreground="#94A3B8" HorizontalAlignment="Center" />
+            <TextBlock Text="Click Add or right-click images in Explorer." FontSize="11" Foreground="#64748B" HorizontalAlignment="Center" />
+          </StackPanel>
+        </Grid>
+
+        <!-- Bottom Settings & Export -->
+        <Border Grid.Row="2" BorderBrush="#1C2433" BorderThickness="0,1,0,0" Padding="0,14,0,0" Margin="0,10,0,0">
+          <StackPanel Spacing="10">
+            <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
+              <icons:MaterialIcon Kind="CogOutline" Width="14" Height="14" Foreground="#38BDF8" VerticalAlignment="Center" />
+              <TextBlock Text="SETTINGS" FontSize="10.5" FontWeight="Bold" Foreground="#94A3B8" VerticalAlignment="Center" />
+            </StackPanel>
+
+            <!-- Columns Slider -->
+            <StackPanel Spacing="2">
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Grid.Column="0" Text="Columns" FontSize="11.5" Foreground="#94A3B8" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="1" Text="{Binding Columns}" FontSize="11.5" FontWeight="Bold" Foreground="#F1F5F9" VerticalAlignment="Center" />
+              </Grid>
+              <Slider Minimum="1" Maximum="20" IsSnapToTickEnabled="True" TickFrequency="1" Value="{Binding Columns, Mode=TwoWay}" />
+            </StackPanel>
+
+            <!-- Margin Slider -->
+            <StackPanel Spacing="2">
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Grid.Column="0" Text="Margin (px)" FontSize="11.5" Foreground="#94A3B8" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="1" Text="{Binding Margin, StringFormat='{}{0} px'}" FontSize="11.5" FontWeight="Bold" Foreground="#F1F5F9" VerticalAlignment="Center" />
+              </Grid>
+              <Slider Minimum="0" Maximum="50" IsSnapToTickEnabled="True" TickFrequency="1" Value="{Binding Margin, Mode=TwoWay}" />
+            </StackPanel>
+
+            <!-- Export Button -->
+            <Button Classes="accent" Height="38" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Margin="0,6,0,0" IsEnabled="{Binding CanExport}" Click="ExportPng_Click">
+              <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
+                <icons:MaterialIcon Kind="ContentSaveOutline" Width="17" Height="17" Foreground="#FFFFFF" />
+                <TextBlock Text="EXPORT MERGED IMAGE" FontSize="11.5" FontWeight="Bold" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+          </StackPanel>
+        </Border>
+      </Grid>
+    </Border>
+
+    <!-- RIGHT WORKSPACE: PREVIEW HEADER + ZOOMABLE CANVAS -->
+    <Grid Grid.Column="1" RowDefinitions="Auto,*">
+      <Border Grid.Row="0" Background="#0D121B" BorderBrush="#1C2433" BorderThickness="0,0,0,1" Padding="16,9">
+        <Grid ColumnDefinitions="Auto,*,Auto">
+          <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
+            <icons:MaterialIcon Kind="EyeOutline" Width="15" Height="15" Foreground="#38BDF8" VerticalAlignment="Center" />
+            <TextBlock Text="PREVIEW" FontSize="11" FontWeight="Bold" Foreground="#94A3B8" VerticalAlignment="Center" />
+          </StackPanel>
+
+          <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+            <icons:MaterialIcon Kind="MagnifyPlusOutline" Width="16" Height="16" Foreground="#64748B" VerticalAlignment="Center" />
+            <Slider Width="140" Minimum="0.1" Maximum="2.0" Value="{Binding Zoom, Mode=TwoWay}" VerticalAlignment="Center" />
+            <TextBlock x:Name="TxtZoomPercent" Text="100%" Width="38" FontSize="11" FontWeight="Bold" Foreground="#E2E8F0" TextAlignment="Right" VerticalAlignment="Center" />
+          </StackPanel>
+        </Grid>
+      </Border>
+
+      <Grid Grid.Row="1" Background="#090C11">
+        <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+          <LayoutTransformControl HorizontalAlignment="Center" VerticalAlignment="Center" Margin="32">
+            <LayoutTransformControl.LayoutTransform>
+              <ScaleTransform ScaleX="{Binding Zoom}" ScaleY="{Binding Zoom}" />
+            </LayoutTransformControl.LayoutTransform>
+            <Image Source="{Binding PreviewImage}" RenderOptions.BitmapInterpolationMode="HighQuality" Stretch="None" />
+          </LayoutTransformControl>
+        </ScrollViewer>
+
+        <ProgressBar IsIndeterminate="True" Width="180" Height="4" IsVisible="{Binding IsProcessing}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+
+        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8" IsVisible="{Binding !HasItems}" IsHitTestVisible="False">
+          <icons:MaterialIcon Kind="ViewGridPlusOutline" Width="42" Height="42" Foreground="#2A364B" HorizontalAlignment="Center" />
+          <TextBlock Text="No merged preview yet" FontSize="14" FontWeight="SemiBold" Foreground="#94A3B8" HorizontalAlignment="Center" />
+          <TextBlock Text="Add textures from the left panel or right-click images in Explorer." FontSize="12" Foreground="#64748B" HorizontalAlignment="Center" />
+        </StackPanel>
+      </Grid>
+    </Grid>
+  </Grid>
+</Window>

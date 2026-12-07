@@ -1,9 +1,9 @@
 using System;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
-using System.Windows;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
+using Avalonia;
+using Avalonia.Media;
+using Avalonia.Media.Imaging;
 
 namespace AssetsManager.Views.Models.Viewer
 {
@@ -17,6 +17,7 @@ namespace AssetsManager.Views.Models.Viewer
         private bool _isSolo = false;
         private bool _isMuted = false;
         private bool _isSelected;
+        private bool _isFilterMatch = true;
         private string _name;
         private VfxEmitterDefinition _emitterDef;
         private string _texturePath;
@@ -37,6 +38,19 @@ namespace AssetsManager.Views.Models.Viewer
 
         public event Action<VfxEmitterDiagnosticItem, bool> OnEnabledChanged;
         public event Action<VfxEmitterDiagnosticItem> OnVisibilityStateChanged;
+
+        public bool IsFilterMatch
+        {
+            get => _isFilterMatch;
+            set
+            {
+                if (_isFilterMatch != value)
+                {
+                    _isFilterMatch = value;
+                    OnPropertyChanged();
+                }
+            }
+        }
 
         public bool IsEnabled
         {
@@ -194,7 +208,7 @@ namespace AssetsManager.Views.Models.Viewer
         }
 
         private int _indexNumber;
-        private Brush _trackBrush = Brushes.MediumTurquoise;
+        private IBrush _trackBrush = Brushes.MediumTurquoise;
         private Thickness _trackMargin;
         private double _trackWidth = 100;
         private int _sourceOrder;
@@ -211,21 +225,21 @@ namespace AssetsManager.Views.Models.Viewer
             set { _indexNumber = value; OnPropertyChanged(); }
         }
 
-        public Brush TrackBrush
+        public IBrush TrackBrush
         {
             get => _trackBrush;
             set { _trackBrush = value; OnPropertyChanged(); }
         }
 
-        private Brush _trackBorderBrush = Brushes.SlateBlue;
-        public Brush TrackBorderBrush
+        private IBrush _trackBorderBrush = Brushes.SlateBlue;
+        public IBrush TrackBorderBrush
         {
             get => _trackBorderBrush;
             set { _trackBorderBrush = value; OnPropertyChanged(); }
         }
 
-        private BitmapSource _imagePreview;
-        public BitmapSource ImagePreview
+        private Bitmap _imagePreview;
+        public Bitmap ImagePreview
         {
             get => _imagePreview;
             set { _imagePreview = value; OnPropertyChanged(); }

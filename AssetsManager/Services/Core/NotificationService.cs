@@ -4,7 +4,7 @@ using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
-using System.Windows;
+using Avalonia.Threading;
 using AssetsManager.Utils;
 using AssetsManager.Views.Models.Notifications;
 
@@ -16,15 +16,8 @@ namespace AssetsManager.Services.Core
         private readonly string _historyFilePath;
         private readonly LogService _logService;
 
-        // Event for ViewModel to handle new notifications (Toasts or UI updates)
         public event Action<NotificationModel> NotificationAdded;
-
-        // Event for unread counters
         public event Action CountsChanged;
-
-        // Fired for each notification that is marked as read (either explicitly, by
-        // executing its action, or by dismissing it), letting consumers sync secondary
-        // state such as the news seen-state cache.
         public event Action<NotificationModel> NotificationsMarkedAsRead;
 
         private readonly ObservableCollection<NotificationModel> _notifications;
@@ -96,10 +89,9 @@ namespace AssetsManager.Services.Core
             return notification;
         }
 
-        public ObservableCollection<NotificationModel> GetNotifications()
-        {
-            return _notifications;
-        }
+        public ObservableCollection<NotificationModel> GetNotifications() => _notifications;
+
+        public int UnreadCount => _notifications.Count(n => !n.IsRead);
 
         public void MarkAllAsRead()
         {
@@ -151,9 +143,6 @@ namespace AssetsManager.Services.Core
                     var note = _notifications[i];
                     if (note.Category != category) continue;
 
-                    // Clearing counts as having read/dismissed every notification:
-                    // mark them read and, for news, as seen so the articles are
-                    // never notified again.
                     if (!note.IsRead)
                     {
                         note.IsRead = true;
@@ -177,8 +166,6 @@ namespace AssetsManager.Services.Core
 
             RunOnUiThread(() =>
             {
-                // Dismissing a notification counts as having read it: mark it read
-                // and, for news, as seen so the article is never notified again.
                 if (!notification.IsRead)
                 {
                     notification.IsRead = true;
@@ -223,13 +210,9 @@ namespace AssetsManager.Services.Core
             catch (Exception ex)
             {
                 _logService.LogError(ex, "Failed to save notification history.");
-
                 try
                 {
-                    if (File.Exists(tempPath))
-                    {
-                        File.Delete(tempPath);
-                    }
+                    if (File.Exists(tempPath)) File.Delete(tempPath);
                 }
                 catch (Exception cleanupException)
                 {
@@ -265,14 +248,13 @@ namespace AssetsManager.Services.Core
 
         private static void RunOnUiThread(Action action)
         {
-            var dispatcher = Application.Current?.Dispatcher;
-            if (dispatcher == null || dispatcher.CheckAccess())
+            if (Dispatcher.UIThread.CheckAccess())
             {
                 action();
                 return;
             }
 
-            dispatcher.InvokeAsync(action);
+            Dispatcher.UIThread.Post(action);
         }
     }
 }

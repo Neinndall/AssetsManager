@@ -3,8 +3,8 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
+using Avalonia.Media;
+using Avalonia.Media.Imaging;
 using AssetsManager.Utils;
 using AssetsManager.Views.Models.Viewer;
 using SixLabors.ImageSharp;
@@ -56,20 +56,13 @@ namespace AssetsManager.Tests.xUnit.Utils
         [Fact]
         public void ModelPart_DoesNotInferTransparencyFromColorTextureAlpha()
         {
-            BitmapSource bitmap = BitmapSource.Create(
-                1,
-                1,
-                96,
-                96,
-                PixelFormats.Bgra32,
-                null,
-                new byte[] { 0, 0, 0, 128 },
+            Bitmap bitmap = AvaloniaTestBitmapHelpers.CreateBgra32Bitmap(1, 1, new byte[] { 0, 0, 0, 128 },
                 4);
             bitmap.Freeze();
 
             var part = new ModelPart
             {
-                AllTextures = new Dictionary<string, BitmapSource>
+                AllTextures = new Dictionary<string, Bitmap>
                 {
                     ["skin_tx_cm"] = bitmap
                 },
@@ -97,12 +90,12 @@ namespace AssetsManager.Tests.xUnit.Utils
             }
 
             stream.Position = 0;
-            BitmapSource bitmap = TextureUtils.LoadViewerTexture(stream, ".tex", 1, 1);
+            Bitmap bitmap = TextureUtils.LoadViewerTexture(stream, ".tex", 1, 1);
             var pixels = new byte[4];
             bitmap.CopyPixels(pixels, 4, 0);
 
-            Assert.Equal(1, bitmap.PixelWidth);
-            Assert.Equal(1, bitmap.PixelHeight);
+            Assert.Equal(1, bitmap.PixelSize.Width);
+            Assert.Equal(1, bitmap.PixelSize.Height);
             Assert.Equal(new byte[] { 30, 20, 10, 40 }, pixels);
         }
 
@@ -123,10 +116,10 @@ namespace AssetsManager.Tests.xUnit.Utils
             }
 
             stream.Position = 0;
-            BitmapSource bitmap = TextureUtils.LoadViewerTexture(stream, ".tex", 1, 1);
+            Bitmap bitmap = TextureUtils.LoadViewerTexture(stream, ".tex", 1, 1);
 
-            Assert.Equal(2, bitmap.PixelWidth);
-            Assert.Equal(2, bitmap.PixelHeight);
+            Assert.Equal(2, bitmap.PixelSize.Width);
+            Assert.Equal(2, bitmap.PixelSize.Height);
         }
 
         [Theory]
@@ -137,11 +130,11 @@ namespace AssetsManager.Tests.xUnit.Utils
         {
             using MemoryStream stream = CreateTex(4, 4, (byte)format, new byte[blockSize]);
 
-            BitmapSource bitmap = TextureUtils.LoadViewerTexture(stream, ".tex");
+            Bitmap bitmap = TextureUtils.LoadViewerTexture(stream, ".tex");
 
             Assert.NotNull(bitmap);
-            Assert.Equal(4, bitmap.PixelWidth);
-            Assert.Equal(4, bitmap.PixelHeight);
+            Assert.Equal(4, bitmap.PixelSize.Width);
+            Assert.Equal(4, bitmap.PixelSize.Height);
         }
 
         [Fact]
@@ -154,9 +147,9 @@ namespace AssetsManager.Tests.xUnit.Utils
             block[9] = 0x81;
             using MemoryStream stream = CreateTex(4, 4, 14, block);
 
-            BitmapSource bitmap = TextureUtils.LoadViewerTexture(stream, ".tex");
-            var row = new byte[bitmap.PixelWidth * 4];
-            bitmap.CopyPixels(new System.Windows.Int32Rect(0, 0, bitmap.PixelWidth, 1), row, row.Length, 0);
+            Bitmap bitmap = TextureUtils.LoadViewerTexture(stream, ".tex");
+            var row = new byte[bitmap.PixelSize.Width * 4];
+            bitmap.CopyPixels(new Avalonia.PixelRect(0, 0, bitmap.PixelSize.Width, 1), row, row.Length, 0);
 
             Assert.Equal(new byte[] { 0, 0, 255, 255 }, row.Take(4).ToArray());
         }
@@ -171,7 +164,7 @@ namespace AssetsManager.Tests.xUnit.Utils
                 : FloatPixel(0.5f, -1f, 2f, 1f);
             using MemoryStream stream = CreateTex(1, 1, (byte)format, pixel);
 
-            BitmapSource bitmap = TextureUtils.LoadViewerTexture(stream, ".tex");
+            Bitmap bitmap = TextureUtils.LoadViewerTexture(stream, ".tex");
             var bgra = new byte[4];
             bitmap.CopyPixels(bgra, 4, 0);
 
@@ -192,12 +185,12 @@ namespace AssetsManager.Tests.xUnit.Utils
                 smallest.Concat(largest).ToArray(),
                 hasMipmaps: true);
 
-            BitmapSource bitmap = TextureUtils.LoadViewerTexture(stream, ".tex", 1, 1);
+            Bitmap bitmap = TextureUtils.LoadViewerTexture(stream, ".tex", 1, 1);
             var bgra = new byte[4];
             bitmap.CopyPixels(bgra, 4, 0);
 
-            Assert.Equal(1, bitmap.PixelWidth);
-            Assert.Equal(1, bitmap.PixelHeight);
+            Assert.Equal(1, bitmap.PixelSize.Width);
+            Assert.Equal(1, bitmap.PixelSize.Height);
             Assert.Equal(new byte[] { 0, 0, 255, 255 }, bgra);
         }
 
@@ -215,15 +208,15 @@ namespace AssetsManager.Tests.xUnit.Utils
                 smallest.Concat(largest).ToArray(),
                 hasMipmaps: true);
 
-            IReadOnlyList<BitmapSource> levels = TextureUtils.LoadViewerTextureMipChain(stream, ".tex", 2);
+            IReadOnlyList<Bitmap> levels = TextureUtils.LoadViewerTextureMipChain(stream, ".tex", 2);
 
             Assert.Equal(2, levels.Count);
-            Assert.Equal((2, 2), (levels[0].PixelWidth, levels[0].PixelHeight));
-            Assert.Equal((1, 1), (levels[1].PixelWidth, levels[1].PixelHeight));
+            Assert.Equal((2, 2), (levels[0].PixelSize.Width, levels[0].PixelSize.Height));
+            Assert.Equal((1, 1), (levels[1].PixelSize.Width, levels[1].PixelSize.Height));
 
             var top = new byte[4];
             var last = new byte[4];
-            levels[0].CopyPixels(new System.Windows.Int32Rect(0, 0, 1, 1), top, 4, 0);
+            levels[0].CopyPixels(new Avalonia.PixelRect(0, 0, 1, 1), top, 4, 0);
             levels[1].CopyPixels(last, 4, 0);
             Assert.Equal(new byte[] { 0, 255, 0, 255 }, top);
             Assert.Equal(new byte[] { 0, 0, 255, 255 }, last);
@@ -243,10 +236,10 @@ namespace AssetsManager.Tests.xUnit.Utils
                 smallest.Concat(largest).ToArray(),
                 hasMipmaps: true);
 
-            IReadOnlyList<BitmapSource> levels = TextureUtils.LoadViewerTextureMipChain(stream, ".tex", 1);
+            IReadOnlyList<Bitmap> levels = TextureUtils.LoadViewerTextureMipChain(stream, ".tex", 1);
 
-            BitmapSource level = Assert.Single(levels);
-            Assert.Equal((1, 1), (level.PixelWidth, level.PixelHeight));
+            Bitmap level = Assert.Single(levels);
+            Assert.Equal((1, 1), (level.PixelSize.Width, level.PixelSize.Height));
         }
 
         [Fact]

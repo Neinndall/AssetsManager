@@ -1,0 +1,100 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:icons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+             x:Class="AssetsManager.Views.Controls.News.NewsArticleReaderControl">
+
+  <Grid RowDefinitions="Auto,*">
+    <!-- READER TOP BAR -->
+    <Border Grid.Row="0"
+            Classes="panel"
+            Padding="14,10"
+            Margin="0,0,0,12">
+      <Grid ColumnDefinitions="Auto,*,Auto">
+        <Button Grid.Column="0" Classes="subtle" Click="Back_Click">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <icons:MaterialIcon Kind="ArrowLeft" Width="15" Height="15" Foreground="#38BDF8" />
+            <TextBlock Text="Back to Feed" VerticalAlignment="Center" />
+          </StackPanel>
+        </Button>
+
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" Margin="16,0" VerticalAlignment="Center">
+          <Border x:Name="CategoryBadge" Classes="metric-pill">
+            <TextBlock x:Name="CategoryText" Text="NEWS" FontSize="10" FontWeight="Bold" Foreground="#38BDF8" />
+          </Border>
+          <TextBlock x:Name="DateText" Text="" FontSize="11.5" Foreground="#64748B" VerticalAlignment="Center" />
+          <TextBlock x:Name="AuthorsText" Text="" FontSize="11.5" Foreground="#94A3B8" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+        </StackPanel>
+
+        <Button x:Name="OpenBrowserButton" Grid.Column="2" Classes="accent" Click="OpenInBrowser_Click">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <icons:MaterialIcon Kind="OpenInNew" Width="14" Height="14" Foreground="#FFFFFF" />
+            <TextBlock Text="Open in Browser" VerticalAlignment="Center" />
+          </StackPanel>
+        </Button>
+      </Grid>
+    </Border>
+
+    <!-- ARTICLE BODY -->
+    <ScrollViewer x:Name="ArticleScrollViewer" Grid.Row="1" VerticalScrollBarVisibility="Auto">
+      <StackPanel HorizontalAlignment="Stretch" Spacing="16" Margin="0,0,16,28">
+        <!-- Title -->
+        <TextBlock x:Name="TitleText"
+                   Text=""
+                   FontSize="24"
+                   FontWeight="Bold"
+                   Foreground="#F1F5F9"
+                   TextWrapping="Wrap" />
+
+        <!-- Banner Image (Overlay Border Pattern for guaranteed rounded corner clipping) -->
+        <Grid x:Name="BannerBorder" IsVisible="False" MaxHeight="340">
+          <Border Background="#0B0F15" CornerRadius="10" ClipToBounds="True">
+            <Image x:Name="BannerImage" Stretch="UniformToFill" />
+          </Border>
+          <Border IsHitTestVisible="False"
+                  CornerRadius="10"
+                  BorderBrush="#1C2433"
+                  BorderThickness="1" />
+        </Grid>
+
+        <!-- Loading Indicator -->
+        <Border x:Name="LoadingOverlay" IsVisible="False" Classes="panel" Padding="24">
+          <StackPanel Spacing="10" HorizontalAlignment="Center">
+            <ProgressBar IsIndeterminate="True" Width="220" />
+            <TextBlock Text="Loading full article content..." FontSize="12" Foreground="#94A3B8" HorizontalAlignment="Center" />
+          </StackPanel>
+        </Border>
+
+        <!-- Video Panel -->
+        <Border x:Name="VideoPanel" IsVisible="False" Classes="panel" Padding="24">
+          <StackPanel Spacing="12" HorizontalAlignment="Center">
+            <icons:MaterialIcon Kind="Youtube" Width="44" Height="44" Foreground="#F43F5E" HorizontalAlignment="Center" />
+            <TextBlock x:Name="VideoDescriptionText"
+                       FontSize="13"
+                       Foreground="#CBD5E1"
+                       TextWrapping="Wrap"
+                       TextAlignment="Center"
+                       MaxWidth="620" />
+            <Button Classes="accent" HorizontalAlignment="Center" Click="OpenInBrowser_Click">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <icons:MaterialIcon Kind="PlayCircleOutline" Width="17" Height="17" Foreground="#FFFFFF" />
+                <TextBlock Text="Watch Video" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+          </StackPanel>
+        </Border>
+
+        <!-- Native Rendered HTML Blocks -->
+        <StackPanel x:Name="ArticleBlocksPanel" IsVisible="False" Spacing="10" />
+
+        <!-- Fallback Plain Text -->
+        <Border x:Name="PlainTextPanel" IsVisible="False" Classes="panel" Padding="20">
+          <TextBlock x:Name="PlainTextBlock"
+                     FontSize="13.5"
+                     Foreground="#CBD5E1"
+                     TextWrapping="Wrap"
+                     LineHeight="22" />
+        </Border>
+      </StackPanel>
+    </ScrollViewer>
+  </Grid>
+</UserControl>

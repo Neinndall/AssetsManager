@@ -1,0 +1,19 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:icons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+             xmlns:viewport="using:AssetsManager.Utils.Viewport"
+             x:Class="AssetsManager.Views.Dialogs.Controls.SknDiffViewportControl">
+
+  <Grid x:Name="ViewportClipGrid" Background="#0A0E14" ClipToBounds="True" SizeChanged="ViewportClipGrid_SizeChanged">
+    <!-- 3D OPENGL VIEWPORT -->
+    <viewport:AvaloniaGlViewportControl x:Name="GlViewport" />
+
+    <!-- CAMERA INPUT SURFACE -->
+    <Border x:Name="CameraInputSurface"
+            Background="Transparent"
+            PointerPressed="CameraSurface_PointerPressed"
+            PointerMoved="CameraSurface_PointerMoved"
+            PointerReleased="CameraSurface_PointerReleased"
+            PointerWheelChanged="CameraSurface_PointerWheelChanged" />
+  </Grid>
+</UserControl>

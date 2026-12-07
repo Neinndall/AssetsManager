@@ -4,7 +4,7 @@ using System.IO;
 using System.Threading;
 using System.Linq;
 using System.Threading.Tasks;
-using System.Windows.Media;
+using Avalonia.Media;
 using LeagueToolkit.Core.Renderer;
 using LeagueToolkit.Core.Wad;
 using AssetsManager.Services.Parsers;
@@ -57,7 +57,7 @@ namespace AssetsManager.Services.Explorer
             string gameDataPath,
             CancellationToken cancellationToken = default)
         {
-            if (virtualPaths == null)
+            if (virtualPaths == null || string.IsNullOrWhiteSpace(gameDataPath) || !Directory.Exists(gameDataPath))
             {
                 return new Dictionary<string, FileSystemNodeModel>(StringComparer.OrdinalIgnoreCase);
             }
@@ -407,7 +407,7 @@ namespace AssetsManager.Services.Explorer
         }
 
         // Genera una miniatura para un diff, integrando extracción y procesado de imagen
-        public async Task<ImageSource> GetDiffThumbnailAsync(SerializableChunkDiff diff, string oldLolPath, string newLolPath, int maxWidth = 0, CancellationToken cancellationToken = default)
+        public async Task<IImage> GetDiffThumbnailAsync(SerializableChunkDiff diff, string oldLolPath, string newLolPath, int maxWidth = 0, CancellationToken cancellationToken = default)
         {
             byte[] data = await GetDiffFileBytesAsync(diff, oldLolPath, newLolPath, cancellationToken);
             if (data == null) return null;
@@ -422,7 +422,7 @@ namespace AssetsManager.Services.Explorer
             {
                 using var ms = new MemoryStream(data);
                 int? size = maxWidth > 0 ? maxWidth : null;
-                return TextureUtils.LoadTexture(ms, ext, size, size);
+                return (IImage)TextureUtils.LoadTexture(ms, ext, size, size);
             }, cancellationToken);
         }
 

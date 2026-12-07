@@ -172,7 +172,7 @@ public sealed class SknVertexDiffAnalyzerTests
     [Fact]
     public void AffectedSurfacesContainOnlyTrianglesTouchingChangedPositions()
     {
-        var mesh = new System.Windows.Media.Media3D.MeshGeometry3D();
+        var mesh = new AssetsManager.Utils.Viewport.MeshGeometry3D();
         foreach (var point in new[] { Vector3.Zero, Vector3.UnitX, Vector3.UnitY, new Vector3(2, 0, 0) })
             mesh.Positions.Add(new(point.X, point.Y, point.Z));
         foreach (int index in new[] { 0, 1, 2, 1, 3, 2 })

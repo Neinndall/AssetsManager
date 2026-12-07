@@ -1,14 +1,14 @@
 using System;
 using System.Diagnostics;
 using System.IO;
-using System.Text;
-using System.Windows;
-using SharpCompress.Archives;
-using SharpCompress.Common;
-using AssetsManager.Services.Core;
-using AssetsManager.Utils;
 using System.Reflection;
 using System.Threading.Tasks;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Threading;
+using AssetsManager.Services.Core;
+using AssetsManager.Utils;
 
 namespace AssetsManager.Services.Updater
 {
@@ -89,7 +89,13 @@ namespace AssetsManager.Services.Updater
                 }
 
                 Process.Start(startInfo);
-                Application.Current.Shutdown();
+                await Dispatcher.UIThread.InvokeAsync(() =>
+                {
+                    if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
+                    {
+                        desktop.Shutdown();
+                    }
+                });
             }
             catch (Exception ex)
             {

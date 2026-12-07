@@ -1,0 +1,299 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:icons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+        xmlns:avalonEdit="clr-namespace:AvaloniaEdit;assembly=AvaloniaEdit"
+        xmlns:controls="using:AssetsManager.Views.Dialogs.Controls"
+        xmlns:shared="using:AssetsManager.Views.Controls.Shared"
+        x:Class="AssetsManager.Views.Dialogs.JsonDiffWindow"
+        Title="Text Comparison"
+        Icon="avares://AssetsManager/Resources/Img/logo.ico"
+        Width="1400"
+        Height="860"
+        MinWidth="1020"
+        MinHeight="640"
+        WindowStartupLocation="CenterOwner"
+        Background="#090C11">
+
+  <Grid RowDefinitions="Auto,*,Auto,Auto">
+    <!-- 1. PROFESSIONAL TOOLBAR AREA -->
+    <Border Grid.Row="0" Background="#0D121B" BorderBrush="#1C2433" BorderThickness="0,0,0,1" Padding="20,9">
+      <Grid ColumnDefinitions="Auto,*,Auto">
+        <!-- Left: Metadata -->
+        <StackPanel Grid.Column="0" VerticalAlignment="Center" Spacing="1">
+          <TextBlock Text="TEXT ANALYSIS" FontSize="10.5" FontWeight="Bold" Foreground="#38BDF8" />
+          <TextBlock Text="Structure &amp; Syntax Analysis" FontSize="10.5" Foreground="#94A3B8" />
+        </StackPanel>
+
+        <!-- Right: Unified Tools Capsule -->
+        <Border Grid.Column="2" Background="#090C11" BorderBrush="#1C2433" BorderThickness="1" CornerRadius="8" Padding="10,3" VerticalAlignment="Center">
+          <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+            <!-- INSIGHTS SECTION -->
+            <TextBlock Text="INSIGHTS" FontSize="9.5" FontWeight="Bold" Foreground="#64748B" VerticalAlignment="Center" Margin="2,0,6,0" />
+
+            <Border Background="#1A10B981" BorderBrush="#3310B981" BorderThickness="1" CornerRadius="6" Padding="7,3" Cursor="Hand"
+                    PointerPressed="InsightInsertions_PointerPressed"
+                    ToolTip.Tip="Left-click: Jump to first Insertion · Right-click: Filter only Insertions">
+              <StackPanel Orientation="Horizontal" Spacing="4">
+                <icons:MaterialIcon Kind="Plus" Width="12" Height="12" Foreground="#34D399" VerticalAlignment="Center" />
+                <TextBlock x:Name="TxtInsertionsCount" Text="0" FontSize="10.5" FontWeight="Bold" Foreground="#34D399" VerticalAlignment="Center" />
+              </StackPanel>
+            </Border>
+
+            <Border Background="#1AEF4444" BorderBrush="#33EF4444" BorderThickness="1" CornerRadius="6" Padding="7,3" Cursor="Hand"
+                    PointerPressed="InsightDeletions_PointerPressed"
+                    ToolTip.Tip="Left-click: Jump to first Deletion · Right-click: Filter only Deletions">
+              <StackPanel Orientation="Horizontal" Spacing="4">
+                <icons:MaterialIcon Kind="Minus" Width="12" Height="12" Foreground="#F87171" VerticalAlignment="Center" />
+                <TextBlock x:Name="TxtDeletionsCount" Text="0" FontSize="10.5" FontWeight="Bold" Foreground="#F87171" VerticalAlignment="Center" />
+              </StackPanel>
+            </Border>
+
+            <Border Background="#1AFF9100" BorderBrush="#33FF9100" BorderThickness="1" CornerRadius="6" Padding="7,3" Cursor="Hand"
+                    PointerPressed="InsightModifications_PointerPressed"
+                    ToolTip.Tip="Left-click: Jump to first Modification · Right-click: Filter only Modifications">
+              <StackPanel Orientation="Horizontal" Spacing="4">
+                <icons:MaterialIcon Kind="PencilOutline" Width="12" Height="12" Foreground="#FF9100" VerticalAlignment="Center" />
+                <TextBlock x:Name="TxtModificationsCount" Text="0" FontSize="10.5" FontWeight="Bold" Foreground="#FF9100" VerticalAlignment="Center" />
+              </StackPanel>
+            </Border>
+
+            <!-- BATCH FILES SECTION (visible in batch mode) -->
+            <StackPanel x:Name="BatchFilesPanel" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center" IsVisible="False">
+              <Border Width="1" Height="18" Background="#1C2433" Margin="8,0" />
+              <TextBlock Text="FILES" FontSize="9.5" FontWeight="Bold" Foreground="#64748B" VerticalAlignment="Center" Margin="0,0,4,0" />
+              <Button Classes="ghost" Padding="5" Click="BtnPrevFile_Click" ToolTip.Tip="Previous File in Batch (Alt+Left)">
+                <icons:MaterialIcon Kind="ChevronLeft" Width="16" Height="16" Foreground="#CBD5E1" />
+              </Button>
+              <TextBlock x:Name="TxtBatchCounter" Text="1 / 1" FontSize="10.5" FontWeight="Bold" Foreground="#38BDF8" VerticalAlignment="Center" Margin="2,0" />
+              <Button Classes="ghost" Padding="5" Click="BtnNextFile_Click" ToolTip.Tip="Next File in Batch (Alt+Right)">
+                <icons:MaterialIcon Kind="ChevronRight" Width="16" Height="16" Foreground="#CBD5E1" />
+              </Button>
+            </StackPanel>
+
+            <Border Width="1" Height="18" Background="#1C2433" Margin="8,0" />
+
+            <!-- MODES SECTION -->
+            <TextBlock Text="MODES" FontSize="9.5" FontWeight="Bold" Foreground="#64748B" VerticalAlignment="Center" Margin="0,0,4,0" />
+            <Button x:Name="BtnSideBySide" Classes="pill active" Padding="7,5" Click="SideBySideMode_Click" ToolTip.Tip="Side by Side View">
+              <icons:MaterialIcon Kind="DockWindow" Width="15" Height="15" />
+            </Button>
+            <Button x:Name="BtnUnified" Classes="pill" Padding="7,5" Click="UnifiedMode_Click" ToolTip.Tip="Unified Inline Mode">
+              <icons:MaterialIcon Kind="ViewStream" Width="15" Height="15" />
+            </Button>
+
+            <Border Width="1" Height="18" Background="#1C2433" Margin="8,0" />
+
+            <!-- FILTERS SECTION -->
+            <TextBlock Text="FILTERS" FontSize="9.5" FontWeight="Bold" Foreground="#64748B" VerticalAlignment="Center" Margin="0,0,4,0" />
+            <ToggleButton x:Name="BtnFilterIns" Classes="chip" IsChecked="True" Padding="6,5" Click="FilterToggle_Click" ToolTip.Tip="Toggle Insertions">
+              <icons:MaterialIcon Kind="Plus" Width="14" Height="14" Foreground="#34D399" />
+            </ToggleButton>
+            <ToggleButton x:Name="BtnFilterDel" Classes="chip" IsChecked="True" Padding="6,5" Click="FilterToggle_Click" ToolTip.Tip="Toggle Deletions">
+              <icons:MaterialIcon Kind="Minus" Width="14" Height="14" Foreground="#F87171" />
+            </ToggleButton>
+            <ToggleButton x:Name="BtnFilterMod" Classes="chip" IsChecked="True" Padding="6,5" Click="FilterToggle_Click" ToolTip.Tip="Toggle Modifications">
+              <icons:MaterialIcon Kind="PencilOutline" Width="14" Height="14" Foreground="#FF9100" />
+            </ToggleButton>
+
+            <Border Width="1" Height="18" Background="#1C2433" Margin="8,0" />
+
+            <!-- DIFFS NAVIGATION SECTION -->
+            <TextBlock Text="DIFFS" FontSize="9.5" FontWeight="Bold" Foreground="#64748B" VerticalAlignment="Center" Margin="0,0,4,0" />
+            <Button Classes="ghost" Padding="5" Click="PreviousDiff_Click" ToolTip.Tip="Previous Difference (Alt+Up)">
+              <icons:MaterialIcon Kind="ChevronUp" Width="17" Height="17" Foreground="#CBD5E1" />
+            </Button>
+            <Button Classes="ghost" Padding="5" Click="NextDiff_Click" ToolTip.Tip="Next Difference (Alt+Down)">
+              <icons:MaterialIcon Kind="ChevronDown" Width="17" Height="17" Foreground="#CBD5E1" />
+            </Button>
+
+            <Border Width="1" Height="18" Background="#1C2433" Margin="8,0" />
+
+            <!-- TOOLS SECTION -->
+            <TextBlock Text="TOOLS" FontSize="9.5" FontWeight="Bold" Foreground="#64748B" VerticalAlignment="Center" Margin="0,0,4,0" />
+            <ToggleButton x:Name="BtnWordWrap" Classes="chip" Padding="6,5" Click="WordWrap_Click" ToolTip.Tip="Toggle Word Wrap">
+              <icons:MaterialIcon Kind="Wrap" Width="15" Height="15" />
+            </ToggleButton>
+            <ToggleButton x:Name="BtnWordLevel" Classes="chip" IsChecked="True" Padding="6,5" Click="WordLevel_Click" ToolTip.Tip="Toggle Word-Level Diff">
+              <icons:MaterialIcon Kind="FormatText" Width="15" Height="15" />
+            </ToggleButton>
+            <ToggleButton x:Name="BtnHideUnchanged" Classes="chip" Padding="6,5" Click="HideUnchanged_Click" ToolTip.Tip="Show / Hide Unchanged Lines">
+              <icons:MaterialIcon Kind="FilterVariant" Width="15" Height="15" />
+            </ToggleButton>
+          </StackPanel>
+        </Border>
+      </Grid>
+    </Border>
+
+    <!-- 2. MAIN EDITORS CONTAINER -->
+    <Grid Grid.Row="1" Margin="16,12,16,12">
+      <!-- SIDE-BY-SIDE VIEW -->
+      <Grid x:Name="SideBySideGrid" ColumnDefinitions="*,8,*,8,62">
+        <!-- OLD VERSION CARD -->
+        <Grid Grid.Column="0">
+          <Border Background="#0A0E14" CornerRadius="10" Margin="1" ClipToBounds="True">
+            <Grid RowDefinitions="Auto,*">
+              <Border Grid.Row="0" Background="#111722" BorderBrush="#1C2433" BorderThickness="0,0,0,1" CornerRadius="9,9,0,0" Padding="12,9">
+                <Grid ColumnDefinitions="Auto,*,Auto">
+                  <Border Grid.Column="0" Background="#1AF59E0B" BorderBrush="#33F59E0B" BorderThickness="1" CornerRadius="7" Width="30" Height="30" Margin="0,0,10,0">
+                    <icons:MaterialIcon Kind="History" Width="16" Height="16" Foreground="#F59E0B" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                  </Border>
+                  <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
+                    <TextBlock Text="OLD VERSION" FontSize="9.5" FontWeight="Bold" Foreground="#F59E0B" />
+                    <TextBlock x:Name="OldFileNameLabel" FontSize="11.5" FontWeight="SemiBold" Foreground="#F1F5F9" TextTrimming="CharacterEllipsis" />
+                  </StackPanel>
+                  <TextBlock x:Name="TxtOldSize" Grid.Column="2" Text="0 KB" FontSize="10.5" FontWeight="SemiBold" Foreground="#64748B" VerticalAlignment="Center" Margin="8,0,0,0" />
+                </Grid>
+              </Border>
+
+              <Border Grid.Row="1" Background="#0A0E14" CornerRadius="0,0,9,9" Padding="0,0,0,5" ClipToBounds="True">
+                <Grid>
+                  <avalonEdit:TextEditor x:Name="OldEditor"
+                                         IsReadOnly="True"
+                                         ShowLineNumbers="True"
+                                         FontFamily="Consolas, Cascadia Mono, monospace"
+                                         FontSize="12.5"
+                                         Background="Transparent"
+                                         Foreground="#CBD5E1"
+                                         LineNumbersForeground="#475569"
+                                         HorizontalScrollBarVisibility="Auto"
+                                         VerticalScrollBarVisibility="Auto" />
+
+                  <!-- Initial Comparison Overlay -->
+                  <Border x:Name="InitialComparisonOverlay" Background="#0A0E14" CornerRadius="0,0,9,9" IsVisible="False">
+                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="8" Opacity="0.6">
+                      <icons:MaterialIcon Kind="InformationOutline" Width="44" Height="44" Foreground="#64748B" HorizontalAlignment="Center" />
+                      <TextBlock Text="NO PREVIOUS INFORMATION" FontSize="13.5" FontWeight="Bold" Foreground="#94A3B8" HorizontalAlignment="Center" />
+                      <TextBlock Text="This is the first time this asset is being tracked." FontSize="11" Foreground="#64748B" HorizontalAlignment="Center" />
+                    </StackPanel>
+                  </Border>
+                </Grid>
+              </Border>
+            </Grid>
+          </Border>
+          <Border BorderBrush="#1C2433" BorderThickness="1" CornerRadius="10" IsHitTestVisible="False" />
+        </Grid>
+
+        <GridSplitter Grid.Column="1" Background="Transparent" ResizeDirection="Columns" />
+
+        <!-- NEW VERSION CARD -->
+        <Grid Grid.Column="2">
+          <Border Background="#0A0E14" CornerRadius="10" Margin="1" ClipToBounds="True">
+            <Grid RowDefinitions="Auto,*">
+              <Border Grid.Row="0" Background="#111722" BorderBrush="#1C2433" BorderThickness="0,0,0,1" CornerRadius="9,9,0,0" Padding="12,9">
+                <Grid ColumnDefinitions="Auto,*,Auto">
+                  <Border Grid.Column="0" Background="#1A10B981" BorderBrush="#3310B981" BorderThickness="1" CornerRadius="7" Width="30" Height="30" Margin="0,0,10,0">
+                    <icons:MaterialIcon Kind="FlashOutline" Width="16" Height="16" Foreground="#34D399" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                  </Border>
+                  <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
+                    <TextBlock Text="NEW VERSION" FontSize="9.5" FontWeight="Bold" Foreground="#34D399" />
+                    <TextBlock x:Name="NewFileNameLabel" FontSize="11.5" FontWeight="SemiBold" Foreground="#F1F5F9" TextTrimming="CharacterEllipsis" />
+                  </StackPanel>
+                  <TextBlock x:Name="TxtNewSize" Grid.Column="2" Text="0 KB" FontSize="10.5" FontWeight="SemiBold" Foreground="#64748B" VerticalAlignment="Center" Margin="8,0,0,0" />
+                </Grid>
+              </Border>
+
+              <Border Grid.Row="1" Background="#0A0E14" CornerRadius="0,0,9,9" Padding="0,0,0,5" ClipToBounds="True">
+                <avalonEdit:TextEditor x:Name="NewEditor"
+                                       IsReadOnly="True"
+                                       ShowLineNumbers="True"
+                                       FontFamily="Consolas, Cascadia Mono, monospace"
+                                       FontSize="12.5"
+                                       Background="Transparent"
+                                       Foreground="#CBD5E1"
+                                       LineNumbersForeground="#475569"
+                                       HorizontalScrollBarVisibility="Auto"
+                                       VerticalScrollBarVisibility="Auto" />
+              </Border>
+            </Grid>
+          </Border>
+          <Border BorderBrush="#1C2433" BorderThickness="1" CornerRadius="10" IsHitTestVisible="False" />
+        </Grid>
+
+        <GridSplitter Grid.Column="3" Background="Transparent" ResizeDirection="Columns" />
+
+        <!-- DIFF NAVIGATION MINIMAP CARD -->
+        <Grid Grid.Column="4">
+          <Border Background="#0A0E14" CornerRadius="10" Margin="1" ClipToBounds="True">
+            <Grid RowDefinitions="Auto,*">
+              <Border Grid.Row="0" Background="#111722" BorderBrush="#1C2433" BorderThickness="0,0,0,1" CornerRadius="9,9,0,0" Height="49">
+                <icons:MaterialIcon Kind="MapOutline" Width="17" Height="17" Foreground="#64748B" HorizontalAlignment="Center" VerticalAlignment="Center" ToolTip.Tip="Diff Navigation Map" />
+              </Border>
+              <Border Grid.Row="1" Background="#0A0E14" CornerRadius="0,0,9,9" Padding="0,0,0,5" ClipToBounds="True">
+                <controls:DiffMinimapControl x:Name="DiffMinimap" />
+              </Border>
+            </Grid>
+          </Border>
+          <Border BorderBrush="#1C2433" BorderThickness="1" CornerRadius="10" IsHitTestVisible="False" />
+        </Grid>
+      </Grid>
+
+      <!-- UNIFIED INLINE VIEW -->
+      <Grid x:Name="UnifiedDiffContainer" IsVisible="False">
+        <Border Background="#0A0E14" CornerRadius="10" Margin="1" ClipToBounds="True">
+          <Grid RowDefinitions="Auto,*">
+            <Border Grid.Row="0" Background="#111722" BorderBrush="#1C2433" BorderThickness="0,0,0,1" CornerRadius="9,9,0,0" Padding="12,9">
+              <Grid ColumnDefinitions="Auto,*">
+                <Border Grid.Column="0" Background="#1A3B82F6" BorderBrush="#333B82F6" BorderThickness="1" CornerRadius="7" Width="30" Height="30" Margin="0,0,10,0">
+                  <icons:MaterialIcon Kind="ViewStream" Width="16" Height="16" Foreground="#38BDF8" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
+                  <TextBlock Text="UNIFIED VIEW" FontSize="9.5" FontWeight="Bold" Foreground="#38BDF8" />
+                  <TextBlock x:Name="UnifiedFileNameLabel" FontSize="11.5" FontWeight="SemiBold" Foreground="#F1F5F9" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+              </Grid>
+            </Border>
+
+            <Border Grid.Row="1" Background="#0A0E14" CornerRadius="0,0,9,9" Padding="0,0,0,5" ClipToBounds="True">
+              <avalonEdit:TextEditor x:Name="UnifiedEditor"
+                                     IsReadOnly="True"
+                                     ShowLineNumbers="True"
+                                     FontFamily="Consolas, Cascadia Mono, monospace"
+                                     FontSize="12.5"
+                                     Background="Transparent"
+                                     Foreground="#CBD5E1"
+                                     LineNumbersForeground="#475569"
+                                     HorizontalScrollBarVisibility="Auto"
+                                     VerticalScrollBarVisibility="Auto" />
+            </Border>
+          </Grid>
+        </Border>
+        <Border BorderBrush="#1C2433" BorderThickness="1" CornerRadius="10" IsHitTestVisible="False" />
+      </Grid>
+
+      <!-- Ctrl+F Find Overlay -->
+      <shared:FindInDocumentBar x:Name="FindBar"
+                                HorizontalAlignment="Right"
+                                VerticalAlignment="Top"
+                                Margin="0,56,74,0" />
+    </Grid>
+
+    <!-- 3. LINE INFO BAR -->
+    <Border Grid.Row="2" Background="#0D121B" BorderBrush="#1C2433" BorderThickness="0,1,0,0" Padding="20,5">
+      <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+        <icons:MaterialIcon Kind="LineScan" Width="14" Height="14" Foreground="#38BDF8" VerticalAlignment="Center" />
+        <TextBlock x:Name="TxtCurrentLine" Text="Line 1" FontSize="10.5" FontWeight="Bold" Foreground="#E2E8F0" VerticalAlignment="Center" />
+      </StackPanel>
+    </Border>
+
+    <!-- 4. SLIM STATUS BAR -->
+    <Border Grid.Row="3" Background="#0B0F15" BorderBrush="#1C2433" BorderThickness="0,1,0,0" Padding="20,5">
+      <Grid ColumnDefinitions="*,Auto">
+        <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="18" VerticalAlignment="Center">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <icons:MaterialIcon Kind="KeyboardOutline" Width="13" Height="13" Foreground="#38BDF8" VerticalAlignment="Center" />
+            <TextBlock Text="Alt + Up/Down: Prev/Next Diff" FontSize="10" Foreground="#94A3B8" VerticalAlignment="Center" />
+          </StackPanel>
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <icons:MaterialIcon Kind="KeyboardOutline" Width="13" Height="13" Foreground="#38BDF8" VerticalAlignment="Center" />
+            <TextBlock Text="Alt + Left/Right: Prev/Next File" FontSize="10" Foreground="#94A3B8" VerticalAlignment="Center" />
+          </StackPanel>
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <icons:MaterialIcon Kind="MouseOutline" Width="13" Height="13" Foreground="#38BDF8" VerticalAlignment="Center" />
+            <TextBlock Text="Sync Scroll: Locked" FontSize="10" Foreground="#94A3B8" VerticalAlignment="Center" />
+          </StackPanel>
+        </StackPanel>
+        <TextBlock Grid.Column="1" Text="Content Type: JSON / Data Buffer" FontSize="10" Foreground="#64748B" VerticalAlignment="Center" />
+      </Grid>
+    </Border>
+  </Grid>
+</Window>

@@ -2,9 +2,8 @@ using AssetsManager.Services.Viewer.Resources;
 using System;
 using System.Buffers;
 using System.Collections.Generic;
-using System.Windows;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
+using Avalonia.Media.Imaging;
+using AssetsManager.Services.Viewer.Rendering.Core;
 using AssetsManager.Services.Viewer.Vfx.Resources;
 using AssetsManager.Services.Viewer.Vfx.Runtime;
 using AssetsManager.Views.Models.Viewer;
@@ -78,17 +77,17 @@ namespace AssetsManager.Services.Viewer.Vfx.Rendering
                     foreach (VfxPlaybackRuntime.EmitterState emitter in runtime.Emitters)
                     {
                         if (!emitter.IsVisible || emitter.Def.Disabled) continue;
-                        if (emitter.PendingTexture is BitmapSource ||
-                            emitter.PendingTextureMult is BitmapSource ||
-                            emitter.PendingDistortionTexture is BitmapSource ||
-                            emitter.PendingErosionTexture is BitmapSource ||
+                        if (emitter.PendingTexture is Bitmap ||
+                            emitter.PendingTextureMult is Bitmap ||
+                            emitter.PendingDistortionTexture is Bitmap ||
+                            emitter.PendingErosionTexture is Bitmap ||
                             emitter.PendingReflectionTexture is CubeMapData { IsValid: true } ||
-                            emitter.PendingPaletteTexture is BitmapSource ||
-                            emitter.PendingColorGradient is BitmapSource ||
+                            emitter.PendingPaletteTexture is Bitmap ||
+                            emitter.PendingColorGradient is Bitmap ||
                             emitter.PendingMesh != null)
                             return true;
                         foreach (object resource in emitter.PendingProgramTextures.Values)
-                            if (resource is BitmapSource or CubeMapData { IsValid: true })
+                            if (resource is Bitmap or CubeMapData { IsValid: true })
                                 return true;
                     }
             return false;
@@ -107,17 +106,17 @@ namespace AssetsManager.Services.Viewer.Vfx.Rendering
         {
             if (emitter == null) return;
 
-            if (emitter.PendingTexture is BitmapSource baseTexture)
+            if (emitter.PendingTexture is Bitmap baseTexture)
             {
-                emitter.TextureWidth = baseTexture.PixelWidth;
-                emitter.TextureHeight = baseTexture.PixelHeight;
+                emitter.TextureWidth = baseTexture.PixelSize.Width;
+                emitter.TextureHeight = baseTexture.PixelSize.Height;
             }
             emitter.Texture = UploadTexture(ref emitter.PendingTexture, emitter.Texture, renderer, ref budget);
 
-            if (emitter.PendingTextureMult is BitmapSource multiplierTexture)
+            if (emitter.PendingTextureMult is Bitmap multiplierTexture)
             {
-                emitter.TextureMultWidth = multiplierTexture.PixelWidth;
-                emitter.TextureMultHeight = multiplierTexture.PixelHeight;
+                emitter.TextureMultWidth = multiplierTexture.PixelSize.Width;
+                emitter.TextureMultHeight = multiplierTexture.PixelSize.Height;
             }
             emitter.TextureMult = UploadTexture(ref emitter.PendingTextureMult, emitter.TextureMult, renderer, ref budget);
             emitter.DistortionTexture = UploadTexture(
@@ -190,7 +189,7 @@ namespace AssetsManager.Services.Viewer.Vfx.Rendering
             VfxOpenGlRenderer renderer,
             ref UploadBudget budget)
         {
-            if (pending is not BitmapSource bitmap)
+            if (pending is not Bitmap bitmap)
                 return currentTexture;
 
             if (!renderer.TryGetTexture(bitmap, out uint texture))
@@ -223,38 +222,14 @@ namespace AssetsManager.Services.Viewer.Vfx.Rendering
             return texture;
         }
 
-        private static uint UploadBitmap(BitmapSource source, VfxOpenGlRenderer renderer)
+        private static uint UploadBitmap(Bitmap source, VfxOpenGlRenderer renderer)
         {
-            BitmapSource bitmap = source;
-            if (bitmap.Format != PixelFormats.Bgra32)
-            {
-                var converted = new FormatConvertedBitmap();
-                converted.BeginInit();
-                converted.Source = bitmap;
-                converted.DestinationFormat = PixelFormats.Bgra32;
-                converted.EndInit();
-                converted.Freeze();
-                bitmap = converted;
-            }
-
-            int width = bitmap.PixelWidth;
-            int height = bitmap.PixelHeight;
-            int stride = checked(width * 4);
-            int byteCount = checked(stride * height);
-            byte[] pixels = ArrayPool<byte>.Shared.Rent(byteCount);
-            try
-            {
-                bitmap.CopyPixels(new Int32Rect(0, 0, width, height), pixels, stride, 0);
-                return renderer.UploadTexture(pixels.AsSpan(0, byteCount), width, height);
-            }
-            finally
-            {
-                ArrayPool<byte>.Shared.Return(pixels);
-            }
+            var (width, height, pixels) = GlBitmapPixels.ToBgra32(source);
+            return renderer.UploadTexture(pixels, width, height);
         }
 
-        private static long EstimateTextureBytes(BitmapSource bitmap) =>
-            checked((long)bitmap.PixelWidth * bitmap.PixelHeight * 4L);
+        private static long EstimateTextureBytes(Bitmap bitmap) =>
+            checked((long)bitmap.PixelSize.Width * bitmap.PixelSize.Height * 4L);
 
         private static long EstimateMeshBytes(VfxMeshData mesh)
         {

@@ -1,0 +1,130 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:icons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+             x:Class="AssetsManager.Views.Settings.AdvancedSettingsView">
+
+  <StackPanel Spacing="16" HorizontalAlignment="Stretch">
+
+    <!-- ASSET DISCOVERY -->
+    <Border Classes="panel" Padding="20,16">
+      <StackPanel Spacing="12">
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <icons:MaterialIcon Kind="Radar" Width="16" Height="16" Foreground="#38BDF8" />
+          <TextBlock Text="ASSET DISCOVERY" Classes="section-title" VerticalAlignment="Center" />
+        </StackPanel>
+
+        <Grid ColumnDefinitions="*,Auto">
+          <StackPanel VerticalAlignment="Center" Spacing="2">
+            <TextBlock Text="Automated CDN tracking" FontWeight="SemiBold" FontSize="13" Foreground="#F1F5F9" />
+            <TextBlock Text="Periodically scan Riot's CDN for newly discovered assets" FontSize="11.5" Foreground="#64748B" />
+          </StackPanel>
+          <ToggleSwitch x:Name="SwAssetTracker" Grid.Column="1" OnContent="" OffContent="" IsChecked="{Binding Settings.AssetTrackerTimer, Mode=TwoWay}" />
+        </Grid>
+
+        <Border Classes="well" Padding="14,10" IsVisible="{Binding #SwAssetTracker.IsChecked}">
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Text="SCAN FREQUENCY (MINUTES)" FontSize="11" FontWeight="Bold" Foreground="#94A3B8" VerticalAlignment="Center" />
+            <ComboBox Grid.Column="1" Width="90" ItemsSource="{Binding AdvancedUpdateFrequencies}" SelectedItem="{Binding Settings.AssetTrackerFrequency, Mode=TwoWay}" />
+          </Grid>
+        </Border>
+      </StackPanel>
+    </Border>
+
+    <!-- PBE STATUS -->
+    <Border Classes="panel" Padding="20,16">
+      <StackPanel Spacing="12">
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <icons:MaterialIcon Kind="LanPending" Width="16" Height="16" Foreground="#F59E0B" />
+          <TextBlock Text="PBE STATUS" Classes="section-title" VerticalAlignment="Center" />
+        </StackPanel>
+
+        <Grid ColumnDefinitions="*,Auto">
+          <StackPanel VerticalAlignment="Center" Spacing="2">
+            <TextBlock Text="Get server maintenance for PBE updates" FontWeight="SemiBold" FontSize="13" Foreground="#F1F5F9" />
+            <TextBlock Text="Real-time alerts for maintenance and server downtime" FontSize="11.5" Foreground="#64748B" />
+          </StackPanel>
+          <ToggleSwitch x:Name="SwPbeStatus" Grid.Column="1" OnContent="" OffContent="" IsChecked="{Binding Settings.CheckPbeStatus, Mode=TwoWay}" />
+        </Grid>
+
+        <Border Classes="well" Padding="14,10" IsVisible="{Binding #SwPbeStatus.IsChecked}">
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Text="CHECK INTERVAL (MINUTES)" FontSize="11" FontWeight="Bold" Foreground="#94A3B8" VerticalAlignment="Center" />
+            <ComboBox Grid.Column="1" Width="90" ItemsSource="{Binding AdvancedUpdateFrequencies}" SelectedItem="{Binding Settings.PbeStatusFrequency, Mode=TwoWay}" />
+          </Grid>
+        </Border>
+      </StackPanel>
+    </Border>
+
+    <!-- RIOT NEWS -->
+    <Border Classes="panel" Padding="20,16">
+      <StackPanel Spacing="12">
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <icons:MaterialIcon Kind="NewspaperVariantOutline" Width="16" Height="16" Foreground="#F43F5E" />
+          <TextBlock Text="RIOT NEWS" Classes="section-title" VerticalAlignment="Center" />
+        </StackPanel>
+
+        <Grid ColumnDefinitions="*,Auto">
+          <StackPanel VerticalAlignment="Center" Spacing="2">
+            <TextBlock Text="Background news updates" FontWeight="SemiBold" FontSize="13" Foreground="#F1F5F9" />
+            <TextBlock Text="Receive notifications when Riot publishes new articles" FontSize="11.5" Foreground="#64748B" />
+          </StackPanel>
+          <ToggleSwitch x:Name="SwNewsUpdates" Grid.Column="1" OnContent="" OffContent="" IsChecked="{Binding Settings.NewsUpdates, Mode=TwoWay}" />
+        </Grid>
+
+        <Border Classes="well" Padding="14,10" IsVisible="{Binding #SwNewsUpdates.IsChecked}">
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Text="CHECK INTERVAL (MINUTES)" FontSize="11" FontWeight="Bold" Foreground="#94A3B8" VerticalAlignment="Center" />
+            <ComboBox Grid.Column="1" Width="90" ItemsSource="{Binding AdvancedUpdateFrequencies}" SelectedItem="{Binding Settings.NewsUpdateFrequency, Mode=TwoWay}" />
+          </Grid>
+        </Border>
+      </StackPanel>
+    </Border>
+
+    <!-- API INTEGRATION -->
+    <Border Classes="panel" Padding="20,16">
+      <StackPanel Spacing="14">
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <icons:MaterialIcon Kind="Api" Width="16" Height="16" Foreground="#34D399" />
+          <TextBlock Text="API INTEGRATION" Classes="section-title" VerticalAlignment="Center" />
+        </StackPanel>
+
+        <Grid ColumnDefinitions="*,Auto">
+          <StackPanel VerticalAlignment="Center" Spacing="2">
+            <TextBlock Text="Target Client Environment" FontWeight="SemiBold" FontSize="13" Foreground="#F1F5F9" />
+            <TextBlock Text="Client used for API connection and asset extraction" FontSize="11.5" Foreground="#64748B" />
+          </StackPanel>
+          <ComboBox Grid.Column="1" Width="110" ItemsSource="{Binding ApiClientTargetOptions}" SelectedItem="{Binding SelectedApiClientTarget, Mode=TwoWay}" DisplayMemberBinding="{Binding Name}" />
+        </Grid>
+
+        <Border Height="1" Background="#161E2C" />
+
+        <Grid ColumnDefinitions="*,Auto">
+          <StackPanel VerticalAlignment="Center" Spacing="2">
+            <TextBlock Text="Offline Cache Persistence" FontWeight="SemiBold" FontSize="13" Foreground="#F1F5F9" />
+            <TextBlock Text="Display cached store and pass data when client is offline" FontSize="11.5" Foreground="#64748B" />
+          </StackPanel>
+          <ToggleSwitch Grid.Column="1" OnContent="" OffContent="" IsChecked="{Binding Settings.ApiSettings.OfflineCachePersistence, Mode=TwoWay}" />
+        </Grid>
+      </StackPanel>
+    </Border>
+
+    <!-- SYSTEM ARCHITECTURE -->
+    <Border Classes="panel" Padding="20,16">
+      <StackPanel Spacing="12">
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <icons:MaterialIcon Kind="ApplicationCogOutline" Width="16" Height="16" Foreground="#818CF8" />
+          <TextBlock Text="SYSTEM ARCHITECTURE" Classes="section-title" VerticalAlignment="Center" />
+        </StackPanel>
+
+        <Grid ColumnDefinitions="*,Auto">
+          <StackPanel VerticalAlignment="Center" Spacing="2">
+            <TextBlock Text="Minimize to System Tray" FontWeight="SemiBold" FontSize="13" Foreground="#F1F5F9" />
+            <TextBlock Text="Hide window to system tray when minimizing to maintain background monitoring" FontSize="11.5" Foreground="#64748B" />
+          </StackPanel>
+          <ToggleSwitch Grid.Column="1" OnContent="" OffContent="" IsChecked="{Binding Settings.MinimizeToTrayOnClose, Mode=TwoWay}" />
+        </Grid>
+      </StackPanel>
+    </Border>
+
+  </StackPanel>
+</UserControl>

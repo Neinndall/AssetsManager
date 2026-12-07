@@ -1,0 +1,351 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:viewer="clr-namespace:AssetsManager.Views.Controls.Viewer"
+             xmlns:icons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+             x:Class="AssetsManager.Views.Controls.Viewer.StudioTimelineControl">
+
+  <Grid RowDefinitions="Auto,Auto,Auto,*">
+    <!-- 1. TIMELINE TRANSPORT & SEARCH BAR -->
+    <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto" Margin="0,0,0,8">
+      <!-- Hidden Slider to preserve two-way time binding & event hooks -->
+      <Slider x:Name="TimeSlider" IsVisible="False" Minimum="0" Maximum="{Binding TotalDuration}"
+              Value="{Binding CurrentTime, Mode=TwoWay}" ValueChanged="TimeSlider_ValueChanged" />
+
+      <!-- Transport, time and playback options -->
+      <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="2,0,10,0">
+          <icons:MaterialIcon Kind="MotionPlayOutline" Width="14" Height="14"
+                              Foreground="{StaticResource AccentBrush}" Margin="0,0,5,0" />
+          <TextBlock Text="TIMELINE" FontSize="9.5" FontWeight="SemiBold"
+                     Foreground="{StaticResource TextSecondary}" VerticalAlignment="Center" />
+          <Border Background="#10FFFFFF" BorderBrush="{StaticResource BorderColor}" BorderThickness="1"
+                  CornerRadius="4" Padding="5,1" Margin="5,0,0,0" VerticalAlignment="Center">
+            <TextBlock Text="{Binding Emitters.Count}" FontSize="9.5" FontWeight="SemiBold"
+                       FontFamily="Consolas" Foreground="{StaticResource TextMuted}" />
+          </Border>
+        </StackPanel>
+
+        <TextBlock Text="|" Foreground="{StaticResource TextMuted}" FontSize="14"
+                   VerticalAlignment="Center" Margin="8,0" IsHitTestVisible="False" />
+
+        <!-- Step Back Button -->
+        <Button Click="StepBack_Click" Classes="studio-icon" Width="30" Height="28" Padding="0"
+                Margin="0,0,2,0" ToolTip.Tip="Step Back (-1 frame)">
+          <icons:MaterialIcon Kind="SkipPrevious" Width="18" Height="18" />
+        </Button>
+
+        <!-- Dynamic Play / Pause / Replay Button -->
+        <Button Click="PlayPauseToggle_Click" Classes="studio-icon" Width="30" Height="28" Padding="0"
+                Margin="0,0,2,0" ToolTip.Tip="Play / Pause / Replay">
+          <icons:MaterialIcon Width="18" Height="18">
+            <icons:MaterialIcon.Kind>
+              <MultiBinding Converter="{x:Static viewer:StudioConverters.PlayPauseReplayIcon}">
+                <Binding Path="IsPlaying" />
+                <Binding Path="IsReplayState" />
+              </MultiBinding>
+            </icons:MaterialIcon.Kind>
+          </icons:MaterialIcon>
+        </Button>
+
+        <!-- Step Forward Button -->
+        <Button Click="StepForward_Click" Classes="studio-icon" Width="30" Height="28" Padding="0"
+                Margin="0,0,2,0" ToolTip.Tip="Step Forward (+1 frame)">
+          <icons:MaterialIcon Kind="SkipNext" Width="18" Height="18" />
+        </Button>
+
+        <!-- Loop toggle -->
+        <ToggleButton x:Name="TimelineLoopToggleButton"
+                      Click="TimelineLoopToggleButton_Click"
+                      IsChecked="{Binding IsPreviewLoopEnabled, Mode=TwoWay}"
+                      Classes="studio-icon"
+                      Width="30" Height="28" Padding="0" Margin="0">
+          <ToolTip.Tip>
+            <StackPanel>
+              <TextBlock Text="Loop preview and edit timeline range" />
+              <TextBlock Text="{Binding ActiveLoopDurationText}" />
+            </StackPanel>
+          </ToolTip.Tip>
+          <icons:MaterialIcon Kind="RepeatVariant" Width="17" Height="17" />
+        </ToggleButton>
+
+        <TextBlock Text="|" Foreground="{StaticResource TextMuted}" FontSize="14"
+                   VerticalAlignment="Center" Margin="8,0" IsHitTestVisible="False" />
+
+        <!-- Time Readout -->
+        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,10,0">
+          <icons:MaterialIcon Kind="ClockOutline" Width="14" Height="14"
+                              Foreground="{StaticResource TextMuted}" Margin="0,0,5,0" VerticalAlignment="Center" />
+          <TextBlock VerticalAlignment="Center" FontSize="10.5" FontWeight="SemiBold" FontFamily="Consolas">
+            <Run Text="{Binding CurrentTime, Mode=OneWay, StringFormat={}{0:F2}}" Foreground="{StaticResource TextPrimary}" />
+            <Run Text=" / " Foreground="{StaticResource TextMuted}" />
+            <Run Text="{Binding TotalDuration, Mode=OneWay, StringFormat={}{0:F2}s}" Foreground="{StaticResource TextMuted}" />
+          </TextBlock>
+        </StackPanel>
+
+        <TextBlock Text="|" Foreground="{StaticResource TextMuted}" FontSize="14" Margin="0,0,10,0" VerticalAlignment="Center" IsHitTestVisible="False" />
+
+        <!-- Speed Control -->
+        <icons:MaterialIcon Kind="Speedometer" Width="14" Height="14" Foreground="{StaticResource TextMuted}" Margin="0,0,4,0" VerticalAlignment="Center" />
+        <ComboBox x:Name="SpeedComboBox" Classes="studio-compact" Width="76" Height="26"
+                  SelectionChanged="Speed_SelectionChanged" SelectedIndex="4" Margin="0,0,8,0">
+          <ComboBoxItem Content="0.05x" Tag="0.05" />
+          <ComboBoxItem Content="0.1x" Tag="0.1" />
+          <ComboBoxItem Content="0.25x" Tag="0.25" />
+          <ComboBoxItem Content="0.5x" Tag="0.5" />
+          <ComboBoxItem Content="1.0x" Tag="1.0" />
+          <ComboBoxItem Content="1.5x" Tag="1.5" />
+          <ComboBoxItem Content="2.0x" Tag="2.0" />
+        </ComboBox>
+
+        <!-- Particle Randomness (ChancePin) -->
+        <Button x:Name="ChancePinButton" Click="ChancePinButton_Click" Classes="studio-icon"
+                Width="30" Height="28" Padding="0" Margin="0,0,4,0"
+                IsVisible="{Binding HasStandaloneSystem}"
+                ToolTip.Tip="Particle randomness">
+          <icons:MaterialIcon Kind="Dice5Outline" Width="17" Height="17" />
+        </Button>
+        <Popup x:Name="ChancePinPopup" PlacementTarget="{Binding #ChancePinButton}"
+               Placement="Top" VerticalOffset="-8" IsLightDismissEnabled="True"
+               Closed="ChancePinPopup_Closed">
+          <Border Width="244" Background="{StaticResource CardBackground}" BorderBrush="{StaticResource BorderStrong}"
+                  BorderThickness="1" CornerRadius="8" Padding="12" BoxShadow="0 4 16 0 #77000000">
+            <StackPanel>
+              <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                <icons:MaterialIcon Kind="Dice5Outline" Width="14" Height="14"
+                                    Foreground="{StaticResource AccentBrush}" Margin="0,0,6,0" />
+                <TextBlock Text="PARTICLE RANDOMNESS" FontSize="10" FontWeight="Bold"
+                           Foreground="{StaticResource TextSecondary}" />
+              </StackPanel>
+              <CheckBox x:Name="ChancePinToggle" Content="Fix random value" IsChecked="False"
+                        Classes="studio-compact" Click="ChancePinToggle_Click"
+                        ToolTip.Tip="Use the chosen probability-table value for new particle births." />
+              <TextBlock Text="Off: random per birth. On: repeat the chosen value."
+                         TextWrapping="Wrap" FontSize="10.5" Foreground="{StaticResource TextMuted}"
+                         Margin="0,7,0,10" />
+              <Grid ColumnDefinitions="*,40">
+                <Slider x:Name="ChancePinSlider" Minimum="0" Maximum="1" Value="0.5"
+                        TickFrequency="0.01" IsSnapToTickEnabled="True"
+                        IsEnabled="{Binding #ChancePinToggle.IsChecked}"
+                        Classes="studio-hud" ToolTip.Tip="Probability-table draw (0 to 1)"
+                        ValueChanged="ChancePinSlider_ValueChanged" />
+                <TextBlock x:Name="ChancePinValueText" Grid.Column="1" Text="0.50"
+                           FontSize="10" FontFamily="Consolas" Foreground="{StaticResource AccentBrush}"
+                           VerticalAlignment="Center" TextAlignment="Right" />
+              </Grid>
+            </StackPanel>
+          </Border>
+        </Popup>
+
+        <!-- Animation Options -->
+        <Button x:Name="TimelineOptionsButton" Click="TimelineOptionsButton_Click"
+                Classes="studio-icon" Width="30" Height="28" Padding="0"
+                IsVisible="{Binding HasAnimationParameters}"
+                ToolTip.Tip="Animation options: authored parameter">
+          <icons:MaterialIcon Kind="DotsHorizontal" Width="18" Height="18" />
+        </Button>
+        <Popup x:Name="TimelineOptionsPopup" PlacementTarget="{Binding #TimelineOptionsButton}"
+               Placement="Top" VerticalOffset="-8" IsLightDismissEnabled="True"
+               Closed="TimelineOptionsPopup_Closed">
+          <Border Width="220" Background="{StaticResource CardBackground}" BorderBrush="{StaticResource BorderStrong}"
+                  BorderThickness="1" CornerRadius="8" Padding="12" BoxShadow="0 4 16 0 #77000000">
+            <StackPanel>
+              <TextBlock Text="ANIMATION OPTIONS" FontSize="10" FontWeight="Bold"
+                         Foreground="{StaticResource TextSecondary}" Margin="0,0,0,12" />
+              <StackPanel Margin="0,0,0,4" IsVisible="{Binding HasAnimationParameters}">
+                <TextBlock Text="Animation parameter" Foreground="{StaticResource TextMuted}" FontSize="10.5"
+                           VerticalAlignment="Center" Margin="0,0,0,5" />
+                <ComboBox Classes="studio-compact" Height="28"
+                          ItemsSource="{Binding AnimationParameterValues}"
+                          SelectedItem="{Binding AnimationParameter, Mode=TwoWay}" />
+              </StackPanel>
+            </StackPanel>
+          </Border>
+        </Popup>
+      </StackPanel>
+
+      <!-- Emitter filter -->
+      <Border Grid.Column="2" Background="{StaticResource SidebarBackground}" BorderBrush="{StaticResource BorderColor}" BorderThickness="1"
+              CornerRadius="5" Height="28" Width="170" VerticalAlignment="Center">
+        <Grid ColumnDefinitions="26,*,Auto">
+          <icons:MaterialIcon Grid.Column="0" Kind="FilterVariant" Width="13" Height="13"
+                              Foreground="{StaticResource TextMuted}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+          <TextBox Grid.Column="1" x:Name="EmitterFilterTextBox"
+                   Text="{Binding EmitterFilterText, Mode=TwoWay}"
+                   Watermark="Filter emitters"
+                   TextChanged="EmitterFilter_TextChanged"
+                   Background="Transparent" BorderThickness="0" MinHeight="24"
+                   Foreground="{StaticResource TextPrimary}"
+                   FontSize="11" VerticalContentAlignment="Center" Padding="0,0,4,0" />
+          <Button Grid.Column="2" Click="ClearEmitterFilter_Click" Classes="studio-icon"
+                  Width="20" Height="20" Margin="0,0,2,0" ToolTip.Tip="Clear Filter"
+                  IsVisible="{Binding HasEmitterFilter}">
+            <icons:MaterialIcon Kind="Close" Width="12" Height="12" Foreground="{StaticResource AccentBrush}" />
+          </Button>
+        </Grid>
+      </Border>
+    </Grid>
+
+    <!-- 2. SUBTLE SEPARATOR -->
+    <Border Grid.Row="1" Height="1" Background="{StaticResource BorderColor}" Margin="0,2,0,6" Opacity="0.45" />
+
+    <!-- 3. TIME RULER HEADER -->
+    <Grid Grid.Row="2" ColumnDefinitions="280,*" Margin="0,0,0,2" Height="26" Background="#08000000">
+      <Grid Grid.Column="0" ColumnDefinitions="24,*,24">
+        <Button Grid.Column="0" Click="ToggleMuteAll_Click" Classes="studio-icon"
+                Width="20" Height="20" Padding="0" ToolTip.Tip="Show / Hide All Emitters">
+          <icons:MaterialIcon Width="13" Height="13" Foreground="{StaticResource AccentBrush}"
+                              Kind="{Binding IsAllMuted, Converter={x:Static viewer:StudioConverters.MutedToEyeOutlineIcon}}" />
+        </Button>
+
+        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="6,0,0,0">
+          <icons:MaterialIcon Kind="LayersOutline" Width="13" Height="13" Foreground="{StaticResource AccentBrush}" Margin="0,0,4,0" />
+          <TextBlock Text="EMITTERS" FontSize="9.5" FontWeight="Bold" Foreground="{StaticResource TextSecondary}" />
+        </StackPanel>
+
+        <Button Grid.Column="2" Click="ToggleSoloAll_Click" Classes="studio-icon"
+                Width="20" Height="20" Padding="0" ToolTip.Tip="Solo / Unsolo All Emitters">
+          <TextBlock Text="S" FontSize="9.5" FontWeight="Black" Foreground="{StaticResource AccentBrush}" />
+        </Button>
+      </Grid>
+
+      <!-- Ruler Ticks & Live Caption Header -->
+      <Grid x:Name="TimelineRulerGrid" Grid.Column="1" ColumnDefinitions="*,*,*,*,40" Margin="8,0,0,0" Cursor="Hand" Background="Transparent">
+        <Border Grid.Column="1" Width="1" Height="8" Background="#30FFFFFF" HorizontalAlignment="Left" VerticalAlignment="Bottom" />
+        <Border Grid.Column="2" Width="1" Height="10" Background="#38FFFFFF" HorizontalAlignment="Left" VerticalAlignment="Bottom" />
+        <Border Grid.Column="3" Width="1" Height="8" Background="#30FFFFFF" HorizontalAlignment="Left" VerticalAlignment="Bottom" />
+        <TextBlock Grid.Column="0" Text="0.00s" FontSize="9.5" FontFamily="Consolas" Foreground="{StaticResource TextMuted}" HorizontalAlignment="Left" VerticalAlignment="Center" />
+        <TextBlock Grid.Column="1" Text="{Binding QuarterDuration, StringFormat={}{0:F2}s}" FontSize="9.5" FontFamily="Consolas" Foreground="{StaticResource TextMuted}" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="4,0,0,0" />
+        <TextBlock Grid.Column="2" Text="{Binding HalfDuration, StringFormat={}{0:F2}s}" FontSize="9.5" FontFamily="Consolas" Foreground="{StaticResource TextSecondary}" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="4,0,0,0" />
+        <TextBlock Grid.Column="3" Text="{Binding TotalDuration, StringFormat={}{0:F2}s}" FontSize="9.5" FontFamily="Consolas" Foreground="{StaticResource TextMuted}" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,10,0" />
+        <TextBlock Grid.Column="4" Text="LIVE" FontSize="8.5" FontWeight="Bold" Foreground="{StaticResource TextMuted}" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,2,0" />
+      </Grid>
+    </Grid>
+
+    <!-- 4. TIMELINE TRACKS -->
+    <ScrollViewer Grid.Row="3" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="0,0,0,2">
+      <Grid x:Name="TimelineInteractiveGrid" ColumnDefinitions="280,*" Background="Transparent">
+        <!-- Left Column: Emitters List -->
+        <StackPanel Grid.Column="0">
+          <ItemsControl ItemsSource="{Binding Emitters}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <Border Classes="timeline-lane"
+                        IsVisible="{Binding IsFilterMatch}"
+                        Background="{Binding IsSelected, Converter={x:Static viewer:StudioConverters.LaneSelectedBackground}}"
+                        BorderBrush="{Binding IsSolo, Converter={x:Static viewer:StudioConverters.LaneSoloBorder}}"
+                        Opacity="{Binding IsMuted, Converter={x:Static viewer:StudioConverters.MutedToOpacity}}"
+                        PointerPressed="EmitterLane_PointerPressed">
+                  <Grid ColumnDefinitions="22,22,*,Auto,24">
+                    <Button Grid.Column="0" Click="EmitterMute_Click" Classes="studio-icon"
+                            Width="20" Height="20" Padding="0" ToolTip.Tip="Mute (Hide) this emitter" VerticalAlignment="Center">
+                      <icons:MaterialIcon Width="13" Height="13" Foreground="{StaticResource AccentBrush}"
+                                          Kind="{Binding IsMuted, Converter={x:Static viewer:StudioConverters.MutedToEyeOutlineIcon}}" />
+                    </Button>
+
+                    <Border Grid.Column="1" Width="18" Height="18" CornerRadius="2"
+                            BorderBrush="{StaticResource BorderColor}" BorderThickness="1"
+                            Background="#10FFFFFF" ClipToBounds="True" VerticalAlignment="Center" HorizontalAlignment="Center">
+                      <Grid>
+                        <Image Source="{Binding ImagePreview}" Width="16" Height="16" Stretch="UniformToFill"
+                               RenderOptions.BitmapInterpolationMode="HighQuality"
+                               IsVisible="{Binding ImagePreview, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                        <icons:MaterialIcon Kind="TextureBox" Width="11" Height="11" Foreground="{StaticResource TextMuted}"
+                                            HorizontalAlignment="Center" VerticalAlignment="Center"
+                                            IsVisible="{Binding ImagePreview, Converter={x:Static ObjectConverters.IsNull}}" />
+                      </Grid>
+                    </Border>
+
+                    <TextBlock Grid.Column="2" Text="{Binding Name}" FontSize="10.5" FontWeight="SemiBold"
+                               Foreground="{StaticResource TextPrimary}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
+                               ToolTip.Tip="{Binding Name}" Margin="4,0,2,0" />
+
+                    <TextBlock Grid.Column="3" Text="{Binding IndexNumber, StringFormat='[{0}]'}" FontSize="9.5" FontFamily="Consolas"
+                               FontWeight="SemiBold" Foreground="{StaticResource TextMuted}" VerticalAlignment="Center" Margin="0,0,6,0" />
+
+                    <Button Grid.Column="4" Click="EmitterSolo_Click" Classes="studio-icon"
+                            BorderThickness="1"
+                            BorderBrush="{Binding IsSolo, Converter={x:Static viewer:StudioConverters.SoloButtonBorder}}"
+                            Width="20" Height="20" Padding="0" ToolTip.Tip="Solo this emitter" VerticalAlignment="Center" HorizontalAlignment="Center">
+                      <TextBlock Text="S" FontSize="10" FontWeight="Black" Foreground="{StaticResource AccentBrush}" />
+                    </Button>
+                  </Grid>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+
+        <!-- Right Column: Emitter Tracks Bars + Sweeping Needles -->
+        <Grid Grid.Column="1" Margin="8,0,0,0" x:Name="TracksCanvasContainer"
+              SizeChanged="TracksCanvasContainer_SizeChanged" ClipToBounds="True"
+              Background="#05000000">
+          <!-- Temporal grid -->
+          <Grid ColumnDefinitions="*,*,*,*,40" IsHitTestVisible="False" ZIndex="0">
+            <Border Grid.Column="1" Width="1" Background="#16FFFFFF" HorizontalAlignment="Left" />
+            <Border Grid.Column="2" Width="1" Background="#20FFFFFF" HorizontalAlignment="Left" />
+            <Border Grid.Column="3" Width="1" Background="#16FFFFFF" HorizontalAlignment="Left" />
+            <Border Grid.Column="4" Width="1" Background="#14FFFFFF" HorizontalAlignment="Left" />
+          </Grid>
+
+          <StackPanel ZIndex="1">
+            <ItemsControl ItemsSource="{Binding Emitters}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Border Classes="timeline-lane"
+                          IsVisible="{Binding IsFilterMatch}"
+                          Background="{Binding IsSelected, Converter={x:Static viewer:StudioConverters.LaneSelectedBackground}}"
+                          BorderBrush="{Binding IsSolo, Converter={x:Static viewer:StudioConverters.LaneSoloBorder}}"
+                          Opacity="{Binding IsMuted, Converter={x:Static viewer:StudioConverters.MutedToOpacity}}">
+                    <Grid>
+                      <Border Background="{Binding TrackBrush}" BorderBrush="{Binding TrackBorderBrush}" BorderThickness="1"
+                              CornerRadius="3" Height="16" VerticalAlignment="Center"
+                              Margin="{Binding TrackMargin}" HorizontalAlignment="Left" Width="{Binding TrackWidth}">
+                        <Border BorderBrush="#24FFFFFF" BorderThickness="0,1,0,0" CornerRadius="3" />
+                      </Border>
+
+                      <Ellipse Width="7" Height="7" Fill="#FBBF24" Stroke="#111827" StrokeThickness="1"
+                               HorizontalAlignment="Left" VerticalAlignment="Center"
+                               Margin="{Binding DelayMarkerMargin}"
+                               IsVisible="{Binding HasDelay}"
+                               ToolTip.Tip="{Binding DelayTime, StringFormat='Emission Trigger: {0:F2}s'}" />
+
+                      <Border Width="34" Height="18" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,2,0"
+                              Background="#0D000000" BorderBrush="#18FFFFFF" BorderThickness="1" CornerRadius="4">
+                        <TextBlock Text="{Binding ActiveParticleCount}" FontSize="9.5" FontFamily="Consolas" FontWeight="SemiBold"
+                                   Foreground="{StaticResource TextSecondary}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                      </Border>
+                    </Grid>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+
+          <!-- Playhead Needle Overlay Canvas -->
+          <Canvas x:Name="PlayheadCanvas" IsHitTestVisible="False" ZIndex="10">
+            <Line x:Name="PlayheadLine" StartPoint="0,6" EndPoint="0,800"
+                  Stroke="{StaticResource AccentBrush}" StrokeThickness="1.5" Opacity="0.95" />
+            <Path x:Name="PlayheadHandle" Data="M 0,0 L 10,0 L 5,6 Z"
+                  Canvas.Top="0" Fill="{StaticResource AccentBrush}" />
+          </Canvas>
+
+          <!-- Active System Loop Boundary Needle Overlay Canvas -->
+          <Canvas x:Name="LoopBoundaryCanvas" ZIndex="100" IsVisible="{Binding IsPreviewLoopEnabled}">
+            <Border x:Name="LoopRangeBand" Canvas.Top="0" Height="800" Width="0"
+                    Background="#10FFD700" IsHitTestVisible="False" />
+            <Line x:Name="LoopStartLine" StartPoint="0,0" EndPoint="0,800"
+                  Stroke="#FFD700" StrokeThickness="1.5" IsHitTestVisible="False" />
+            <Line x:Name="LoopBoundaryLine" StartPoint="0,0" EndPoint="0,800"
+                  Stroke="#FFD700" StrokeThickness="1.5" IsHitTestVisible="False" />
+            <Ellipse x:Name="LoopStartHandle" Canvas.Left="-7" Canvas.Top="1" Cursor="SizeWestEast"
+                     Width="14" Height="14" Fill="#FFD700" Stroke="#18181B" StrokeThickness="1.5"
+                     ToolTip.Tip="Drag to adjust preview loop start" />
+            <Ellipse x:Name="LoopBoundaryHandle" Canvas.Left="-7" Canvas.Top="1" Cursor="SizeWestEast"
+                     Width="14" Height="14" Fill="#FFD700" Stroke="#18181B" StrokeThickness="1.5"
+                     ToolTip.Tip="Drag to adjust preview loop end" />
+          </Canvas>
+        </Grid>
+      </Grid>
+    </ScrollViewer>
+  </Grid>
+</UserControl>

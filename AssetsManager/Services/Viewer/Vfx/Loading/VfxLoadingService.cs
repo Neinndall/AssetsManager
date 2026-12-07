@@ -4,8 +4,8 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Numerics;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
+using Avalonia.Media;
+using Avalonia.Media.Imaging;
 using System.Threading;
 using System.Threading.Tasks;
 using AssetsManager.Services.Core;
@@ -745,7 +745,7 @@ namespace AssetsManager.Services.Viewer.Vfx.Loading
                 meshPose.CreateEmissionPose(emissionPoseSampler),
                 surface.MaxJointWeights);
         }
-        internal BitmapSource ResolveTexture(string authoredPath, string searchDirectory)
+        internal Bitmap ResolveTexture(string authoredPath, string searchDirectory)
             => _resources.ResolveTexture(authoredPath, searchDirectory);
 
         internal string ResolveAssetPath(string authoredPath, string searchDirectory, string extension)

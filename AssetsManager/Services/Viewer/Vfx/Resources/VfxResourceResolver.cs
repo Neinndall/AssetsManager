@@ -4,7 +4,7 @@ using System.Collections.Generic;
 using System.Collections.Concurrent;
 using System.IO;
 using System.Linq;
-using System.Windows.Media.Imaging;
+using Avalonia.Media.Imaging;
 using AssetsManager.Services.Core;
 using AssetsManager.Services.Viewer.Vfx.Semantics;
 using AssetsManager.Utils;
@@ -45,14 +45,14 @@ namespace AssetsManager.Services.Viewer.Vfx.Resources
         private static MapResolvedAssetCacheKey PhysicalIdentity(string path)
             => MapResolvedAssetCacheKey.From(MapResolvedAsset.FromPhysical(path, path, MapAssetOrigin.SelectedFile));
 
-        public BitmapSource ResolveTexture(string authoredPath, string searchDirectory)
+        public Bitmap ResolveTexture(string authoredPath, string searchDirectory)
         {
             if (string.IsNullOrWhiteSpace(authoredPath) || string.IsNullOrWhiteSpace(searchDirectory)) return null;
             string key = CreateKey(authoredPath, searchDirectory);
             if (_missingTextures.Contains(key)) return null;
 
             string resolvedPath = ResolvePath(authoredPath, searchDirectory, TextureExtensions);
-            BitmapSource texture = null;
+            Bitmap texture = null;
             if (resolvedPath != null)
             {
                 try
@@ -71,7 +71,6 @@ namespace AssetsManager.Services.Viewer.Vfx.Resources
                 return null;
             }
 
-            if (texture.CanFreeze) texture.Freeze();
             return texture;
         }
 

@@ -1,0 +1,223 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ae="clr-namespace:AvaloniaEdit;assembly=AvaloniaEdit"
+             xmlns:icons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+             xmlns:models="clr-namespace:AssetsManager.Views.Models.Explorer"
+             xmlns:shared="using:AssetsManager.Views.Controls.Shared"
+             x:Class="AssetsManager.Views.Controls.Explorer.FilePreviewerControl">
+
+  <Grid RowDefinitions="Auto,*">
+    <!-- ROW 0: PAKFORGE / IDE-STYLE PINNED TABS STRIP -->
+    <Border x:Name="PinnedTabsBar"
+            Grid.Row="0"
+            Background="#090C11"
+            BorderBrush="#1C2433"
+            BorderThickness="0,0,0,1"
+            IsVisible="False">
+      <Grid ColumnDefinitions="*,Auto">
+        <ScrollViewer Grid.Column="0" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+          <ItemsControl x:Name="PinnedTabsControl" ItemsSource="{Binding PinnedFilesManager.PinnedFiles}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <StackPanel Orientation="Horizontal" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="models:PinnedFileModel">
+                <Grid Cursor="Hand" PointerPressed="PinnedTab_PointerPressed">
+                  <Border Background="#0D121B" BorderBrush="#1C2433" BorderThickness="0,0,1,0" Padding="10,7,6,7" />
+                  <Border Background="#131B29" IsVisible="{Binding IsSelected}" IsHitTestVisible="False" />
+                  <!-- Active Top Accent Strip -->
+                  <Border Height="2" VerticalAlignment="Top" Background="#38BDF8" IsVisible="{Binding IsSelected}" IsHitTestVisible="False" />
+
+                  <StackPanel Orientation="Horizontal" Spacing="6" Margin="10,6,6,6" VerticalAlignment="Center">
+                    <icons:MaterialIcon Kind="{Binding Node.NodeIconKind}"
+                                        Foreground="{Binding Node.NodeIconColor}"
+                                        Width="14"
+                                        Height="14"
+                                        VerticalAlignment="Center" />
+
+                    <TextBlock Text="{Binding Node.Name}"
+                               FontSize="11.5"
+                               FontWeight="SemiBold"
+                               Foreground="#F1F5F9"
+                               MaxWidth="180"
+                               TextTrimming="CharacterEllipsis"
+                               IsVisible="{Binding IsPinned}"
+                               VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding Node.Name}"
+                               FontSize="11.5"
+                               FontStyle="Italic"
+                               Foreground="#94A3B8"
+                               MaxWidth="180"
+                               TextTrimming="CharacterEllipsis"
+                               IsVisible="{Binding !IsPinned}"
+                               VerticalAlignment="Center" />
+
+                    <!-- Pin / Unpin Toggle -->
+                    <Button Classes="ghost" Padding="3" Tag="{Binding}" Click="TogglePinTab_Click" ToolTip.Tip="Pin / Unpin Tab">
+                      <Grid>
+                        <icons:MaterialIcon Kind="Pin" Width="12" Height="12" Foreground="#38BDF8" IsVisible="{Binding IsPinned}" />
+                        <icons:MaterialIcon Kind="PinOutline" Width="12" Height="12" Foreground="#64748B" IsVisible="{Binding !IsPinned}" />
+                      </Grid>
+                    </Button>
+
+                    <!-- Close Tab -->
+                    <Button Classes="ghost" Padding="3" Tag="{Binding}" Click="ClosePinnedTab_Click" ToolTip.Tip="Close Tab">
+                      <icons:MaterialIcon Kind="Close" Width="12" Height="12" Foreground="#64748B" />
+                    </Button>
+                  </StackPanel>
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+
+        <Button Grid.Column="1" Classes="ghost" Padding="10,6" Click="CloseAllTabs_Click" ToolTip.Tip="Close All Tabs">
+          <icons:MaterialIcon Kind="CloseBoxMultipleOutline" Width="14" Height="14" Foreground="#64748B" />
+        </Button>
+      </Grid>
+    </Border>
+
+    <!-- ROW 1: DUAL-VIEW CONTENT + IMAGE PREVIEWER -->
+    <Grid Grid.Row="1">
+      <!-- WELCOME / EMPTY STATE (borderless centered) -->
+      <StackPanel x:Name="WelcomePanel"
+                  HorizontalAlignment="Center"
+                  VerticalAlignment="Center"
+                  Spacing="10"
+                  IsVisible="{Binding IsWelcomeVisible}">
+        <icons:MaterialIcon Kind="FileSearchOutline" Width="46" Height="46" Foreground="#253247" HorizontalAlignment="Center" />
+        <TextBlock Text="Select an asset to inspect" FontSize="15" FontWeight="SemiBold" Foreground="#94A3B8" HorizontalAlignment="Center" />
+        <TextBlock Text="Textures (.tex, .dds, .png), data (.bin, .json, .lua, .stringtable), audio (.wem, .ogg) and video (.webm) preview live here."
+                   FontSize="12"
+                   Foreground="#64748B"
+                   TextWrapping="Wrap"
+                   MaxWidth="420"
+                   TextAlignment="Center"
+                   HorizontalAlignment="Center" />
+      </StackPanel>
+
+      <!-- ACTIVE DUAL-VIEW SPLIT -->
+      <Grid x:Name="PreviewSplitGrid" IsVisible="{Binding !IsWelcomeVisible}">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="0" />
+          <ColumnDefinition Width="0" />
+        </Grid.ColumnDefinitions>
+
+        <!-- LEFT SLOT: TEXT (AVALONIAEDIT) OR MEDIA (WEBVIEW2) -->
+        <Grid x:Name="ContentSlot" Grid.Column="0" IsVisible="{Binding IsContentPreviewVisible}">
+          <!-- Text Preview (AvaloniaEdit) -->
+          <Grid RowDefinitions="Auto,*" IsVisible="{Binding IsTextEditorVisible}">
+            <Border Grid.Row="0" Background="#0D121B" BorderBrush="#1C2433" BorderThickness="0,0,0,1" Padding="12,6">
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Grid.Column="0" Text="DATA / CODE INSPECTOR" FontSize="10" FontWeight="Bold" Foreground="#64748B" VerticalAlignment="Center" />
+                <Button Grid.Column="1" Classes="subtle" Padding="9,4" Click="CopyText_Click">
+                  <StackPanel Orientation="Horizontal" Spacing="5">
+                    <icons:MaterialIcon Kind="ContentCopy" Width="13" Height="13" Foreground="#94A3B8" />
+                    <TextBlock Text="Copy" FontSize="11" VerticalAlignment="Center" />
+                  </StackPanel>
+                </Button>
+              </Grid>
+            </Border>
+
+            <Grid Grid.Row="1">
+              <ae:TextEditor x:Name="CodeTextEditor"
+                             IsReadOnly="True"
+                             ShowLineNumbers="True"
+                             Background="#090C11"
+                             Foreground="#E2E8F0"
+                             FontFamily="Consolas, Cascadia Mono, monospace"
+                             FontSize="12.5"
+                             Padding="10,8" />
+              <shared:FindInDocumentBar x:Name="FindBar"
+                                        HorizontalAlignment="Right"
+                                        VerticalAlignment="Top"
+                                        Margin="0,10,16,0" />
+            </Grid>
+          </Grid>
+
+          <!-- WebView2 Media Container (WaveSurfer.js AudioPlayer.html + WebM/MP4 Video) -->
+          <Grid x:Name="WebViewContainer" IsVisible="{Binding IsMediaPlayerVisible}" Background="#090C11" />
+
+          <!-- Content Loading -->
+          <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="10" IsVisible="{Binding IsContentLoading}">
+            <ProgressBar IsIndeterminate="True" Width="160" Height="4" />
+            <TextBlock Text="Decoding asset..." FontSize="12" Foreground="#94A3B8" HorizontalAlignment="Center" />
+          </StackPanel>
+
+          <!-- Content Unsupported / Error -->
+          <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8" IsVisible="{Binding IsContentStatusVisible}">
+            <icons:MaterialIcon Kind="FileAlertOutline" Width="38" Height="38" Foreground="#475569" HorizontalAlignment="Center" />
+            <TextBlock Text="{Binding ContentPreviewTitle}" FontSize="14" FontWeight="SemiBold" Foreground="#94A3B8" HorizontalAlignment="Center" />
+            <TextBlock Text="{Binding ContentPreviewMessage}" FontSize="12" Foreground="#64748B" TextWrapping="Wrap" MaxWidth="340" TextAlignment="Center" HorizontalAlignment="Center" />
+          </StackPanel>
+        </Grid>
+
+        <GridSplitter x:Name="DualViewSplitter" Grid.Column="1" Classes="hairline" ResizeDirection="Columns" IsVisible="False" />
+
+        <!-- RIGHT SLOT: IMAGE / TEXTURE PREVIEW + NARRATIVE METADATA -->
+        <Grid x:Name="ImageSlot" Grid.Column="2" RowDefinitions="Auto,*,Auto" IsVisible="{Binding IsImagePreviewVisible}" Background="#0E131B">
+          <!-- Image Toolbar -->
+          <Border Grid.Row="0" Background="#0D121B" BorderBrush="#1C2433" BorderThickness="0,0,0,1" Padding="12,6">
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Grid.Column="0" Text="TEXTURE / IMAGE PREVIEW" FontSize="10" FontWeight="Bold" Foreground="#64748B" VerticalAlignment="Center" />
+              <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
+                <Button Classes="subtle" Padding="8,4" Click="SendImageToMerger_Click" ToolTip.Tip="Add current image to Image Merger">
+                  <StackPanel Orientation="Horizontal" Spacing="5">
+                    <icons:MaterialIcon Kind="ImagePlusOutline" Width="13" Height="13" Foreground="#34D399" />
+                    <TextBlock Text="Merge Tray" FontSize="11" VerticalAlignment="Center" />
+                  </StackPanel>
+                </Button>
+                <Button Classes="subtle" Padding="8,4" Click="ExportPreviewImage_Click" ToolTip.Tip="Save preview as PNG">
+                  <StackPanel Orientation="Horizontal" Spacing="5">
+                    <icons:MaterialIcon Kind="DownloadOutline" Width="13" Height="13" Foreground="#38BDF8" />
+                    <TextBlock Text="Save PNG" FontSize="11" VerticalAlignment="Center" />
+                  </StackPanel>
+                </Button>
+              </StackPanel>
+            </Grid>
+          </Border>
+
+          <!-- Image Viewport -->
+          <Grid Grid.Row="1">
+            <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" IsVisible="{Binding IsImageVisible}">
+              <Image x:Name="PreviewImage"
+                     Stretch="Uniform"
+                     HorizontalAlignment="Center"
+                     VerticalAlignment="Center"
+                     Margin="20" />
+            </ScrollViewer>
+
+            <!-- Image Loading -->
+            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="10" IsVisible="{Binding IsImageLoading}">
+              <ProgressBar IsIndeterminate="True" Width="160" Height="4" />
+              <TextBlock Text="Decoding texture..." FontSize="12" Foreground="#94A3B8" HorizontalAlignment="Center" />
+            </StackPanel>
+
+            <!-- Image Unsupported / Encrypted .tex / Error -->
+            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8" IsVisible="{Binding IsImageStatusVisible}">
+              <icons:MaterialIcon Kind="ImageOffOutline" Width="38" Height="38" Foreground="#475569" HorizontalAlignment="Center" />
+              <TextBlock Text="{Binding ImagePreviewTitle}" FontSize="14" FontWeight="SemiBold" Foreground="#94A3B8" HorizontalAlignment="Center" />
+              <TextBlock Text="{Binding ImagePreviewMessage}" FontSize="12" Foreground="#64748B" TextWrapping="Wrap" MaxWidth="340" TextAlignment="Center" HorizontalAlignment="Center" />
+            </StackPanel>
+          </Grid>
+
+          <!-- Narrative Metadata Banner (Summoner Icons, Emotes, Wards, Loot) -->
+          <Border Grid.Row="2"
+                  Background="#0D121B"
+                  BorderBrush="#1C2433"
+                  BorderThickness="0,1,0,0"
+                  Padding="14,10"
+                  IsVisible="{Binding NarrativeMetadata, Converter={x:Static ObjectConverters.IsNotNull}}">
+            <StackPanel Spacing="3">
+              <TextBlock Text="{Binding NarrativeMetadata.Title}" FontSize="13" FontWeight="SemiBold" Foreground="#F1F5F9" />
+              <TextBlock Text="{Binding NarrativeMetadata.Description}" FontSize="11.5" Foreground="#94A3B8" TextWrapping="Wrap" />
+            </StackPanel>
+          </Border>
+        </Grid>
+      </Grid>
+    </Grid>
+  </Grid>
+</UserControl>

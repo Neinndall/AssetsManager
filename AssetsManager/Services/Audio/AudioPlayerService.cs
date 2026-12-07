@@ -112,5 +112,22 @@ namespace AssetsManager.Services.Audio
         public string OriginalUrl { get; set; }
         public byte[] Data { get; set; }
         public DateTime AddedAt { get; set; }
+
+        public bool IsYouTube =>
+            !string.IsNullOrEmpty(OriginalUrl) &&
+            (OriginalUrl.Contains("youtube.com", StringComparison.OrdinalIgnoreCase) ||
+             OriginalUrl.Contains("youtu.be", StringComparison.OrdinalIgnoreCase));
+
+        public string SubtitleText => IsYouTube
+            ? $"YouTube · Added {AddedAt:HH:mm}"
+            : $"Added {AddedAt:HH:mm}";
+
+        public Material.Icons.MaterialIconKind TrackIconKind =>
+            IsYouTube ? Material.Icons.MaterialIconKind.Youtube : Material.Icons.MaterialIconKind.MusicNote;
+
+        public Avalonia.Media.IBrush TrackIconColor =>
+            IsYouTube
+                ? new Avalonia.Media.SolidColorBrush(Avalonia.Media.Color.Parse("#F87171"))
+                : new Avalonia.Media.SolidColorBrush(Avalonia.Media.Color.Parse("#A78BFA"));
     }
 }

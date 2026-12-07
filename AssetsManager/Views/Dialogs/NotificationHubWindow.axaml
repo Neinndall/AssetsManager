@@ -1,0 +1,157 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:icons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+        xmlns:models="clr-namespace:AssetsManager.Views.Models.Notifications"
+        x:Class="AssetsManager.Views.Dialogs.NotificationHubWindow"
+        Title="Notification Hub"
+        Width="760"
+        Height="560"
+        MinWidth="640"
+        MinHeight="460"
+        WindowStartupLocation="CenterOwner"
+        Background="#090C11">
+
+  <Grid RowDefinitions="Auto,*,Auto">
+    <!-- Top Header -->
+    <Border Grid.Row="0"
+            Background="#0B0F15"
+            BorderBrush="#1C2433"
+            BorderThickness="0,0,0,1"
+            Padding="18,14">
+      <Grid ColumnDefinitions="Auto,*,Auto">
+        <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+          <icons:MaterialIcon Kind="BellOutline" Width="20" Height="20" Foreground="#38BDF8" />
+          <StackPanel>
+            <TextBlock Text="Notification Hub" FontSize="14.5" FontWeight="SemiBold" Foreground="#F1F5F9" />
+            <TextBlock Text="{Binding SelectedCategoryTitle}" FontSize="10.5" FontWeight="Bold" Foreground="#64748B" />
+          </StackPanel>
+        </StackPanel>
+
+        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+          <Button Classes="subtle" Content="Mark All Read" Click="MarkAllRead_Click" />
+          <Button Classes="danger" Content="Clear" Click="Clear_Click" />
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <!-- Body: Category Filter Rail + Notification List -->
+    <Grid Grid.Row="1" ColumnDefinitions="175,*">
+      <Border Grid.Column="0"
+              Background="#0B0F15"
+              BorderBrush="#1C2433"
+              BorderThickness="0,0,1,0"
+              Padding="10,12">
+        <StackPanel Spacing="4">
+          <TextBlock Text="CATEGORIES" Classes="section-title" Margin="8,0,0,6" />
+          <Button x:Name="BtnFilterAll" Classes="nav active" Click="FilterAll_Click">
+            <TextBlock Text="All Notifications" FontSize="12" />
+          </Button>
+          <Button x:Name="BtnFilterSystem" Classes="nav" Click="FilterSystem_Click">
+            <TextBlock Text="System" FontSize="12" />
+          </Button>
+          <Button x:Name="BtnFilterWatcher" Classes="nav" Click="FilterWatcher_Click">
+            <TextBlock Text="Watcher" FontSize="12" />
+          </Button>
+          <Button x:Name="BtnFilterTracker" Classes="nav" Click="FilterTracker_Click">
+            <TextBlock Text="Tracker" FontSize="12" />
+          </Button>
+          <Button x:Name="BtnFilterUpdates" Classes="nav" Click="FilterUpdates_Click">
+            <TextBlock Text="Updates" FontSize="12" />
+          </Button>
+          <Button x:Name="BtnFilterNews" Classes="nav" Click="FilterNews_Click">
+            <TextBlock Text="News" FontSize="12" />
+          </Button>
+        </StackPanel>
+      </Border>
+
+      <Grid Grid.Column="1" Margin="14,12">
+        <!-- Empty State -->
+        <StackPanel IsVisible="{Binding IsEmpty}"
+                    VerticalAlignment="Center"
+                    HorizontalAlignment="Center"
+                    Spacing="8">
+          <icons:MaterialIcon Kind="BellSleepOutline" Width="36" Height="36" Foreground="#334155" HorizontalAlignment="Center" />
+          <TextBlock Text="No notifications in this category"
+                     FontSize="13"
+                     Foreground="#64748B"
+                     HorizontalAlignment="Center" />
+        </StackPanel>
+
+        <!-- Notification Cards (ScrollViewer + ItemsControl: no ugly ListBoxItem hover/selection box) -->
+        <ScrollViewer IsVisible="{Binding HasFilteredNotifications}"
+                      VerticalScrollBarVisibility="Auto">
+          <ItemsControl ItemsSource="{Binding FilteredNotifications}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="models:NotificationModel">
+                <Border Classes="notification-card">
+                  <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto">
+                    <StackPanel Grid.Row="0" Grid.Column="0" Orientation="Horizontal" Spacing="8">
+                      <TextBlock Text="{Binding Title}"
+                                 FontSize="13"
+                                 FontWeight="SemiBold"
+                                 Foreground="#F1F5F9" />
+                      <Border Background="#0F2A44"
+                              BorderBrush="#1E3A5F"
+                              BorderThickness="1"
+                              CornerRadius="4"
+                              Padding="6,1"
+                              VerticalAlignment="Center">
+                        <TextBlock Text="{Binding Category}"
+                                   FontSize="10"
+                                   FontWeight="SemiBold"
+                                   Foreground="#38BDF8" />
+                      </Border>
+                    </StackPanel>
+
+                    <Button Grid.Row="0" Grid.Column="1"
+                            Classes="ghost"
+                            Padding="4,2"
+                            Click="RemoveNotification_Click"
+                            ToolTip.Tip="Dismiss">
+                      <icons:MaterialIcon Kind="Close" Width="14" Height="14" Foreground="#64748B" />
+                    </Button>
+
+                    <TextBlock Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2"
+                               Text="{Binding Message}"
+                               FontSize="12"
+                               Foreground="#94A3B8"
+                               TextWrapping="Wrap"
+                               Margin="0,6,0,0" />
+
+                    <Grid Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="2" ColumnDefinitions="*,Auto" Margin="0,8,0,0">
+                      <TextBlock Grid.Column="0"
+                                 Text="{Binding ArticleTimestamp, StringFormat='{}{0:yyyy-MM-dd HH:mm}'}"
+                                 FontSize="11"
+                                 Foreground="#64748B"
+                                 VerticalAlignment="Center" />
+                      <Button Grid.Column="1"
+                              Classes="accent"
+                              Content="{Binding ActionText}"
+                              IsVisible="{Binding ActionText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                              Padding="10,4"
+                              FontSize="11"
+                              Click="NotificationAction_Click" />
+                    </Grid>
+                  </Grid>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+      </Grid>
+    </Grid>
+
+    <!-- Footer -->
+    <Border Grid.Row="2"
+            Background="#0B0F15"
+            BorderBrush="#1C2433"
+            BorderThickness="0,1,0,0"
+            Padding="18,10">
+      <Button Classes="subtle"
+              Content="Close"
+              MinWidth="84"
+              HorizontalAlignment="Right"
+              Click="Close_Click" />
+    </Border>
+  </Grid>
+</Window>

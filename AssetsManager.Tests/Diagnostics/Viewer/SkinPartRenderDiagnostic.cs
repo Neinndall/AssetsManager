@@ -4,9 +4,9 @@ using System.IO;
 using System.Linq;
 using System.Numerics;
 using System.Threading;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
-using System.Windows.Media.Media3D;
+using Avalonia.Media;
+using Avalonia.Media.Imaging;
+using AssetsManager.Utils.Viewport;
 using AssetsManager.Services.Core;
 using AssetsManager.Services.Explorer;
 using AssetsManager.Services.Hashes;
@@ -81,8 +81,7 @@ namespace AssetsManager.Tests.Diagnostics.Viewer
             {
                 if (studioLoader)
                 {
-                    var app = new System.Windows.Application { ShutdownMode = System.Windows.ShutdownMode.OnExplicitShutdown };
-                    app.Dispatcher.BeginInvoke(new Action(async () =>
+                    System.Threading.Tasks.Task.Run(async () =>
                     {
                         try
                         {
@@ -135,9 +134,7 @@ namespace AssetsManager.Tests.Diagnostics.Viewer
                             Render(asset, args[1], args[2], args[3], size, args.Length > 5 ? float.Parse(args[5], System.Globalization.CultureInfo.InvariantCulture) : 3.2f, renderSettings, skin, shaders, isolate, parameters: parameters, studio: studio, loadedModel: model, vfx: vfx, alignSurfaceEffects: alignSurfaceEffects);
                         }
                         catch (Exception ex) { failure = ex; }
-                        finally { app.Dispatcher.BeginInvokeShutdown(System.Windows.Threading.DispatcherPriority.Normal); }
-                    }));
-                    System.Windows.Threading.Dispatcher.Run();
+                    }).GetAwaiter().GetResult();
                     return;
                 }
                 try { Render(asset, args[1], args[2], args[3], size, args.Length > 5 ? float.Parse(args[5], System.Globalization.CultureInfo.InvariantCulture) : 3.2f, renderSettings, skin, shaders, isolate, parameters: parameters, studio: studio); }
@@ -283,10 +280,7 @@ namespace AssetsManager.Tests.Diagnostics.Viewer
                     bgra[to] = rgba[from + 2]; bgra[to + 1] = rgba[from + 1]; bgra[to + 2] = rgba[from]; bgra[to + 3] = 255;
                 }
             }
-            var encoder = new PngBitmapEncoder();
-            encoder.Frames.Add(BitmapFrame.Create(BitmapSource.Create(size, size, 96, 96, PixelFormats.Bgra32, null, bgra, size * 4)));
-            using FileStream file = File.Create(output);
-            encoder.Save(file);
+            AvaloniaTestBitmapHelpers.CreateBgra32Bitmap(size, size, bgra, size * 4).SavePng(output);
             Console.WriteLine($"[PartRender] wrote {output} covered={covered}");
             return covered;
         }
@@ -300,7 +294,7 @@ namespace AssetsManager.Tests.Diagnostics.Viewer
             {
                 Positions = new Point3DCollection(mesh.Positions.Select(point => new Point3D(point.X, point.Y, point.Z))),
                 Normals = new Vector3DCollection(mesh.Normals.Select(normal => new Vector3D(normal.X, normal.Y, normal.Z))),
-                TextureCoordinates = new PointCollection(mesh.Uv.Select(uv => new System.Windows.Point(uv.X, uv.Y))),
+                TextureCoordinates = new PointCollection(mesh.Uv.Select(uv => new Avalonia.Point(uv.X, uv.Y))),
                 TriangleIndices = indices
             };
             ModelMaterialDefinition material = asset.Materials.ResolveMaterialDefinition(range.Name);

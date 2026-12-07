@@ -1,0 +1,997 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:viewer="clr-namespace:AssetsManager.Views.Controls.Viewer"
+             xmlns:models="clr-namespace:AssetsManager.Views.Models.Viewer"
+             xmlns:icons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+             x:Class="AssetsManager.Views.Controls.Viewer.StudioInspectorControl">
+
+  <UserControl.Resources>
+    <DataTemplate x:Key="MapStateControlsTemplate">
+      <StackPanel>
+        <StackPanel IsVisible="{Binding HasMapTransformations}">
+          <TextBlock Text="TRANSFORMATION" FontSize="8.5" FontWeight="Bold" Foreground="{StaticResource TextMuted}" />
+          <ComboBox ItemsSource="{Binding MapTransformations}" SelectedItem="{Binding SelectedMapTransformation, Mode=TwoWay}"
+                    DisplayMemberBinding="{Binding Label}" Classes="studio-compact" Height="28" Margin="0,4,0,8"
+                    ToolTip.Tip="Rift state: terrain, structures and VFX a transformation shows or removes" />
+        </StackPanel>
+        <StackPanel IsVisible="{Binding HasMapSecondaryStates}">
+          <TextBlock Text="OBJECTIVE PIT" FontSize="8.5" FontWeight="Bold" Foreground="{StaticResource TextMuted}" />
+          <ComboBox ItemsSource="{Binding MapSecondaryStates}" SelectedItem="{Binding SelectedMapSecondaryState, Mode=TwoWay}"
+                    DisplayMemberBinding="{Binding Label}" Classes="studio-compact" Height="28" Margin="0,4,0,8"
+                    ToolTip.Tip="Secondary map state read by pit controllers (Summoner's Rift: Baron pit)" />
+        </StackPanel>
+        <StackPanel IsVisible="{Binding HasMapMutators}" Margin="0,0,0,6">
+          <TextBlock Text="DECORATIONS" FontSize="8.5" FontWeight="Bold" Foreground="{StaticResource TextMuted}" Margin="0,0,0,2" />
+          <ItemsControl ItemsSource="{Binding MapMutators}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <CheckBox Classes="studio-compact" IsChecked="{Binding IsEnabled, Mode=TwoWay}" Margin="0,2" ToolTip.Tip="{Binding Name}">
+                  <TextBlock Text="{Binding Label}" FontSize="9.5" />
+                </CheckBox>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+        <ToggleButton x:Name="MapLayerBitsToggle" IsChecked="False" Background="Transparent" BorderThickness="0" Cursor="Hand"
+                      HorizontalAlignment="Left" Padding="0" Margin="0,2,0,4"
+                      IsVisible="{Binding HasMapLayers}">
+          <StackPanel Orientation="Horizontal">
+            <TextBlock Text="LAYER BITS" FontSize="8.5" FontWeight="Bold" Foreground="{StaticResource TextMuted}" />
+            <TextBlock Text="{Binding ActiveMapLayerCount, StringFormat=' · {0} active'}" FontSize="8.5" Foreground="{StaticResource TextMuted}" />
+          </StackPanel>
+        </ToggleButton>
+        <ItemsControl ItemsSource="{Binding MapLayers}" IsVisible="{Binding #MapLayerBitsToggle.IsChecked}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate>
+              <CheckBox Classes="studio-compact" IsChecked="{Binding IsEnabled, Mode=TwoWay}" Click="MapLayerCheckBox_Click" Margin="0,2">
+                <Grid ColumnDefinitions="*,Auto" Width="210">
+                  <TextBlock Text="{Binding Label}" FontSize="9.5" />
+                  <TextBlock Grid.Column="1" Text="{Binding TriangleText}" FontSize="8.5" Foreground="{StaticResource TextMuted}" FontFamily="Consolas" />
+                </Grid>
+              </CheckBox>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <StackPanel Margin="0,8,0,0" IsVisible="{Binding HasOtherMapControllers}">
+          <Grid ColumnDefinitions="*,Auto">
+            <ToggleButton x:Name="OtherMapControllersToggle" IsChecked="False" Classes="studio-section"
+                          ToolTip.Tip="Additional visibility controllers outside transformations, pit states and decorations">
+              <Grid ColumnDefinitions="*,Auto" Margin="8,6">
+                <TextBlock Text="OTHER CONTROLLERS" FontSize="8.5" FontWeight="Bold" Foreground="{StaticResource TextMuted}" VerticalAlignment="Center" />
+                <icons:MaterialIcon Grid.Column="1" Classes="studio-chevron" Margin="8,0,0,0" />
+              </Grid>
+            </ToggleButton>
+            <Button Grid.Column="1" Classes="studio-icon" Width="24" Height="24" Padding="4" Margin="4,0,0,0"
+                    IsEnabled="{Binding AreOtherMapControllersCustomized}" Click="ResetOtherMapControllers_Click"
+                    ToolTip.Tip="Restore the automatic states of other controllers">
+              <icons:MaterialIcon Kind="Restore" Width="13" Height="13" />
+            </Button>
+          </Grid>
+          <ItemsControl ItemsSource="{Binding OtherMapControllers}" Margin="0,4,0,0"
+                        IsVisible="{Binding #OtherMapControllersToggle.IsChecked}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <Grid ColumnDefinitions="20,*,Auto,20" Margin="{Binding Indent}" MinHeight="25" ToolTip.Tip="{Binding Tooltip}">
+                  <CheckBox Classes="studio-compact" IsChecked="{Binding IsVisible, Mode=TwoWay}"
+                            IsVisible="{Binding CanToggle}" VerticalAlignment="Center" Margin="0" ToolTip.Tip="{Binding OverrideText}" />
+                  <TextBlock Text="{Binding Relation}" FontSize="13" FontWeight="Bold" VerticalAlignment="Center"
+                             Foreground="{StaticResource TextMuted}" HorizontalAlignment="Center"
+                             IsVisible="{Binding IsDependent}" />
+                  <TextBlock Grid.Column="1" Text="{Binding DisplayLabel}" FontSize="9.5" TextTrimming="CharacterEllipsis"
+                             VerticalAlignment="Center" Margin="0,0,4,0" PointerReleased="MapControllerLabel_PointerReleased">
+                    <TextBlock.Foreground>
+                      <MultiBinding Converter="{x:Static viewer:StudioConverters.ControllerLabelBrush}">
+                        <Binding Path="IsVisible" />
+                        <Binding Path="IsOverridden" />
+                      </MultiBinding>
+                    </TextBlock.Foreground>
+                  </TextBlock>
+                  <TextBlock Grid.Column="2" Text="{Binding MeshCountText}" FontSize="8.5" Foreground="{StaticResource TextMuted}"
+                             VerticalAlignment="Center" ToolTip.Tip="{Binding MaterialTooltip}" Margin="0,0,4,0"
+                             IsVisible="{Binding HasMeshes}" />
+                  <icons:MaterialIcon Grid.Column="3" Width="12" Height="12" ToolTip.Tip="{Binding StateText}"
+                                      IsVisible="{Binding IsDependent}"
+                                      Kind="{Binding IsVisible, Converter={x:Static viewer:StudioConverters.VisibleToEyeIcon}}"
+                                      Foreground="{Binding IsVisible, Converter={x:Static viewer:StudioConverters.VisibleToTextBrush}}" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </StackPanel>
+    </DataTemplate>
+  </UserControl.Resources>
+
+  <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="0">
+      <!-- HERO INSPECTOR HEADER -->
+      <Border Margin="0,0,0,12" Background="{StaticResource CardBackground}" CornerRadius="12"
+              BorderBrush="{StaticResource BorderColor}" BorderThickness="1" Padding="14,12">
+        <Grid ColumnDefinitions="Auto,*,Auto">
+          <Border Grid.Column="0" Background="#15FFFFFF" CornerRadius="8" Width="30" Height="30" Margin="0,0,10,0" VerticalAlignment="Center">
+            <icons:MaterialIcon Kind="TuneVariant" Width="15" Height="15" Foreground="{StaticResource AccentPurple}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+          </Border>
+          <StackPanel Grid.Column="1" VerticalAlignment="Center">
+            <TextBlock Text="INSPECTOR" FontSize="12" FontWeight="Bold" Foreground="{StaticResource TextPrimary}" />
+            <TextBlock Text="Scene / Transform / Geometry" FontSize="9" Foreground="{StaticResource TextMuted}" Margin="0,1,0,0" />
+          </StackPanel>
+          <Button Grid.Column="2" Click="CollapseInspectorSections_Click" Classes="studio-icon"
+                  Width="26" Height="26" Margin="8,0,0,0" ToolTip.Tip="Collapse all sections">
+            <icons:MaterialIcon Kind="UnfoldLessHorizontal" Width="14" Height="14" />
+          </Button>
+        </Grid>
+      </Border>
+
+      <!-- SCENE ACTORS (Skin workspace) -->
+      <StackPanel IsVisible="{Binding IsSkinWorkspace}">
+        <ToggleButton x:Name="StudioSceneActorsSection" IsChecked="False" Classes="studio-section" Margin="0,0,0,4">
+          <Grid ColumnDefinitions="Auto,*,Auto,Auto" Margin="8,8">
+            <Border Grid.Column="0" Background="#15FFFFFF" CornerRadius="7" Width="26" Height="26" Margin="0,0,8,0" VerticalAlignment="Center">
+              <icons:MaterialIcon Kind="AccountGroupOutline" Width="14" Height="14" Foreground="{StaticResource AccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Border>
+            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+              <TextBlock Text="SCENE ACTORS" FontSize="11" FontWeight="Bold" Foreground="{StaticResource TextPrimary}" />
+              <TextBlock Text="Select a Character to edit it" FontSize="9" Foreground="{StaticResource TextMuted}" Margin="0,1,0,0" />
+            </StackPanel>
+            <Border Grid.Column="2" Background="{StaticResource AccentBrush}" CornerRadius="6" Padding="6,1" Margin="0,0,6,0" VerticalAlignment="Center">
+              <TextBlock Text="{Binding SelectedWorkspaceTab.Actors.Count}" FontSize="10" FontWeight="Bold" Foreground="White" />
+            </Border>
+            <icons:MaterialIcon Grid.Column="3" Classes="studio-chevron" />
+          </Grid>
+        </ToggleButton>
+
+        <StackPanel Margin="0,0,0,12" IsVisible="{Binding #StudioSceneActorsSection.IsChecked}">
+          <ListBox x:Name="SceneActorsList"
+                   ItemsSource="{Binding SelectedWorkspaceTab.Actors}"
+                   SelectionMode="Multiple"
+                   SelectionChanged="SceneActorsList_SelectionChanged"
+                   Background="Transparent" BorderThickness="0" Margin="0,0,0,6">
+            <ListBox.ItemTemplate>
+              <DataTemplate DataType="{x:Type models:StudioSceneActor}">
+                <Grid ColumnDefinitions="Auto,*,Auto,Auto"
+                      Opacity="{Binding IsVisible, Converter={x:Static viewer:StudioConverters.VisibleToOpacity}}">
+                  <Border Grid.Column="0" Background="#15FFFFFF" CornerRadius="7" Width="26" Height="26" Margin="0,0,8,0" VerticalAlignment="Center">
+                    <icons:MaterialIcon Width="14" Height="14" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                        Kind="{Binding IsFocused, Converter={x:Static viewer:StudioConverters.ActorIcon}}"
+                                        Foreground="{Binding IsFocused, Converter={x:Static viewer:StudioConverters.ActorBrush}}" />
+                  </Border>
+                  <StackPanel Grid.Column="1" VerticalAlignment="Center" ToolTip.Tip="{Binding Subtitle}">
+                    <TextBlock Text="{Binding Title}" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="{Binding StatusText}" FontSize="9" Opacity="0.8" Foreground="{StaticResource TextMuted}"
+                               TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
+                  </StackPanel>
+                  <ToggleButton Grid.Column="2" IsChecked="{Binding IsVisible, Mode=TwoWay}" Classes="studio-icon"
+                                Width="26" Height="26" Margin="4,0,0,0" ToolTip.Tip="Show / hide Character">
+                    <icons:MaterialIcon Kind="{Binding IsVisible, Converter={x:Static viewer:StudioConverters.VisibleToEyeIcon}}"
+                                        Width="13" Height="13" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                  </ToggleButton>
+                  <Button Grid.Column="3" Click="RemoveSceneActor_Click" Classes="studio-icon"
+                          Width="26" Height="26" ToolTip.Tip="Remove from scene"
+                          IsVisible="{Binding #SceneActorsList.DataContext.SelectedWorkspaceTab.HasExtraActors}">
+                    <icons:MaterialIcon Kind="TrashCanOutline" Width="13" Height="13" Foreground="{StaticResource AccentRed}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                  </Button>
+                </Grid>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+          <Border Background="{StaticResource CardBackground}" CornerRadius="10" BorderBrush="{StaticResource BorderColor}" BorderThickness="1" Padding="12,8">
+            <Grid ColumnDefinitions="Auto,*">
+              <icons:MaterialIcon Grid.Column="0" Kind="AccountMultiplePlusOutline" Width="14" Height="14" Foreground="{StaticResource TextMuted}" VerticalAlignment="Center" Margin="0,0,8,0" />
+              <TextBlock Grid.Column="1" Text="Add Characters with + on a Skin in the project tree, or right-click it." FontSize="10"
+                         Foreground="{StaticResource TextMuted}" TextWrapping="Wrap" VerticalAlignment="Center" />
+            </Grid>
+          </Border>
+        </StackPanel>
+      </StackPanel>
+
+      <!-- STANDALONE VFX MOTION -->
+      <StackPanel IsVisible="{Binding HasStandaloneSystem}">
+        <ToggleButton x:Name="VfxMotionSection" IsChecked="False" Classes="studio-section" Margin="0,0,0,4">
+          <Grid ColumnDefinitions="Auto,*,Auto" Margin="8,8">
+            <Border Grid.Column="0" Background="#15FFFFFF" CornerRadius="7" Width="26" Height="26" Margin="0,0,8,0" VerticalAlignment="Center">
+              <icons:MaterialIcon Kind="RocketLaunchOutline" Width="14" Height="14" Foreground="{StaticResource AccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Border>
+            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+              <TextBlock Text="VFX MOTION" FontSize="11" FontWeight="Bold" Foreground="{StaticResource TextPrimary}" />
+              <TextBlock Text="Preview movement and variation" FontSize="9" Foreground="{StaticResource TextMuted}" Margin="0,1,0,0" />
+            </StackPanel>
+            <icons:MaterialIcon Grid.Column="2" Classes="studio-chevron" />
+          </Grid>
+        </ToggleButton>
+        <Border Background="{StaticResource CardBackground}" BorderBrush="{StaticResource BorderColor}" BorderThickness="1" CornerRadius="12" Padding="14" Margin="0,0,0,12"
+                IsVisible="{Binding #VfxMotionSection.IsChecked}">
+          <StackPanel>
+            <TextBlock Text="MOTION" FontSize="9" Foreground="{StaticResource TextMuted}" />
+            <ComboBox x:Name="InspectorRigPresetCombo" Classes="studio-compact" Height="28" Margin="0,4,0,12"
+                      SelectionChanged="InspectorRigPreset_SelectionChanged">
+              <ComboBoxItem Content="Still" Tag="Still" />
+              <ComboBoxItem Content="Burst" Tag="Burst" />
+              <ComboBoxItem Content="Missile" Tag="Missile" />
+              <ComboBoxItem Content="Trail" Tag="Trail" />
+            </ComboBox>
+            <TextBlock x:Name="RigFlightSourceText" FontSize="10" Margin="0,0,0,8"
+                       Foreground="{StaticResource TextMuted}" TextWrapping="Wrap" IsVisible="False" />
+            <StackPanel>
+              <Grid Margin="0,0,0,3">
+                <TextBlock Text="Height" FontSize="10.5" Foreground="{StaticResource TextSecondary}" />
+                <TextBlock x:Name="RigHeightValueText" Text="100 u" HorizontalAlignment="Right"
+                           FontSize="10" FontFamily="Consolas" Foreground="{StaticResource TextMuted}" />
+              </Grid>
+              <Slider x:Name="RigHeightSlider" Minimum="0" Maximum="600" TickFrequency="10"
+                      IsSnapToTickEnabled="True" Value="100" Classes="studio-hud"
+                      ValueChanged="RigHeightSlider_ValueChanged" />
+
+              <StackPanel x:Name="RigDistancePanel" Margin="0,7,0,0">
+                <Grid Margin="0,0,0,3">
+                  <TextBlock Text="Distance" FontSize="10.5" Foreground="{StaticResource TextSecondary}" />
+                  <TextBlock x:Name="RigDistanceValueText" Text="1200 u" HorizontalAlignment="Right"
+                             FontSize="10" FontFamily="Consolas" Foreground="{StaticResource TextMuted}" />
+                </Grid>
+                <Slider x:Name="RigDistanceSlider" Minimum="200" Maximum="4000" TickFrequency="50"
+                        IsSnapToTickEnabled="True" Value="1200" Classes="studio-hud"
+                        ValueChanged="RigDistanceSlider_ValueChanged" />
+                <StackPanel x:Name="RigSpeedPanel">
+                  <Grid Margin="0,5,0,3">
+                    <TextBlock Text="Speed" FontSize="10.5" Foreground="{StaticResource TextSecondary}" />
+                    <TextBlock x:Name="RigSpeedValueText" Text="1600 u/s" HorizontalAlignment="Right"
+                               FontSize="10" FontFamily="Consolas" Foreground="{StaticResource TextMuted}" />
+                  </Grid>
+                  <Slider x:Name="RigSpeedSlider" Minimum="100" Maximum="5000" TickFrequency="50"
+                          IsSnapToTickEnabled="True" Value="1600" Classes="studio-hud"
+                          ValueChanged="RigSpeedSlider_ValueChanged" />
+                </StackPanel>
+              </StackPanel>
+
+              <StackPanel x:Name="RigOrbitPanel" Margin="0,7,0,0">
+                <Grid Margin="0,0,0,3">
+                  <TextBlock Text="Radius" FontSize="10.5" Foreground="{StaticResource TextSecondary}" />
+                  <TextBlock x:Name="RigRadiusValueText" Text="300 u" HorizontalAlignment="Right"
+                             FontSize="10" FontFamily="Consolas" Foreground="{StaticResource TextMuted}" />
+                </Grid>
+                <Slider x:Name="RigRadiusSlider" Minimum="50" Maximum="1600" TickFrequency="25"
+                        IsSnapToTickEnabled="True" Value="300" Classes="studio-hud"
+                        ValueChanged="RigRadiusSlider_ValueChanged" />
+                <Grid Margin="0,5,0,3">
+                  <TextBlock Text="Period" FontSize="10.5" Foreground="{StaticResource TextSecondary}" />
+                  <TextBlock x:Name="RigPeriodValueText" Text="3.00 s" HorizontalAlignment="Right"
+                             FontSize="10" FontFamily="Consolas" Foreground="{StaticResource TextMuted}" />
+                </Grid>
+                <Slider x:Name="RigPeriodSlider" Minimum="0.25" Maximum="12" TickFrequency="0.25"
+                        IsSnapToTickEnabled="True" Value="3" Classes="studio-hud"
+                        ValueChanged="RigPeriodSlider_ValueChanged" />
+              </StackPanel>
+
+              <StackPanel Margin="0,9,0,0" IsVisible="{Binding HasVfxFlex}">
+                <TextBlock Text="Flex channels" FontSize="10.5" Foreground="{StaticResource TextSecondary}" />
+                <UniformGrid Columns="3" Margin="0,4,0,0">
+                  <TextBox IsVisible="{Binding HasVfxFlex0}" ToolTip.Tip="Flex channel 0" Text="{Binding VfxFlex0, Mode=TwoWay}" MinHeight="26" Margin="0,0,4,0" />
+                  <TextBox IsVisible="{Binding HasVfxFlex1}" ToolTip.Tip="Flex channel 1" Text="{Binding VfxFlex1, Mode=TwoWay}" MinHeight="26" Margin="0,0,4,0" />
+                  <TextBox IsVisible="{Binding HasVfxFlex2}" ToolTip.Tip="Flex channel 2" Text="{Binding VfxFlex2, Mode=TwoWay}" MinHeight="26" />
+                </UniformGrid>
+              </StackPanel>
+              <Grid Margin="0,9,0,0">
+                <TextBlock Text="Seed" FontSize="10.5" Foreground="{StaticResource TextSecondary}" VerticalAlignment="Center" />
+                <Button HorizontalAlignment="Right" Click="RerollSeed_Click" Classes="studio-small-text"
+                        ToolTip.Tip="Generate another deterministic VFX variation">
+                  <StackPanel Orientation="Horizontal">
+                    <icons:MaterialIcon Kind="DiceMultipleOutline" Width="13" Height="13" Foreground="{StaticResource TextSecondary}" Margin="0,0,5,0" />
+                    <TextBlock Text="{Binding PlaybackSeed}" FontSize="10" FontFamily="Consolas" Foreground="{StaticResource TextSecondary}" />
+                  </StackPanel>
+                </Button>
+              </Grid>
+            </StackPanel>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+
+      <!-- CHARACTER / BACKDROP / TRANSFORM / GAME STATE / SYNC / GEOMETRY -->
+      <StackPanel IsVisible="{Binding IsSkinWorkspace}">
+        <!-- MAP BACKDROP -->
+        <ToggleButton x:Name="MapBackdropSection" IsChecked="False" Classes="studio-section" Margin="0,0,0,4">
+          <Grid ColumnDefinitions="Auto,*,Auto" Margin="8,8">
+            <Border Grid.Column="0" Background="#15FFFFFF" CornerRadius="7" Width="26" Height="26" Margin="0,0,8,0" VerticalAlignment="Center">
+              <icons:MaterialIcon Kind="MapOutline" Width="14" Height="14" Foreground="#38BDF8" HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Border>
+            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+              <TextBlock Text="MAP BACKDROP" FontSize="11" FontWeight="Bold" Foreground="{StaticResource TextPrimary}" />
+              <TextBlock Text="Map selection and scene settings" FontSize="9" Foreground="{StaticResource TextMuted}" Margin="0,1,0,0" TextWrapping="Wrap" />
+            </StackPanel>
+            <icons:MaterialIcon Grid.Column="2" Classes="studio-chevron" />
+          </Grid>
+        </ToggleButton>
+
+        <StackPanel Margin="0,0,0,12" IsVisible="{Binding #MapBackdropSection.IsChecked}">
+          <Border Padding="14,12" CornerRadius="12" Background="{StaticResource CardBackground}"
+                  BorderBrush="{StaticResource BorderColor}" BorderThickness="1">
+            <StackPanel>
+              <Grid ColumnDefinitions="Auto,*" Margin="0,0,0,12">
+                <icons:MaterialIcon Kind="MapOutline" Width="16" Height="16" Foreground="#38BDF8" VerticalAlignment="Center" Margin="0,0,10,0" />
+                <StackPanel Grid.Column="1">
+                  <TextBlock Text="Environment" Classes="inspector-group-title" />
+                  <TextBlock Text="Preview the character on a map." Classes="inspector-group-desc" />
+                </StackPanel>
+              </Grid>
+              <CheckBox Content="Enable map backdrop" IsChecked="{Binding CharacterBackdropEnabled, Mode=TwoWay}"
+                        IsEnabled="{Binding HasCharacterBackdropOptions}" Classes="studio-compact" Margin="0" />
+              <StackPanel Margin="0,12,0,0" IsEnabled="{Binding CharacterBackdropEnabled}">
+                <TextBlock Text="MAP" FontSize="10" FontWeight="Bold" Foreground="{StaticResource TextMuted}" Margin="0,0,0,6" />
+                <ComboBox ItemsSource="{Binding CharacterBackdrops}" SelectedItem="{Binding SelectedCharacterBackdrop, Mode=TwoWay}"
+                          DisplayMemberBinding="{Binding Label}" Classes="studio-compact" Height="28" ToolTip.Tip="Select backdrop map" />
+              </StackPanel>
+            </StackPanel>
+          </Border>
+          <Border Padding="14,12" Margin="0,8,0,0" CornerRadius="12" Background="{StaticResource CardBackground}"
+                  BorderBrush="{StaticResource BorderColor}" BorderThickness="1"
+                  IsVisible="{Binding HasActiveCharacterBackdrop}">
+            <StackPanel>
+              <Grid ColumnDefinitions="Auto,*" Margin="0,0,0,12">
+                <icons:MaterialIcon Kind="LayersOutline" Width="16" Height="16" Foreground="#38BDF8" VerticalAlignment="Center" Margin="0,0,10,0" />
+                <StackPanel Grid.Column="1">
+                  <TextBlock Text="Map state" Classes="inspector-group-title" />
+                  <TextBlock Text="Transformations, layers and decorations." Classes="inspector-group-desc" />
+                </StackPanel>
+              </Grid>
+              <ContentControl Content="{Binding}" ContentTemplate="{StaticResource MapStateControlsTemplate}" />
+            </StackPanel>
+          </Border>
+        </StackPanel>
+
+        <!-- TRANSFORM -->
+        <ToggleButton x:Name="CharacterTransformSection" IsChecked="False" Classes="studio-section" Margin="0,0,0,4">
+          <Grid ColumnDefinitions="Auto,*,Auto" Margin="8,8">
+            <Border Grid.Column="0" Background="#15FFFFFF" CornerRadius="7" Width="26" Height="26" Margin="0,0,8,0" VerticalAlignment="Center">
+              <icons:MaterialIcon Kind="AxisArrow" Width="14" Height="14" Foreground="{StaticResource AccentTeal}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Border>
+            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+              <TextBlock Text="TRANSFORM" FontSize="11" FontWeight="Bold" Foreground="{StaticResource TextPrimary}" />
+              <TextBlock Text="Position, rotation and scale" FontSize="9" Foreground="{StaticResource TextMuted}" Margin="0,1,0,0" />
+            </StackPanel>
+            <icons:MaterialIcon Grid.Column="2" Classes="studio-chevron" />
+          </Grid>
+        </ToggleButton>
+
+        <StackPanel IsVisible="{Binding #CharacterTransformSection.IsChecked}" Margin="0,0,0,12">
+          <!-- Reset All Bar -->
+          <Border Background="{StaticResource CardBackground}" CornerRadius="10" BorderBrush="{StaticResource BorderColor}" BorderThickness="1" Padding="12,8" Margin="0,0,0,8">
+            <Grid ColumnDefinitions="Auto,*,Auto">
+              <icons:MaterialIcon Grid.Column="0" Kind="Restore" Width="14" Height="14" Foreground="{StaticResource TextMuted}" VerticalAlignment="Center" Margin="0,0,8,0" />
+              <TextBlock Grid.Column="1" Text="Reset all transforms" FontSize="10" Foreground="{StaticResource TextMuted}" VerticalAlignment="Center" />
+              <Button Grid.Column="2" Click="ResetCharacterPlacement_Click" Classes="studio-small-text"
+                      Content="RESET ALL" FontSize="9.5" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" />
+            </Grid>
+          </Border>
+
+          <!-- POSITION CARD -->
+          <Border Background="{StaticResource CardBackground}" CornerRadius="12" BorderBrush="{StaticResource BorderColor}" BorderThickness="1" Padding="14,12" Margin="0,0,0,8">
+            <StackPanel>
+              <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,0,0,10">
+                <Border Grid.Column="0" Background="#15FFFFFF" CornerRadius="7" Width="26" Height="26" Margin="0,0,8,0" VerticalAlignment="Center">
+                  <icons:MaterialIcon Kind="CursorMove" Width="13" Height="13" Foreground="{StaticResource AccentBlue}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                  <TextBlock Text="POSITION" FontSize="11" FontWeight="Bold" Foreground="{StaticResource TextPrimary}" />
+                  <TextBlock Text="World coordinates" FontSize="9" Foreground="{StaticResource TextMuted}" Margin="0,1,0,0" />
+                </StackPanel>
+                <Button Grid.Column="2" HorizontalAlignment="Right" Click="ResetCharacterPosition_Click" Classes="studio-icon" Width="24" Height="24" ToolTip.Tip="Reset Position">
+                  <icons:MaterialIcon Kind="Refresh" Width="13" Height="13" />
+                </Button>
+              </Grid>
+              <Grid ColumnDefinitions="22,*,50" Margin="0,2,0,8">
+                <Border Grid.Column="0" Background="#1FFF6B35" CornerRadius="4" Width="20" Height="20" VerticalAlignment="Center" HorizontalAlignment="Center">
+                  <TextBlock Text="X" FontSize="10" FontWeight="Black" Foreground="{StaticResource AccentOrange}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+                <Slider Grid.Column="1" x:Name="CharPosXSlider" Minimum="-1000" Maximum="1000" Value="{Binding CharacterPositionX, Mode=TwoWay}" VerticalAlignment="Center" Classes="studio-hud" />
+                <TextBlock Grid.Column="2" Text="{Binding #CharPosXSlider.Value, StringFormat={}{0:F0}}" FontSize="10.5" FontFamily="Consolas" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" VerticalAlignment="Center" HorizontalAlignment="Right" />
+              </Grid>
+              <Grid ColumnDefinitions="22,*,50" Margin="0,2,0,8">
+                <Border Grid.Column="0" Background="#1F00E676" CornerRadius="4" Width="20" Height="20" VerticalAlignment="Center" HorizontalAlignment="Center">
+                  <TextBlock Text="Y" FontSize="10" FontWeight="Black" Foreground="{StaticResource AccentGreen}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+                <Slider Grid.Column="1" x:Name="CharPosYSlider" Minimum="-1000" Maximum="3000" Value="{Binding CharacterPositionY, Mode=TwoWay}" VerticalAlignment="Center" Classes="studio-hud" />
+                <TextBlock Grid.Column="2" Text="{Binding #CharPosYSlider.Value, StringFormat={}{0:F0}}" FontSize="10.5" FontFamily="Consolas" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" VerticalAlignment="Center" HorizontalAlignment="Right" />
+              </Grid>
+              <Grid ColumnDefinitions="22,*,50" Margin="0,2,0,0">
+                <Border Grid.Column="0" Background="#1F00D1FF" CornerRadius="4" Width="20" Height="20" VerticalAlignment="Center" HorizontalAlignment="Center">
+                  <TextBlock Text="Z" FontSize="10" FontWeight="Black" Foreground="{StaticResource AccentBlue}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+                <Slider Grid.Column="1" x:Name="CharPosZSlider" Minimum="-1000" Maximum="1000" Value="{Binding CharacterPositionZ, Mode=TwoWay}" VerticalAlignment="Center" Classes="studio-hud" />
+                <TextBlock Grid.Column="2" Text="{Binding #CharPosZSlider.Value, StringFormat={}{0:F0}}" FontSize="10.5" FontFamily="Consolas" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" VerticalAlignment="Center" HorizontalAlignment="Right" />
+              </Grid>
+            </StackPanel>
+          </Border>
+
+          <!-- ROTATION CARD -->
+          <Border Background="{StaticResource CardBackground}" CornerRadius="12" BorderBrush="{StaticResource BorderColor}" BorderThickness="1" Padding="14,12" Margin="0,0,0,8">
+            <StackPanel>
+              <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,0,0,10">
+                <Border Grid.Column="0" Background="#15FFFFFF" CornerRadius="7" Width="26" Height="26" Margin="0,0,8,0" VerticalAlignment="Center">
+                  <icons:MaterialIcon Kind="Rotate3dVariant" Width="13" Height="13" Foreground="{StaticResource AccentTeal}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                  <TextBlock Text="ROTATION" FontSize="11" FontWeight="Bold" Foreground="{StaticResource TextPrimary}" />
+                  <TextBlock Text="Euler angles in degrees" FontSize="9" Foreground="{StaticResource TextMuted}" Margin="0,1,0,0" />
+                </StackPanel>
+                <Button Grid.Column="2" HorizontalAlignment="Right" Click="ResetCharacterRotation_Click" Classes="studio-icon" Width="24" Height="24" ToolTip.Tip="Reset Rotation">
+                  <icons:MaterialIcon Kind="Refresh" Width="13" Height="13" />
+                </Button>
+              </Grid>
+              <Grid ColumnDefinitions="22,*,50" Margin="0,2,0,8">
+                <Border Grid.Column="0" Background="#1FFF6B35" CornerRadius="4" Width="20" Height="20" VerticalAlignment="Center" HorizontalAlignment="Center">
+                  <TextBlock Text="X" FontSize="10" FontWeight="Black" Foreground="{StaticResource AccentOrange}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+                <Slider Grid.Column="1" x:Name="CharRotXSlider" Minimum="-360" Maximum="360" Value="{Binding CharacterRotationX, Mode=TwoWay}" VerticalAlignment="Center" Classes="studio-hud" />
+                <TextBlock Grid.Column="2" Text="{Binding #CharRotXSlider.Value, StringFormat={}{0:F0}°}" FontSize="10.5" FontFamily="Consolas" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" VerticalAlignment="Center" HorizontalAlignment="Right" />
+              </Grid>
+              <Grid ColumnDefinitions="22,*,50" Margin="0,2,0,8">
+                <Border Grid.Column="0" Background="#1F00E676" CornerRadius="4" Width="20" Height="20" VerticalAlignment="Center" HorizontalAlignment="Center">
+                  <TextBlock Text="Y" FontSize="10" FontWeight="Black" Foreground="{StaticResource AccentGreen}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+                <Slider Grid.Column="1" x:Name="CharRotYSlider" Minimum="-360" Maximum="360" Value="{Binding CharacterRotationY, Mode=TwoWay}" VerticalAlignment="Center" Classes="studio-hud" />
+                <TextBlock Grid.Column="2" Text="{Binding #CharRotYSlider.Value, StringFormat={}{0:F0}°}" FontSize="10.5" FontFamily="Consolas" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" VerticalAlignment="Center" HorizontalAlignment="Right" />
+              </Grid>
+              <Grid ColumnDefinitions="22,*,50" Margin="0,2,0,0">
+                <Border Grid.Column="0" Background="#1F00D1FF" CornerRadius="4" Width="20" Height="20" VerticalAlignment="Center" HorizontalAlignment="Center">
+                  <TextBlock Text="Z" FontSize="10" FontWeight="Black" Foreground="{StaticResource AccentBlue}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+                <Slider Grid.Column="1" x:Name="CharRotZSlider" Minimum="-360" Maximum="360" Value="{Binding CharacterRotationZ, Mode=TwoWay}" VerticalAlignment="Center" Classes="studio-hud" />
+                <TextBlock Grid.Column="2" Text="{Binding #CharRotZSlider.Value, StringFormat={}{0:F0}°}" FontSize="10.5" FontFamily="Consolas" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" VerticalAlignment="Center" HorizontalAlignment="Right" />
+              </Grid>
+            </StackPanel>
+          </Border>
+
+          <!-- SCALE CARD -->
+          <Border Background="{StaticResource CardBackground}" CornerRadius="12" BorderBrush="{StaticResource BorderColor}" BorderThickness="1" Padding="14,12">
+            <StackPanel>
+              <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,0,0,10">
+                <Border Grid.Column="0" Background="#15FFFFFF" CornerRadius="7" Width="26" Height="26" Margin="0,0,8,0" VerticalAlignment="Center">
+                  <icons:MaterialIcon Kind="Resize" Width="13" Height="13" Foreground="{StaticResource AccentPurple}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                  <TextBlock Text="SCALE" FontSize="11" FontWeight="Bold" Foreground="{StaticResource TextPrimary}" />
+                  <TextBlock Text="Uniform scale factor" FontSize="9" Foreground="{StaticResource TextMuted}" Margin="0,1,0,0" />
+                </StackPanel>
+                <Button Grid.Column="2" HorizontalAlignment="Right" Click="ResetCharacterScale_Click" Classes="studio-icon" Width="24" Height="24" ToolTip.Tip="Reset Scale">
+                  <icons:MaterialIcon Kind="Refresh" Width="13" Height="13" />
+                </Button>
+              </Grid>
+              <Grid ColumnDefinitions="22,*,50" Margin="0,2,0,0">
+                <Border Grid.Column="0" Background="#1FA78BFA" CornerRadius="4" Width="20" Height="20" VerticalAlignment="Center" HorizontalAlignment="Center">
+                  <TextBlock Text="S" FontSize="10" FontWeight="Black" Foreground="{StaticResource AccentPurple}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+                <Slider Grid.Column="1" x:Name="CharScaleSlider" Minimum="0.05" Maximum="4" Value="{Binding CharacterScaleMultiplier, Mode=TwoWay}" TickFrequency="0.05" VerticalAlignment="Center" Classes="studio-hud" />
+                <TextBlock Grid.Column="2" Text="{Binding #CharScaleSlider.Value, StringFormat={}{0:F2}x}" FontSize="10.5" FontFamily="Consolas" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" VerticalAlignment="Center" HorizontalAlignment="Right" />
+              </Grid>
+            </StackPanel>
+          </Border>
+        </StackPanel>
+
+        <!-- GAME STATE -->
+        <StackPanel IsVisible="{Binding HasCharacterGameStates}">
+          <ToggleButton x:Name="CharacterGameStateSection" IsChecked="False" Classes="studio-section" Margin="0,0,0,4">
+            <Grid ColumnDefinitions="Auto,*,Auto" Margin="8,8">
+              <Border Grid.Column="0" Background="#18A78BFA" BorderBrush="#35A78BFA" BorderThickness="1" CornerRadius="8" Width="28" Height="28" Margin="0,0,10,0" VerticalAlignment="Center">
+                <icons:MaterialIcon Kind="LightningBolt" Width="15" Height="15" Foreground="{StaticResource AccentPurple}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+              </Border>
+              <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                <TextBlock Text="GAME STATE" FontSize="11" FontWeight="Bold" Foreground="{StaticResource TextPrimary}" />
+                <TextBlock Text="Buffs, visibility and persistent effects" FontSize="9" Foreground="{StaticResource TextMuted}" Margin="0,1,0,0" />
+              </StackPanel>
+              <icons:MaterialIcon Grid.Column="2" Classes="studio-chevron" />
+            </Grid>
+          </ToggleButton>
+
+          <StackPanel IsVisible="{Binding #CharacterGameStateSection.IsChecked}" Margin="0,0,0,12">
+            <Border Background="{StaticResource CardBackground}" CornerRadius="12" BorderBrush="{StaticResource BorderColor}" BorderThickness="1" Padding="14,12">
+              <StackPanel>
+                <ScrollViewer MaxHeight="160" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                  <ItemsControl ItemsSource="{Binding CharacterGameStates}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate>
+                        <Grid ToolTip.Tip="{Binding Description}" Margin="0,0,4,1">
+                          <CheckBox Classes="studio-compact" IsChecked="{Binding IsEnabled, Mode=TwoWay}">
+                            <TextBlock Text="{Binding DisplayName}" FontSize="10.5" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                          </CheckBox>
+                        </Grid>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </ScrollViewer>
+
+                <Border Background="#0CFFFFFF" BorderBrush="#1FFFFFFF" BorderThickness="1" CornerRadius="8" Padding="10,8" Margin="0,10,0,0">
+                  <Grid ColumnDefinitions="Auto,*">
+                    <Border Grid.Column="0" Background="#153B82F6" CornerRadius="6" Width="22" Height="22" Margin="0,1,10,0" VerticalAlignment="Top">
+                      <icons:MaterialIcon Kind="InformationOutline" Width="13" Height="13" Foreground="{StaticResource AccentBlue}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <StackPanel Grid.Column="1">
+                      <TextBlock Text="PREVIEW REQUIREMENTS" FontSize="9" FontWeight="Bold" Foreground="{StaticResource TextPrimary}" Margin="0,0,0,4" />
+                      <TextBlock Text="• Shaders: Needed for dynamic material &amp; texture changes.&#x0a;• VFX Engine: Needed to render persistent particles &amp; meshes.&#x0a;• Animations: States tied to clips activate automatically."
+                                 FontSize="8.5" Foreground="{StaticResource TextMuted}" LineHeight="13" TextWrapping="Wrap" />
+                    </StackPanel>
+                  </Grid>
+                </Border>
+
+                <StackPanel IsVisible="{Binding HasCharacterPersistentConditions}" Margin="0,12,0,0">
+                  <ToggleButton x:Name="PersistentConditionsSection" IsChecked="False" Classes="studio-section">
+                    <Grid ColumnDefinitions="Auto,*,Auto" Margin="6,7">
+                      <Border Grid.Column="0" Background="#15A78BFA" CornerRadius="6" Width="22" Height="22" Margin="0,0,8,0" VerticalAlignment="Center">
+                        <icons:MaterialIcon Kind="Tune" Width="12" Height="12" Foreground="{StaticResource AccentPurple}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                      </Border>
+                      <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock Text="MANUAL OVERRIDES" FontSize="10" FontWeight="Bold" Foreground="{StaticResource TextPrimary}" />
+                        <TextBlock Text="Force persistent effects &amp; visibility" FontSize="8.5" Foreground="{StaticResource TextMuted}" Margin="0,1,0,0" />
+                      </StackPanel>
+                      <icons:MaterialIcon Grid.Column="2" Classes="studio-chevron" />
+                    </Grid>
+                  </ToggleButton>
+                  <StackPanel IsVisible="{Binding #PersistentConditionsSection.IsChecked}" Margin="0,6,0,0">
+                    <TextBlock Text="Force an effect or visibility rule. Hover for triggers &amp; attachments."
+                               FontSize="8.5" Foreground="{StaticResource TextMuted}" TextWrapping="Wrap" Margin="0,0,0,6" />
+                    <ScrollViewer MaxHeight="160" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                      <ItemsControl ItemsSource="{Binding CharacterPersistentConditions}">
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate>
+                            <Grid ColumnDefinitions="*,Auto" ToolTip.Tip="{Binding Description}" Margin="0,0,4,1">
+                              <CheckBox Classes="studio-compact" IsChecked="{Binding IsEnabled, Mode=TwoWay}">
+                                <TextBlock Text="{Binding DisplayName}" FontSize="10.5" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                              </CheckBox>
+                              <Border Grid.Column="1" Background="#26A78BFA" BorderBrush="#50A78BFA" BorderThickness="1" CornerRadius="4" Padding="6,1" Margin="8,0,0,0" VerticalAlignment="Center"
+                                      IsVisible="{Binding IsAutomaticallyActive}">
+                                <TextBlock Text="AUTO" FontSize="8.5" FontWeight="Bold" Foreground="{StaticResource AccentPurple}" />
+                              </Border>
+                            </Grid>
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                    </ScrollViewer>
+                  </StackPanel>
+                </StackPanel>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </StackPanel>
+
+        <!-- SYNCHRONIZATION -->
+        <ToggleButton x:Name="StudioSynchronizationSection" IsChecked="False" Classes="studio-section" Margin="0,0,0,4">
+          <Grid ColumnDefinitions="Auto,*,Auto" Margin="8,8">
+            <Border Grid.Column="0" Background="#15FFFFFF" CornerRadius="7" Width="26" Height="26" Margin="0,0,8,0">
+              <icons:MaterialIcon Kind="Sync" Width="14" Height="14" Foreground="{StaticResource AccentBlue}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Border>
+            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+              <TextBlock Text="SYNCHRONIZATION" FontSize="11" FontWeight="Bold" Foreground="{StaticResource TextPrimary}" />
+              <TextBlock Text="Link actors in this scene" FontSize="9" Foreground="{StaticResource TextMuted}" Margin="0,1,0,0" />
+            </StackPanel>
+            <icons:MaterialIcon Grid.Column="2" Classes="studio-chevron" />
+          </Grid>
+        </ToggleButton>
+        <Border Background="{StaticResource CardBackground}" CornerRadius="12" BorderBrush="{StaticResource BorderColor}" BorderThickness="1" Padding="12,10" Margin="0,0,0,12"
+                IsVisible="{Binding #StudioSynchronizationSection.IsChecked}">
+          <StackPanel>
+            <Grid ColumnDefinitions="Auto,*" Margin="0,0,0,8">
+              <icons:MaterialIcon Kind="AccountGroupOutline" Width="14" Height="14" Foreground="{StaticResource AccentBlue}" Margin="0,0,8,0" VerticalAlignment="Center" />
+              <TextBlock Grid.Column="1" FontSize="9.5" Foreground="{StaticResource TextSecondary}" TextWrapping="Wrap" VerticalAlignment="Center"
+                         Text="{Binding CanSynchronizeScene, Converter={x:Static viewer:StudioConverters.SyncHintText}}" />
+            </Grid>
+            <StackPanel IsEnabled="{Binding CanSynchronizeScene}">
+              <TextBlock Text="APPEARANCE" FontSize="9" FontWeight="Bold" Foreground="{StaticResource AccentPurple}" Margin="0,0,0,6" />
+              <CheckBox Classes="studio-compact" Margin="0,0,0,6" IsChecked="{Binding SelectedWorkspaceTab.IsMeshSyncEnabled, Mode=TwoWay}">
+                <StackPanel>
+                  <TextBlock Text="Sync meshes" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" />
+                  <TextBlock Text="Match submesh visibility." FontSize="9.5" Foreground="{StaticResource TextMuted}" />
+                </StackPanel>
+              </CheckBox>
+              <CheckBox Classes="studio-compact" Margin="0,0,0,4" IsChecked="{Binding SelectedWorkspaceTab.IsTextureSyncEnabled, Mode=TwoWay}">
+                <StackPanel>
+                  <TextBlock Text="Sync textures" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" />
+                  <TextBlock Text="Match texture slots." FontSize="9.5" Foreground="{StaticResource TextMuted}" />
+                </StackPanel>
+              </CheckBox>
+              <TextBlock Text="ANIMATIONS" FontSize="9" FontWeight="Bold" Foreground="{StaticResource AccentBlue}" Margin="0,10,0,6" />
+              <CheckBox Classes="studio-compact" Margin="0,0,0,6" IsChecked="{Binding SelectedWorkspaceTab.IsAnimationSyncEnabled, Mode=TwoWay}">
+                <StackPanel>
+                  <TextBlock Text="Share clips" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" />
+                  <TextBlock Text="For compatible skeletons." FontSize="9.5" Foreground="{StaticResource TextMuted}" />
+                </StackPanel>
+              </CheckBox>
+              <CheckBox Classes="studio-compact" Margin="0" IsChecked="{Binding SelectedWorkspaceTab.IsAnimationPlaybackSyncEnabled, Mode=TwoWay}">
+                <StackPanel>
+                  <TextBlock Text="Sync playback" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" />
+                  <TextBlock Text="Link clip and timeline." FontSize="9.5" Foreground="{StaticResource TextMuted}" />
+                </StackPanel>
+              </CheckBox>
+            </StackPanel>
+          </StackPanel>
+        </Border>
+
+        <!-- GEOMETRY -->
+        <ToggleButton x:Name="CharacterGeometrySection" IsChecked="False" Classes="studio-section" Margin="0,0,0,4">
+          <Grid ColumnDefinitions="Auto,*,Auto" Margin="8,8">
+            <Border Grid.Column="0" Background="#15FFFFFF" CornerRadius="7" Width="26" Height="26" Margin="0,0,8,0" VerticalAlignment="Center">
+              <icons:MaterialIcon Kind="LayersOutline" Width="14" Height="14" Foreground="{StaticResource AccentPurple}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Border>
+            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+              <TextBlock Text="GEOMETRY" FontSize="11" FontWeight="Bold" Foreground="{StaticResource TextPrimary}" />
+              <TextBlock Text="Forms, skeleton and submeshes" FontSize="9" Foreground="{StaticResource TextMuted}" Margin="0,1,0,0" TextWrapping="Wrap" />
+            </StackPanel>
+            <icons:MaterialIcon Grid.Column="2" Classes="studio-chevron" />
+          </Grid>
+        </ToggleButton>
+
+        <StackPanel IsVisible="{Binding #CharacterGeometrySection.IsChecked}" Margin="0,0,0,12">
+          <Border Background="{StaticResource CardBackground}" CornerRadius="12" BorderBrush="{StaticResource BorderColor}" BorderThickness="1" Padding="14,12" Margin="0,0,0,8"
+                  IsVisible="{Binding HasCharacterForms}">
+            <StackPanel>
+              <Grid ColumnDefinitions="Auto,*" Margin="0,0,0,12">
+                <icons:MaterialIcon Kind="LayersOutline" Width="16" Height="16" Foreground="{StaticResource AccentPurple}" VerticalAlignment="Center" Margin="0,0,10,0" />
+                <StackPanel Grid.Column="1">
+                  <TextBlock Text="Form" Classes="inspector-group-title" />
+                  <TextBlock Text="Switch the character's appearance." Classes="inspector-group-desc" />
+                </StackPanel>
+              </Grid>
+              <ComboBox ItemsSource="{Binding CharacterForms}" DisplayMemberBinding="{Binding Label}"
+                        SelectedItem="{Binding SelectedCharacterForm, Mode=TwoWay}"
+                        Classes="studio-compact" Height="28" ToolTip.Tip="Select character form" />
+            </StackPanel>
+          </Border>
+
+          <Border Background="{StaticResource CardBackground}" CornerRadius="12" BorderBrush="{StaticResource BorderColor}" BorderThickness="1" Padding="14,12" Margin="0,0,0,8">
+            <StackPanel>
+              <Grid ColumnDefinitions="Auto,*" Margin="0,0,0,12">
+                <icons:MaterialIcon Kind="Human" Width="16" Height="16" Foreground="{StaticResource AccentPurple}" VerticalAlignment="Center" Margin="0,0,10,0" />
+                <StackPanel Grid.Column="1">
+                  <TextBlock Text="Skeleton" Classes="inspector-group-title" />
+                  <TextBlock Text="Inspect bones and joint labels." Classes="inspector-group-desc" />
+                </StackPanel>
+              </Grid>
+              <CheckBox Content="Show armature" IsChecked="{Binding ShowCharacterArmature, Mode=TwoWay}" IsEnabled="{Binding HasCharacterSkeleton}" Classes="studio-compact" Margin="0" />
+              <CheckBox Content="Joint names" IsChecked="{Binding ShowCharacterJointNames, Mode=TwoWay}" IsEnabled="{Binding ShowCharacterArmature}" Classes="studio-compact" Margin="24,8,0,0" />
+            </StackPanel>
+          </Border>
+
+          <Border Background="{StaticResource CardBackground}" CornerRadius="12" BorderBrush="{StaticResource BorderColor}" BorderThickness="1" Padding="14,12" Margin="0,0,0,8">
+            <StackPanel>
+              <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,0,0,4">
+                <icons:MaterialIcon Grid.Column="0" Kind="LayersOutline" Width="16" Height="16" Foreground="{StaticResource AccentPurple}" VerticalAlignment="Center" Margin="0,0,10,0" />
+                <TextBlock Grid.Column="1" Text="Submeshes" Classes="inspector-group-title" VerticalAlignment="Center" />
+                <Button Grid.Column="2" Click="ResetCharacterSubmeshOverrides_Click" Classes="studio-small-text"
+                        Content="RESET ALL" FontSize="9.5" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" />
+              </Grid>
+              <TextBlock Text="Visibility and textures." Classes="inspector-group-desc" Margin="26,2,0,4" />
+            </StackPanel>
+          </Border>
+
+          <ItemsControl ItemsSource="{Binding CharacterSubmeshes}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <Border Background="{StaticResource CardBackground}" CornerRadius="8" BorderBrush="{StaticResource BorderColor}" BorderThickness="1" Margin="0,0,0,6" Padding="10,8">
+                  <StackPanel>
+                    <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,0,0,8">
+                      <icons:MaterialIcon Grid.Column="0" Kind="CubeOutline" Width="14" Height="14" Foreground="{StaticResource AccentPurple}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                      <TextBlock Grid.Column="1" Text="{Binding Name}" FontWeight="SemiBold" FontSize="12" Foreground="{StaticResource TextPrimary}"
+                                 VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Name}" />
+                      <Border Grid.Column="2" Width="6" Height="6" CornerRadius="3" Background="{StaticResource AccentBrush}" Margin="6,0,8,0" VerticalAlignment="Center"
+                              ToolTip.Tip="Manually overridden" IsVisible="{Binding IsOverridden}" />
+                    </Grid>
+                    <Grid ColumnDefinitions="Auto,*" VerticalAlignment="Center">
+                      <CheckBox Grid.Column="0" IsChecked="{Binding IsVisible, Mode=TwoWay}" Classes="studio-compact"
+                                VerticalAlignment="Center" Margin="0,0,10,0" ToolTip.Tip="Toggle submesh visibility" />
+                      <ComboBox Grid.Column="1" ItemsSource="{Binding AvailableTextureNames}" SelectedItem="{Binding SelectedTextureName, Mode=TwoWay}"
+                                Classes="studio-compact" Height="30" FontSize="11" ToolTip.Tip="Select submesh texture" />
+                    </Grid>
+                  </StackPanel>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </StackPanel>
+
+      <!-- MAP SCENE & MAP LOOK -->
+      <StackPanel IsVisible="{Binding IsMapWorkspace}">
+        <ToggleButton x:Name="MapSceneSection" IsChecked="False" Classes="studio-section" Margin="0,0,0,4">
+          <Grid ColumnDefinitions="Auto,*,Auto" Margin="8,8">
+            <Border Grid.Column="0" Background="#15FFFFFF" CornerRadius="7" Width="26" Height="26" Margin="0,0,8,0" VerticalAlignment="Center">
+              <icons:MaterialIcon Kind="Map" Width="14" Height="14" Foreground="#38BDF8" HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Border>
+            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+              <TextBlock Text="MAP SCENE" FontSize="11" FontWeight="Bold" Foreground="{StaticResource TextPrimary}" />
+              <TextBlock Text="Variant, transformation and decorations" FontSize="9" Foreground="{StaticResource TextMuted}" Margin="0,1,0,0" />
+            </StackPanel>
+            <icons:MaterialIcon Grid.Column="2" Classes="studio-chevron" />
+          </Grid>
+        </ToggleButton>
+        <Border Margin="0,0,0,12" Padding="14,12" CornerRadius="12" Background="{StaticResource CardBackground}" BorderBrush="{StaticResource BorderColor}" BorderThickness="1"
+                IsVisible="{Binding #MapSceneSection.IsChecked}">
+          <StackPanel>
+            <StackPanel IsVisible="{Binding CanSelectMapVariant}">
+              <TextBlock Text="VARIANT" FontSize="8.5" FontWeight="Bold" Foreground="{StaticResource TextMuted}" />
+              <ComboBox ItemsSource="{Binding MapVariants}" SelectedItem="{Binding SelectedMapVariant, Mode=TwoWay}" Classes="studio-compact" Height="28" Margin="0,4,0,8"
+                        ToolTip.Tip="Map skin and the container it draws. Skins sharing a container use the same geometry.">
+                <ComboBox.ItemTemplate>
+                  <DataTemplate>
+                    <StackPanel Orientation="Horizontal">
+                      <TextBlock Text="{Binding Label}" FontSize="10" />
+                      <TextBlock Text="{Binding Detail, StringFormat=' · {0}'}" FontSize="9" Foreground="{StaticResource TextMuted}" VerticalAlignment="Center"
+                                 IsVisible="{Binding Detail, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    </StackPanel>
+                  </DataTemplate>
+                </ComboBox.ItemTemplate>
+              </ComboBox>
+            </StackPanel>
+            <ContentControl Content="{Binding}" ContentTemplate="{StaticResource MapStateControlsTemplate}" />
+          </StackPanel>
+        </Border>
+
+        <ToggleButton x:Name="MapLookSection" IsChecked="False" Classes="studio-section" Margin="0,0,0,4">
+          <Grid ColumnDefinitions="Auto,*,Auto" Margin="8,8">
+            <Border Grid.Column="0" Background="#15FFFFFF" CornerRadius="7" Width="26" Height="26" Margin="0,0,8,0" VerticalAlignment="Center">
+              <icons:MaterialIcon Kind="WhiteBalanceSunny" Width="14" Height="14" Foreground="#FFD166" HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Border>
+            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+              <TextBlock Text="MAP LOOK" FontSize="11" FontWeight="Bold" Foreground="{StaticResource TextPrimary}" />
+              <TextBlock Text="Lighting and post processing" FontSize="9" Foreground="{StaticResource TextMuted}" Margin="0,1,0,0" />
+            </StackPanel>
+            <icons:MaterialIcon Grid.Column="2" Classes="studio-chevron" />
+          </Grid>
+        </ToggleButton>
+        <Border Margin="0,0,0,4" Padding="14,12" CornerRadius="12" Background="{StaticResource CardBackground}" BorderBrush="{StaticResource BorderColor}" BorderThickness="1"
+                IsVisible="{Binding #MapLookSection.IsChecked}">
+          <StackPanel>
+            <UniformGrid Columns="2" Height="64" Margin="0,0,0,12">
+              <ToggleButton x:Name="MapSunToggle" IsChecked="True" Classes="studio-tile" Margin="0,0,3,0" Click="MapSunToggle_Click">
+                <StackPanel HorizontalAlignment="Center">
+                  <icons:MaterialIcon Kind="WhiteBalanceSunny" Width="20" Height="20" Margin="0,0,0,3" />
+                  <TextBlock Text="Sun" FontSize="10.5" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                </StackPanel>
+              </ToggleButton>
+              <ToggleButton x:Name="MapPostToggle" IsChecked="False" Classes="studio-tile" Margin="3,0,0,0" Click="MapPostToggle_Click">
+                <StackPanel HorizontalAlignment="Center">
+                  <icons:MaterialIcon Kind="ImageFilterVintage" Width="20" Height="20" Margin="0,0,0,3" />
+                  <TextBlock Text="Post" FontSize="10.5" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                </StackPanel>
+              </ToggleButton>
+            </UniformGrid>
+
+            <!-- SUN PANEL -->
+            <StackPanel x:Name="MapSunPanel" IsVisible="True">
+              <Grid Margin="0,0,0,10">
+                <TextBlock Text="SUN OVERRIDE" FontSize="9.5" FontWeight="Bold" Foreground="{StaticResource TextSecondary}" VerticalAlignment="Center" />
+                <Button Content="Reset" HorizontalAlignment="Right" Padding="8,2" Classes="studio-small-text" Foreground="{StaticResource AccentBrush}" Click="MapSunReset_Click" />
+              </Grid>
+              <Grid Margin="0,2,0,1">
+                <TextBlock Text="Azimuth" FontSize="9" Foreground="{StaticResource TextMuted}" />
+                <TextBlock Text="{Binding #MapSunAzimuthSlider.Value, StringFormat={}{0:F0}°}" FontSize="9" FontFamily="Consolas" Foreground="{StaticResource TextSecondary}" HorizontalAlignment="Right" />
+              </Grid>
+              <Slider x:Name="MapSunAzimuthSlider" Minimum="-180" Maximum="180" TickFrequency="1" Classes="studio-hud" ValueChanged="MapSunControl_ValueChanged" />
+              <Grid Margin="0,6,0,1">
+                <TextBlock Text="Elevation" FontSize="9" Foreground="{StaticResource TextMuted}" />
+                <TextBlock Text="{Binding #MapSunElevationSlider.Value, StringFormat={}{0:F0}°}" FontSize="9" FontFamily="Consolas" Foreground="{StaticResource TextSecondary}" HorizontalAlignment="Right" />
+              </Grid>
+              <Slider x:Name="MapSunElevationSlider" Minimum="0" Maximum="89" TickFrequency="1" Classes="studio-hud" ValueChanged="MapSunControl_ValueChanged" />
+              <Grid ColumnDefinitions="*,10,*" Margin="0,8,0,0">
+                <StackPanel>
+                  <Grid Margin="0,0,0,1">
+                    <TextBlock Text="Strength" FontSize="9" Foreground="{StaticResource TextMuted}" />
+                    <TextBlock Text="{Binding #MapSunStrengthSlider.Value, StringFormat={}{0:F2}}" FontSize="9" FontFamily="Consolas" Foreground="{StaticResource TextSecondary}" HorizontalAlignment="Right" />
+                  </Grid>
+                  <Slider x:Name="MapSunStrengthSlider" Minimum="0" Maximum="2" TickFrequency="0.01" Classes="studio-hud" ValueChanged="MapSunControl_ValueChanged" />
+                </StackPanel>
+                <StackPanel Grid.Column="2">
+                  <Grid Margin="0,0,0,1">
+                    <TextBlock Text="Ambient" FontSize="9" Foreground="{StaticResource TextMuted}" />
+                    <TextBlock Text="{Binding #MapSunAmbientSlider.Value, StringFormat={}{0:F2}}" FontSize="9" FontFamily="Consolas" Foreground="{StaticResource TextSecondary}" HorizontalAlignment="Right" />
+                  </Grid>
+                  <Slider x:Name="MapSunAmbientSlider" Minimum="0" Maximum="2" TickFrequency="0.01" Classes="studio-hud" ValueChanged="MapSunControl_ValueChanged" />
+                </StackPanel>
+              </Grid>
+              <Grid ColumnDefinitions="70,Auto,*" Margin="0,10,0,0">
+                <TextBlock Text="Sun color" FontSize="9" Foreground="{StaticResource TextMuted}" VerticalAlignment="Center" />
+                <Border x:Name="MapSunColorSwatch" Grid.Column="1" Width="18" Height="18" CornerRadius="4" BorderThickness="1" BorderBrush="#33FFFFFF" Background="#FFFFFF" Margin="0,0,6,0" VerticalAlignment="Center" />
+                <TextBox x:Name="MapSunColorTextBox" Grid.Column="2" Height="24" MinHeight="24" Padding="5,0" FontSize="9.5" FontFamily="Consolas" TextChanged="MapSunColor_TextChanged" />
+              </Grid>
+              <Grid ColumnDefinitions="70,Auto,*" Margin="0,6,0,0">
+                <TextBlock Text="Sky color" FontSize="9" Foreground="{StaticResource TextMuted}" VerticalAlignment="Center" />
+                <Border x:Name="MapSunSkyColorSwatch" Grid.Column="1" Width="18" Height="18" CornerRadius="4" BorderThickness="1" BorderBrush="#33FFFFFF" Background="#FFFFFF" Margin="0,0,6,0" VerticalAlignment="Center" />
+                <TextBox x:Name="MapSunSkyColorTextBox" Grid.Column="2" Height="24" MinHeight="24" Padding="5,0" FontSize="9.5" FontFamily="Consolas" TextChanged="MapSunColor_TextChanged" />
+              </Grid>
+              <Grid ColumnDefinitions="70,Auto,*" Margin="0,6,0,0">
+                <TextBlock Text="Ground" FontSize="9" Foreground="{StaticResource TextMuted}" VerticalAlignment="Center" />
+                <Border x:Name="MapSunGroundColorSwatch" Grid.Column="1" Width="18" Height="18" CornerRadius="4" BorderThickness="1" BorderBrush="#33FFFFFF" Background="#FFFFFF" Margin="0,0,6,0" VerticalAlignment="Center" />
+                <TextBox x:Name="MapSunGroundColorTextBox" Grid.Column="2" Height="24" MinHeight="24" Padding="5,0" FontSize="9.5" FontFamily="Consolas" TextChanged="MapSunColor_TextChanged" />
+              </Grid>
+            </StackPanel>
+
+            <!-- POST-PROCESS PANEL -->
+            <StackPanel x:Name="MapPostPanel" IsVisible="False">
+              <Grid Margin="0,0,0,10">
+                <TextBlock Text="POST EFFECTS" FontSize="9.5" FontWeight="Bold" Foreground="{StaticResource TextSecondary}" VerticalAlignment="Center" />
+                <Button Content="Reset" HorizontalAlignment="Right" Padding="8,2" Classes="studio-small-text" Foreground="{StaticResource AccentBrush}" Click="MapPostReset_Click" />
+              </Grid>
+
+              <!-- SSAO -->
+              <Border Margin="0,0,0,10" Padding="10,9" CornerRadius="8" Background="#0DFFFFFF" BorderBrush="#18FFFFFF" BorderThickness="1">
+                <StackPanel>
+                  <Grid>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                      <icons:MaterialIcon Kind="BoxShadow" Width="13" Height="13" Foreground="#A78BFA" Margin="0,0,6,0" VerticalAlignment="Center" />
+                      <TextBlock Text="AMBIENT OCCLUSION" FontSize="9.5" FontWeight="Bold" Foreground="#A78BFA" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <CheckBox x:Name="MapSsaoEnabledCheck" Content="Enabled" Classes="studio-compact" HorizontalAlignment="Right" Click="MapSsaoControl_Changed" />
+                  </Grid>
+                  <StackPanel IsVisible="{Binding #MapSsaoEnabledCheck.IsChecked}" Margin="0,6,0,0">
+                    <Border Height="1" Background="#14FFFFFF" Margin="0,0,0,8" />
+                    <Grid Margin="0,0,0,6">
+                      <TextBlock Text="Quality" FontSize="9" Foreground="{StaticResource TextMuted}" VerticalAlignment="Center" />
+                      <ComboBox x:Name="MapSsaoQualityCombo" HorizontalAlignment="Right" Width="110" Classes="studio-compact" Height="24" SelectionChanged="MapSsaoControl_SelectionChanged">
+                        <ComboBoxItem Content="4 samples" />
+                        <ComboBoxItem Content="8 samples" />
+                      </ComboBox>
+                    </Grid>
+                    <Grid Margin="0,2,0,1">
+                      <TextBlock Text="Radius" FontSize="9" Foreground="{StaticResource TextMuted}" />
+                      <TextBlock Text="{Binding #MapSsaoRadiusSlider.Value, StringFormat={}{0:F0}}" FontSize="9" FontFamily="Consolas" Foreground="{StaticResource TextSecondary}" HorizontalAlignment="Right" />
+                    </Grid>
+                    <Slider x:Name="MapSsaoRadiusSlider" Minimum="0" Maximum="200" TickFrequency="1" Classes="studio-hud" ValueChanged="MapSsaoControl_ValueChanged" />
+                    <Grid ColumnDefinitions="*,10,*" Margin="0,5,0,0">
+                      <StackPanel>
+                        <Grid Margin="0,0,0,1">
+                          <TextBlock Text="Power" FontSize="8.5" Foreground="{StaticResource TextMuted}" />
+                          <TextBlock Text="{Binding #MapSsaoPowerSlider.Value, StringFormat={}{0:F1}}" FontSize="8.5" FontFamily="Consolas" Foreground="{StaticResource TextSecondary}" HorizontalAlignment="Right" />
+                        </Grid>
+                        <Slider x:Name="MapSsaoPowerSlider" Minimum="0" Maximum="30" TickFrequency="0.5" Classes="studio-hud" ValueChanged="MapSsaoControl_ValueChanged" />
+                      </StackPanel>
+                      <StackPanel Grid.Column="2">
+                        <Grid Margin="0,0,0,1">
+                          <TextBlock Text="Intensity" FontSize="8.5" Foreground="{StaticResource TextMuted}" />
+                          <TextBlock Text="{Binding #MapSsaoIntensitySlider.Value, StringFormat={}{0:F2}}" FontSize="8.5" FontFamily="Consolas" Foreground="{StaticResource TextSecondary}" HorizontalAlignment="Right" />
+                        </Grid>
+                        <Slider x:Name="MapSsaoIntensitySlider" Minimum="0" Maximum="1" TickFrequency="0.01" Classes="studio-hud" ValueChanged="MapSsaoControl_ValueChanged" />
+                      </StackPanel>
+                    </Grid>
+                    <Grid ColumnDefinitions="*,10,*" Margin="0,5,0,0">
+                      <StackPanel>
+                        <Grid Margin="0,0,0,1">
+                          <TextBlock Text="Bias" FontSize="8.5" Foreground="{StaticResource TextMuted}" />
+                          <TextBlock Text="{Binding #MapSsaoBiasSlider.Value, StringFormat={}{0:F1}}" FontSize="8.5" FontFamily="Consolas" Foreground="{StaticResource TextSecondary}" HorizontalAlignment="Right" />
+                        </Grid>
+                        <Slider x:Name="MapSsaoBiasSlider" Minimum="0" Maximum="20" TickFrequency="0.5" Classes="studio-hud" ValueChanged="MapSsaoControl_ValueChanged" />
+                      </StackPanel>
+                      <StackPanel Grid.Column="2">
+                        <Grid Margin="0,0,0,1">
+                          <TextBlock Text="Buffer scale" FontSize="8.5" Foreground="{StaticResource TextMuted}" />
+                          <TextBlock Text="{Binding #MapSsaoBufferScaleSlider.Value, StringFormat={}{0:P0}}" FontSize="8.5" FontFamily="Consolas" Foreground="{StaticResource TextSecondary}" HorizontalAlignment="Right" />
+                        </Grid>
+                        <Slider x:Name="MapSsaoBufferScaleSlider" Minimum="0.25" Maximum="1" TickFrequency="0.05" Classes="studio-hud" ValueChanged="MapSsaoControl_ValueChanged" />
+                      </StackPanel>
+                    </Grid>
+                    <CheckBox x:Name="MapSsaoEdgeAwareCheck" Content="Edge-aware blur" Classes="studio-compact" Margin="0,7,0,2" Click="MapSsaoControl_Changed" />
+                  </StackPanel>
+                </StackPanel>
+              </Border>
+
+              <!-- DEPTH FOG -->
+              <Border Margin="0,0,0,10" Padding="10,9" CornerRadius="8" Background="#0DFFFFFF" BorderBrush="#18FFFFFF" BorderThickness="1">
+                <StackPanel>
+                  <Grid>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                      <icons:MaterialIcon Kind="WeatherFog" Width="13" Height="13" Foreground="#38BDF8" Margin="0,0,6,0" VerticalAlignment="Center" />
+                      <TextBlock Text="DEPTH FOG" FontSize="9.5" FontWeight="Bold" Foreground="#38BDF8" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <CheckBox x:Name="MapDepthFogEnabledCheck" Content="Enabled" Classes="studio-compact" HorizontalAlignment="Right" Click="MapPostControl_Changed" />
+                  </Grid>
+                  <StackPanel IsVisible="{Binding #MapDepthFogEnabledCheck.IsChecked}" Margin="0,6,0,0">
+                    <Border Height="1" Background="#14FFFFFF" Margin="0,0,0,8" />
+                    <Grid ColumnDefinitions="*,Auto,75" Margin="0,0,0,6">
+                      <TextBlock Text="Fog color" FontSize="9" Foreground="{StaticResource TextMuted}" VerticalAlignment="Center" />
+                      <Border x:Name="MapDepthFogColorSwatch" Grid.Column="1" Width="18" Height="18" CornerRadius="4" BorderThickness="1" BorderBrush="#33FFFFFF" Background="#000000" Margin="0,0,6,0" VerticalAlignment="Center" />
+                      <TextBox x:Name="MapDepthFogColorTextBox" Grid.Column="2" Height="24" MinHeight="24" Padding="5,0" FontSize="9.5" FontFamily="Consolas" TextChanged="MapPostControl_TextChanged" />
+                    </Grid>
+                    <Grid ColumnDefinitions="*,10,*" Margin="0,4,0,0">
+                      <StackPanel>
+                        <Grid Margin="0,0,0,1">
+                          <TextBlock Text="Start" FontSize="8.5" Foreground="{StaticResource TextMuted}" />
+                          <TextBlock Text="{Binding #MapDepthFogStartSlider.Value, StringFormat={}{0:F0}}" FontSize="8.5" FontFamily="Consolas" Foreground="{StaticResource TextSecondary}" HorizontalAlignment="Right" />
+                        </Grid>
+                        <Slider x:Name="MapDepthFogStartSlider" Minimum="0" Maximum="20000" TickFrequency="50" Classes="studio-hud" ValueChanged="MapPostControl_ValueChanged" />
+                      </StackPanel>
+                      <StackPanel Grid.Column="2">
+                        <Grid Margin="0,0,0,1">
+                          <TextBlock Text="End" FontSize="8.5" Foreground="{StaticResource TextMuted}" />
+                          <TextBlock Text="{Binding #MapDepthFogEndSlider.Value, StringFormat={}{0:F0}}" FontSize="8.5" FontFamily="Consolas" Foreground="{StaticResource TextSecondary}" HorizontalAlignment="Right" />
+                        </Grid>
+                        <Slider x:Name="MapDepthFogEndSlider" Minimum="0" Maximum="20000" TickFrequency="50" Classes="studio-hud" ValueChanged="MapPostControl_ValueChanged" />
+                      </StackPanel>
+                    </Grid>
+                    <Grid Margin="0,5,0,1">
+                      <TextBlock Text="Max intensity" FontSize="9" Foreground="{StaticResource TextMuted}" />
+                      <TextBlock Text="{Binding #MapDepthFogMaxSlider.Value, StringFormat={}{0:F2}}" FontSize="9" FontFamily="Consolas" Foreground="{StaticResource TextSecondary}" HorizontalAlignment="Right" />
+                    </Grid>
+                    <Slider x:Name="MapDepthFogMaxSlider" Minimum="0" Maximum="1" TickFrequency="0.01" Classes="studio-hud" ValueChanged="MapPostControl_ValueChanged" />
+                  </StackPanel>
+                </StackPanel>
+              </Border>
+
+              <!-- HEIGHT FOG -->
+              <Border Margin="0,0,0,10" Padding="10,9" CornerRadius="8" Background="#0DFFFFFF" BorderBrush="#18FFFFFF" BorderThickness="1">
+                <StackPanel>
+                  <Grid>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                      <icons:MaterialIcon Kind="CloudOutline" Width="13" Height="13" Foreground="#38BDF8" Margin="0,0,6,0" VerticalAlignment="Center" />
+                      <TextBlock Text="HEIGHT FOG" FontSize="9.5" FontWeight="Bold" Foreground="#38BDF8" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <CheckBox x:Name="MapHeightFogEnabledCheck" Content="Enabled" Classes="studio-compact" HorizontalAlignment="Right" Click="MapPostControl_Changed" />
+                  </Grid>
+                  <StackPanel IsVisible="{Binding #MapHeightFogEnabledCheck.IsChecked}" Margin="0,6,0,0">
+                    <Border Height="1" Background="#14FFFFFF" Margin="0,0,0,8" />
+                    <Grid ColumnDefinitions="*,Auto,75" Margin="0,0,0,6">
+                      <TextBlock Text="Fog color" FontSize="9" Foreground="{StaticResource TextMuted}" VerticalAlignment="Center" />
+                      <Border x:Name="MapHeightFogColorSwatch" Grid.Column="1" Width="18" Height="18" CornerRadius="4" BorderThickness="1" BorderBrush="#33FFFFFF" Background="#000000" Margin="0,0,6,0" VerticalAlignment="Center" />
+                      <TextBox x:Name="MapHeightFogColorTextBox" Grid.Column="2" Height="24" MinHeight="24" Padding="5,0" FontSize="9.5" FontFamily="Consolas" TextChanged="MapPostControl_TextChanged" />
+                    </Grid>
+                    <Grid ColumnDefinitions="*,10,*" Margin="0,4,0,0">
+                      <StackPanel>
+                        <Grid Margin="0,0,0,1">
+                          <TextBlock Text="Start" FontSize="8.5" Foreground="{StaticResource TextMuted}" />
+                          <TextBlock Text="{Binding #MapHeightFogStartSlider.Value, StringFormat={}{0:F0}}" FontSize="8.5" FontFamily="Consolas" Foreground="{StaticResource TextSecondary}" HorizontalAlignment="Right" />
+                        </Grid>
+                        <Slider x:Name="MapHeightFogStartSlider" Minimum="-1000" Maximum="1500" TickFrequency="10" Classes="studio-hud" ValueChanged="MapPostControl_ValueChanged" />
+                      </StackPanel>
+                      <StackPanel Grid.Column="2">
+                        <Grid Margin="0,0,0,1">
+                          <TextBlock Text="End" FontSize="8.5" Foreground="{StaticResource TextMuted}" />
+                          <TextBlock Text="{Binding #MapHeightFogEndSlider.Value, StringFormat={}{0:F0}}" FontSize="8.5" FontFamily="Consolas" Foreground="{StaticResource TextSecondary}" HorizontalAlignment="Right" />
+                        </Grid>
+                        <Slider x:Name="MapHeightFogEndSlider" Minimum="-1000" Maximum="1500" TickFrequency="10" Classes="studio-hud" ValueChanged="MapPostControl_ValueChanged" />
+                      </StackPanel>
+                    </Grid>
+                    <Grid Margin="0,5,0,1">
+                      <TextBlock Text="Max intensity" FontSize="9" Foreground="{StaticResource TextMuted}" />
+                      <TextBlock Text="{Binding #MapHeightFogMaxSlider.Value, StringFormat={}{0:F2}}" FontSize="9" FontFamily="Consolas" Foreground="{StaticResource TextSecondary}" HorizontalAlignment="Right" />
+                    </Grid>
+                    <Slider x:Name="MapHeightFogMaxSlider" Minimum="0" Maximum="1" TickFrequency="0.01" Classes="studio-hud" ValueChanged="MapPostControl_ValueChanged" />
+                  </StackPanel>
+                </StackPanel>
+              </Border>
+
+              <!-- DEPTH OF FIELD -->
+              <Border Margin="0,0,0,4" Padding="10,9" CornerRadius="8" Background="#0DFFFFFF" BorderBrush="#18FFFFFF" BorderThickness="1">
+                <StackPanel>
+                  <Grid>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                      <icons:MaterialIcon Kind="CameraIris" Width="13" Height="13" Foreground="#F59E0B" Margin="0,0,6,0" VerticalAlignment="Center" />
+                      <TextBlock Text="DEPTH OF FIELD" FontSize="9.5" FontWeight="Bold" Foreground="#F59E0B" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <CheckBox x:Name="MapDofEnabledCheck" Content="Enabled" Classes="studio-compact" HorizontalAlignment="Right" Click="MapPostControl_Changed" />
+                  </Grid>
+                  <StackPanel IsVisible="{Binding #MapDofEnabledCheck.IsChecked}" Margin="0,6,0,0">
+                    <Border Height="1" Background="#14FFFFFF" Margin="0,0,0,8" />
+                    <Grid ColumnDefinitions="*,10,*" Margin="0,2,0,0">
+                      <StackPanel>
+                        <Grid Margin="0,0,0,1">
+                          <TextBlock Text="Focal dist" FontSize="8.5" Foreground="{StaticResource TextMuted}" />
+                          <TextBlock Text="{Binding #MapDofFocalSlider.Value, StringFormat={}{0:F0}}" FontSize="8.5" FontFamily="Consolas" Foreground="{StaticResource TextSecondary}" HorizontalAlignment="Right" />
+                        </Grid>
+                        <Slider x:Name="MapDofFocalSlider" Minimum="0" Maximum="10000" TickFrequency="50" Classes="studio-hud" ValueChanged="MapPostControl_ValueChanged" />
+                      </StackPanel>
+                      <StackPanel Grid.Column="2">
+                        <Grid Margin="0,0,0,1">
+                          <TextBlock Text="Focus width" FontSize="8.5" Foreground="{StaticResource TextMuted}" />
+                          <TextBlock Text="{Binding #MapDofWidthSlider.Value, StringFormat={}{0:F0}}" FontSize="8.5" FontFamily="Consolas" Foreground="{StaticResource TextSecondary}" HorizontalAlignment="Right" />
+                        </Grid>
+                        <Slider x:Name="MapDofWidthSlider" Minimum="0" Maximum="5000" TickFrequency="25" Classes="studio-hud" ValueChanged="MapPostControl_ValueChanged" />
+                      </StackPanel>
+                    </Grid>
+                    <Grid Margin="0,5,0,1">
+                      <TextBlock Text="Blur (CoC)" FontSize="9" Foreground="{StaticResource TextMuted}" />
+                      <TextBlock Text="{Binding #MapDofCocSlider.Value, StringFormat={}{0:F1}}" FontSize="9" FontFamily="Consolas" Foreground="{StaticResource TextSecondary}" HorizontalAlignment="Right" />
+                    </Grid>
+                    <Slider x:Name="MapDofCocSlider" Minimum="0" Maximum="30" TickFrequency="0.5" Classes="studio-hud" ValueChanged="MapPostControl_ValueChanged" />
+                  </StackPanel>
+                </StackPanel>
+              </Border>
+            </StackPanel>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

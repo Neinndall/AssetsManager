@@ -15,8 +15,6 @@ using LeagueToolkit.Core.Memory;
 using LeagueToolkit.Core.Renderer;
 using CommunityToolkit.HighPerformance.Buffers;
 using System.Threading;
-using System.Windows;
-using System.Windows.Threading;
 using Serilog;
 using Xunit;
 
@@ -24,25 +22,10 @@ namespace AssetsManager.Tests.xUnit.Services.Viewer.Loading
 {
     public sealed class ChromaLoadingServiceTests
     {
-        private static readonly Lazy<Dispatcher> UiDispatcher = new(() =>
-        {
-            var ready = new TaskCompletionSource<Dispatcher>();
-            var thread = new Thread(() =>
-            {
-                var application = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
-                ready.SetResult(application.Dispatcher);
-                Dispatcher.Run();
-            }) { IsBackground = true };
-            thread.SetApartmentState(ApartmentState.STA);
-            thread.Start();
-            return ready.Task.GetAwaiter().GetResult();
-        });
-
         [Theory]
         [InlineData(false)]
         [InlineData(true)]
-        public Task StudioChromaLoadsReplacementTexturesWithoutBin(bool reference) =>
-            UiDispatcher.Value.InvokeAsync(async () =>
+        public async Task StudioChromaLoadsReplacementTexturesWithoutBin(bool reference)
         {
             string root = Path.Combine(Path.GetTempPath(), $"am-studio-chroma-{Guid.NewGuid():N}");
             try
@@ -97,7 +80,7 @@ namespace AssetsManager.Tests.xUnit.Services.Viewer.Loading
                 finally { runtime.ReleaseCpuState(); }
             }
             finally { if (Directory.Exists(root)) Directory.Delete(root, true); }
-        }).Task.Unwrap();
+        }
 
         private static void WriteSolidDds(string path)
         {

@@ -1,0 +1,101 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:icons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+        x:Class="AssetsManager.Views.SettingsWindow"
+        Title="Settings"
+        Icon="avares://AssetsManager/Resources/Img/logo.ico"
+        Width="940"
+        Height="680"
+        MinWidth="780"
+        MinHeight="540"
+        WindowStartupLocation="CenterOwner"
+        Background="#090C11">
+
+  <Grid RowDefinitions="Auto,*,Auto">
+    <!-- TOP HEADER -->
+    <Border Grid.Row="0"
+            Background="#0B0F15"
+            BorderBrush="#1C2433"
+            BorderThickness="0,0,0,1"
+            Padding="18,14">
+      <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+        <Border Background="#0D2234" BorderBrush="#153E5C" BorderThickness="1" CornerRadius="8" Width="36" Height="36">
+          <icons:MaterialIcon Kind="CogOutline" Width="19" Height="19" Foreground="#38BDF8" HorizontalAlignment="Center" VerticalAlignment="Center" />
+        </Border>
+        <StackPanel VerticalAlignment="Center" Spacing="1">
+          <TextBlock Text="Settings" FontSize="15.5" FontWeight="SemiBold" Foreground="#F1F5F9" />
+          <TextBlock Text="Configure game installations, export protocols, 3D Studio defaults and background monitoring."
+                     FontSize="11.5" Foreground="#64748B" />
+        </StackPanel>
+      </StackPanel>
+    </Border>
+
+    <!-- BODY: LEFT CATEGORY RAIL + FULL-WIDTH CONTENT -->
+    <Grid Grid.Row="1" ColumnDefinitions="200,*">
+      <Border Grid.Column="0"
+              Background="#0B0F15"
+              BorderBrush="#1C2433"
+              BorderThickness="0,0,1,0"
+              Padding="10,14">
+        <StackPanel Spacing="4">
+          <TextBlock Text="PREFERENCES" Classes="section-title" Margin="10,0,0,6" />
+
+          <Button x:Name="NavGeneralButton" Classes="nav active" Click="NavGeneral_Click">
+            <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+              <icons:MaterialIcon Kind="Tune" Width="16" Height="16" />
+              <TextBlock Text="General" FontSize="12.5" FontWeight="Medium" VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
+
+          <Button x:Name="NavPathsButton" Classes="nav" Click="NavPaths_Click">
+            <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+              <icons:MaterialIcon Kind="FolderCogOutline" Width="16" Height="16" />
+              <TextBlock Text="Default Paths" FontSize="12.5" FontWeight="Medium" VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
+
+          <Button x:Name="NavAdvancedButton" Classes="nav" Click="NavAdvanced_Click">
+            <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+              <icons:MaterialIcon Kind="ApplicationCogOutline" Width="16" Height="16" />
+              <TextBlock Text="Advanced" FontSize="12.5" FontWeight="Medium" VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
+        </StackPanel>
+      </Border>
+
+      <ScrollViewer x:Name="SettingsScrollViewer"
+                    Grid.Column="1"
+                    VerticalScrollBarVisibility="Auto">
+        <ContentControl x:Name="SettingsContentArea"
+                        HorizontalAlignment="Stretch"
+                        Margin="20,16,18,24" />
+      </ScrollViewer>
+    </Grid>
+
+    <!-- BOTTOM ACTION BAR -->
+    <Border Grid.Row="2"
+            Background="#0B0F15"
+            BorderBrush="#1C2433"
+            BorderThickness="0,1,0,0"
+            Padding="18,12">
+      <Grid ColumnDefinitions="Auto,*,Auto">
+        <Button Grid.Column="0" Classes="subtle" Click="BtnResetDefaults_Click">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <icons:MaterialIcon Kind="Restore" Width="15" Height="15" Foreground="#94A3B8" />
+            <TextBlock Text="Reset Defaults" VerticalAlignment="Center" />
+          </StackPanel>
+        </Button>
+
+        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
+          <Button Classes="subtle" Content="Close" MinWidth="84" Click="BtnClose_Click" />
+          <Button Classes="accent" Click="BtnSave_Click">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <icons:MaterialIcon Kind="ContentSaveOutline" Width="15" Height="15" Foreground="#FFFFFF" />
+              <TextBlock Text="Save Settings" VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
+        </StackPanel>
+      </Grid>
+    </Border>
+  </Grid>
+</Window>

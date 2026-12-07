@@ -2,9 +2,10 @@ using System;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
-using System.Windows;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Media;
+using Avalonia.Media.Imaging;
 using AssetsManager.Services.Core;
 using AssetsManager.Services.Formatting;
 using AssetsManager.Views.Models.Settings;
@@ -14,14 +15,10 @@ using SixLabors.ImageSharp.PixelFormats;
 using SixLabors.ImageSharp.Processing;
 using SixLabors.ImageSharp.Processing.Processors.Quantization;
 using ImagePoint = SixLabors.ImageSharp.Point;
-using WpfBorder = System.Windows.Controls.Border;
-using WpfBrushes = System.Windows.Media.Brushes;
-using WpfColor = System.Windows.Media.Color;
-using WpfFontFamily = System.Windows.Media.FontFamily;
-using WpfPoint = System.Windows.Point;
-using WpfRect = System.Windows.Rect;
-using WpfSize = System.Windows.Size;
-using WpfTextBlock = System.Windows.Controls.TextBlock;
+using WpfRect = Avalonia.Rect;
+using WpfSize = Avalonia.Size;
+using WpfPoint = Avalonia.Point;
+using WpfFontFamily = Avalonia.Media.FontFamily;
 
 namespace AssetsManager.Utils
 {
@@ -62,12 +59,14 @@ namespace AssetsManager.Utils
         private const long MaxBitmapBytes = 1024L * 1024 * 1024;
 
         public static async Task SaveAsPngAsync(
-            FrameworkElement element,
+            Control element,
             string filePath,
             LogService logService,
             CancellationToken cancellationToken = default)
         {
-            if (element.ActualWidth <= 0 || element.DesiredSize.Height <= 0)
+            int renderWidth = (int)Math.Ceiling(element.Bounds.Width);
+            int renderHeight = (int)Math.Ceiling(element.Bounds.Height);
+            if (renderWidth <= 0 || renderHeight <= 0)
             {
                 logService.LogWarning("The size of the off-screen control for PNG capture is invalid.");
                 return;
@@ -76,28 +75,24 @@ namespace AssetsManager.Utils
             try
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                var renderWidth = (int)element.ActualWidth;
-                var renderHeight = (int)element.DesiredSize.Height;
                 ValidateDimensions(renderWidth, renderHeight);
 
-                RenderTargetBitmap rtb = new RenderTargetBitmap(renderWidth, renderHeight, 96, 96, PixelFormats.Pbgra32);
+                using var rtb = new RenderTargetBitmap(new PixelSize(renderWidth, renderHeight), new Vector(96, 96));
                 rtb.Render(element);
-                rtb.Freeze();
                 cancellationToken.ThrowIfCancellationRequested();
 
                 await SaveBitmapAsPngAsync(rtb, filePath, cancellationToken);
-
                 logService.LogInteractiveSuccess($"Saved as PNG to {Path.GetFileName(filePath)}", filePath, Path.GetFileName(filePath));
             }
             catch (Exception ex)
             {
                 logService.LogError(ex, $"Failed to save data as PNG to {filePath}.");
-                throw; // Re-throw the exception to be caught by the calling method
+                throw;
             }
         }
 
         public static async Task SaveBitmapAsPngAsync(
-            BitmapSource bitmap,
+            Bitmap bitmap,
             string filePath,
             CancellationToken cancellationToken = default)
         {
@@ -105,30 +100,29 @@ namespace AssetsManager.Utils
         }
 
         public static async Task SaveBitmapAsImageAsync(
-            BitmapSource bitmap,
+            Bitmap bitmap,
             string filePath,
             ImageExportFormat format,
             CancellationToken cancellationToken = default)
         {
             if (bitmap == null) throw new ArgumentNullException(nameof(bitmap));
-            ValidateDimensions(bitmap.PixelWidth, bitmap.PixelHeight);
-
-            BitmapSource exportBitmap = bitmap;
-            if (!exportBitmap.IsFrozen)
-            {
-                exportBitmap = bitmap.Clone();
-                exportBitmap.Freeze();
-            }
+            ValidateDimensions(bitmap.PixelSize.Width, bitmap.PixelSize.Height);
 
             await Task.Run(() =>
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                BitmapEncoder encoder = format == ImageExportFormat.Jpeg
-                    ? new JpegBitmapEncoder { QualityLevel = 90 }
-                    : new PngBitmapEncoder { Interlace = PngInterlaceOption.Off };
-                encoder.Frames.Add(BitmapFrame.Create(exportBitmap));
-                using var stream = new FileStream(filePath, FileMode.Create, FileAccess.Write, FileShare.None, 64 * 1024, FileOptions.SequentialScan);
-                encoder.Save(stream);
+                if (format == ImageExportFormat.Jpeg)
+                {
+                    using var ms = new MemoryStream();
+                    bitmap.Save(ms);
+                    ms.Position = 0;
+                    using var img = SixLabors.ImageSharp.Image.Load<Bgra32>(ms);
+                    img.SaveAsJpeg(filePath, new SixLabors.ImageSharp.Formats.Jpeg.JpegEncoder { Quality = 90 });
+                }
+                else
+                {
+                    bitmap.Save(filePath);
+                }
             }, cancellationToken);
         }
 
@@ -215,19 +209,22 @@ namespace AssetsManager.Utils
         }
 
         public static (byte[] oldPixels, int oldW, int oldH, byte[] newPixels, int newW, int newH) PrepareTimelineSourcePixels(
-            BitmapSource oldSource, BitmapSource newSource)
+            Bitmap oldSource, Bitmap newSource)
         {
-            var oldFull = new FormatConvertedBitmap(oldSource, PixelFormats.Bgra32, null, 0);
-            var newFull = new FormatConvertedBitmap(newSource, PixelFormats.Bgra32, null, 0);
-            oldFull.Freeze();
-            newFull.Freeze();
+            static (byte[] pixels, int w, int h) Extract(Bitmap bmp)
+            {
+                using var ms = new MemoryStream();
+                bmp.Save(ms);
+                ms.Position = 0;
+                using var img = SixLabors.ImageSharp.Image.Load<Bgra32>(ms);
+                byte[] pixels = new byte[img.Width * img.Height * 4];
+                img.CopyPixelDataTo(pixels);
+                return (pixels, img.Width, img.Height);
+            }
 
-            byte[] oldPixels = new byte[oldFull.PixelWidth * oldFull.PixelHeight * 4];
-            byte[] newPixels = new byte[newFull.PixelWidth * newFull.PixelHeight * 4];
-            oldFull.CopyPixels(oldPixels, oldFull.PixelWidth * 4, 0);
-            newFull.CopyPixels(newPixels, newFull.PixelWidth * 4, 0);
-
-            return (oldPixels, oldFull.PixelWidth, oldFull.PixelHeight, newPixels, newFull.PixelWidth, newFull.PixelHeight);
+            var (oldPixels, oldW, oldH) = Extract(oldSource);
+            var (newPixels, newW, newH) = Extract(newSource);
+            return (oldPixels, oldW, oldH, newPixels, newW, newH);
         }
 
         public static Task SaveTimelineSequenceAsync(
@@ -245,8 +242,8 @@ namespace AssetsManager.Utils
             {
                 cancellationToken.ThrowIfCancellationRequested();
 
-                using var oldSrc = Image.LoadPixelData<Bgra32>(oldPixels, oldW, oldH);
-                using var newSrc = Image.LoadPixelData<Bgra32>(newPixels, newW, newH);
+                using var oldSrc = SixLabors.ImageSharp.Image.LoadPixelData<Bgra32>(oldPixels, oldW, oldH);
+                using var newSrc = SixLabors.ImageSharp.Image.LoadPixelData<Bgra32>(newPixels, newW, newH);
                 var prepared = BuildTimelineLayers(oldSrc, newSrc, options, oldBadge, newBadge);
 
                 ValidateDimensions(prepared.Width, prepared.Height);
@@ -448,7 +445,7 @@ namespace AssetsManager.Utils
             byte[] buffer = new byte[prepared.Width * prepared.Height * 4];
 
             WriteSequenceFrame(prepared, 0, options, buffer);
-            using var gif = Image.LoadPixelData<Bgra32>(buffer, prepared.Width, prepared.Height);
+            using var gif = SixLabors.ImageSharp.Image.LoadPixelData<Bgra32>(buffer, prepared.Width, prepared.Height);
             progress?.Report((1, frameCount));
 
             for (int i = 1; i < frameCount; i++)
@@ -456,7 +453,7 @@ namespace AssetsManager.Utils
                 cancellationToken.ThrowIfCancellationRequested();
                 double sweep = frameCount > 1 ? i / (double)(frameCount - 1) : 1.0;
                 WriteSequenceFrame(prepared, sweep, options, buffer);
-                using var frameImage = Image.LoadPixelData<Bgra32>(buffer, prepared.Width, prepared.Height);
+                using var frameImage = SixLabors.ImageSharp.Image.LoadPixelData<Bgra32>(buffer, prepared.Width, prepared.Height);
                 gif.Frames.AddFrame(frameImage.Frames.RootFrame);
                 progress?.Report((i + 1, frameCount));
             }
@@ -645,33 +642,33 @@ namespace AssetsManager.Utils
         // Renders detached HUD badge chips on the UI thread at 2x DPI so exported GIF/MP4
         // frames stay crisp regardless of whether the live viewport badges are currently visible.
         public static (Image<Bgra32> Old, Image<Bgra32> New) RenderTimelineBadges(
-            System.Windows.Media.Brush accentOrange,
-            System.Windows.Media.Brush accentGreen,
+            IBrush accentOrange,
+            IBrush accentGreen,
             WpfFontFamily fontFamily)
         {
             return (
-                RenderDetachedBadge("OLD", accentOrange ?? WpfBrushes.Orange, fontFamily),
-                RenderDetachedBadge("NEW", accentGreen ?? WpfBrushes.LimeGreen, fontFamily));
+                RenderDetachedBadge("OLD", accentOrange ?? Brushes.Orange, fontFamily),
+                RenderDetachedBadge("NEW", accentGreen ?? Brushes.LimeGreen, fontFamily));
         }
 
         private static Image<Bgra32> RenderDetachedBadge(
             string label,
-            System.Windows.Media.Brush accentBrush,
+            IBrush accentBrush,
             WpfFontFamily fontFamily)
         {
-            var border = new WpfBorder
+            var border = new Border
             {
-                Background = new SolidColorBrush(WpfColor.FromArgb(0xDC, 0x1B, 0x1B, 0x1F)),
+                Background = new SolidColorBrush(Avalonia.Media.Color.FromArgb(0xDC, 0x1B, 0x1B, 0x1F)),
                 BorderBrush = accentBrush,
                 BorderThickness = new Thickness(1),
                 CornerRadius = new CornerRadius(6),
                 Padding = new Thickness(12, 4, 12, 4),
-                Child = new WpfTextBlock
+                Child = new TextBlock
                 {
                     Text = label,
-                    FontFamily = fontFamily,
+                    FontFamily = fontFamily ?? WpfFontFamily.Default,
                     FontSize = 11,
-                    FontWeight = FontWeights.Black,
+                    FontWeight = FontWeight.Black,
                     Foreground = accentBrush
                 }
             };
@@ -679,22 +676,19 @@ namespace AssetsManager.Utils
             border.Measure(new WpfSize(double.PositiveInfinity, double.PositiveInfinity));
             WpfSize size = border.DesiredSize;
             border.Arrange(new WpfRect(new WpfPoint(0, 0), size));
-            border.UpdateLayout();
 
             const double dpi = 192.0;
             const double scale = dpi / 96.0;
             int pixelW = Math.Max(1, (int)Math.Ceiling(size.Width * scale));
             int pixelH = Math.Max(1, (int)Math.Ceiling(size.Height * scale));
 
-            var rtb = new RenderTargetBitmap(pixelW, pixelH, dpi, dpi, PixelFormats.Pbgra32);
+            using var rtb = new RenderTargetBitmap(new PixelSize(pixelW, pixelH), new Vector(dpi, dpi));
             rtb.Render(border);
-            rtb.Freeze();
 
-            var bgra = new FormatConvertedBitmap(rtb, PixelFormats.Bgra32, null, 0);
-            bgra.Freeze();
-            byte[] pixels = new byte[bgra.PixelWidth * bgra.PixelHeight * 4];
-            bgra.CopyPixels(pixels, bgra.PixelWidth * 4, 0);
-            return Image.LoadPixelData<Bgra32>(pixels, bgra.PixelWidth, bgra.PixelHeight);
+            using var ms = new MemoryStream();
+            rtb.Save(ms);
+            ms.Position = 0;
+            return SixLabors.ImageSharp.Image.Load<Bgra32>(ms);
         }
     }
 }

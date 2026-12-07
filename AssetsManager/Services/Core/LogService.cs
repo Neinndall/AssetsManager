@@ -1,23 +1,21 @@
 using System;
-using System.Collections.Concurrent;
+using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.IO;
-using System.Windows;
-using System.Windows.Controls; // Added
-using System.Windows.Documents;
-using System.Windows.Media;
-using System.Windows.Threading;
+using Avalonia.Media;
+using Avalonia.Threading;
 using Serilog;
 
 namespace AssetsManager.Services.Core
 {
     public class LogService
     {
-        private RichTextBox _outputRichTextBox;
-        private readonly Dispatcher _dispatcher;
+        private const int MaxVisibleEntries = 1000;
         private readonly ILogger _logger;
 
-        private readonly ConcurrentQueue<LogEntry> _pendingLogs = new ConcurrentQueue<LogEntry>();
+        public ObservableCollection<LogEntry> Entries { get; } = new();
+
+        public event Action EntryAdded;
 
         public enum LogLevel
         {
@@ -34,53 +32,88 @@ namespace AssetsManager.Services.Core
             public LogLevel Level { get; }
             public Exception Exception { get; }
             public string ClickablePath { get; }
-            public string ClickableText { get; } // New property
+            public string ClickableText { get; }
             public DateTime Timestamp { get; }
+
+            public string TimestampText => $"{Timestamp:HH:mm:ss}";
+
+            public string LevelTag => Level switch
+            {
+                LogLevel.Info => "INFO",
+                LogLevel.Warning => "WARN",
+                LogLevel.Error => "ERROR",
+                LogLevel.Success => "SUCCESS",
+                LogLevel.Debug => "DEBUG",
+                _ => "INFO"
+            };
+
+            public IBrush LevelBrush => Level switch
+            {
+                LogLevel.Info => new SolidColorBrush(Color.Parse("#38BDF8")),
+                LogLevel.Warning => new SolidColorBrush(Color.Parse("#F59E0B")),
+                LogLevel.Error => new SolidColorBrush(Color.Parse("#F87171")),
+                LogLevel.Success => new SolidColorBrush(Color.Parse("#34D399")),
+                LogLevel.Debug => new SolidColorBrush(Color.Parse("#64748B")),
+                _ => new SolidColorBrush(Color.Parse("#94A3B8"))
+            };
+
+            public IBrush LevelBackground => Level switch
+            {
+                LogLevel.Info => new SolidColorBrush(Color.Parse("#0E2438")),
+                LogLevel.Warning => new SolidColorBrush(Color.Parse("#241D0E")),
+                LogLevel.Error => new SolidColorBrush(Color.Parse("#28121B")),
+                LogLevel.Success => new SolidColorBrush(Color.Parse("#0D2820")),
+                LogLevel.Debug => new SolidColorBrush(Color.Parse("#141B29")),
+                _ => new SolidColorBrush(Color.Parse("#141B29"))
+            };
+
+            public bool HasClickablePath =>
+                !string.IsNullOrEmpty(ClickablePath) &&
+                (File.Exists(ClickablePath) || Directory.Exists(ClickablePath));
+
+            public string MessagePrefix { get; }
+            public string LinkDisplayText { get; }
+            public string MessageSuffix { get; }
+            public bool HasExceptionNote => Exception != null;
 
             public LogEntry(string message, LogLevel level, Exception exception = null, string clickablePath = null, string clickableText = null)
             {
-                Message = message;
+                Message = message ?? string.Empty;
                 Level = level;
                 Exception = exception;
                 ClickablePath = clickablePath;
-                ClickableText = clickableText; // Assign new property
+                ClickableText = clickableText;
                 Timestamp = DateTime.Now;
+
+                if (HasClickablePath && TrySplitClickableMessage(Message, ClickablePath, ClickableText, out var prefix, out var linkText, out var suffix))
+                {
+                    MessagePrefix = prefix;
+                    LinkDisplayText = linkText;
+                    MessageSuffix = suffix;
+                }
+                else if (HasClickablePath)
+                {
+                    MessagePrefix = Message + " ";
+                    LinkDisplayText = string.IsNullOrEmpty(clickableText) ? clickablePath : clickableText;
+                    MessageSuffix = string.Empty;
+                }
+                else
+                {
+                    MessagePrefix = Message;
+                    LinkDisplayText = string.Empty;
+                    MessageSuffix = string.Empty;
+                }
             }
         }
 
         public LogService(ILogger logger)
         {
-            _dispatcher = Application.Current?.Dispatcher ?? Dispatcher.CurrentDispatcher;
             _logger = logger;
-        }
-
-        public void SetLogOutput(RichTextBox outputRichTextBox, bool preserveExistingLogs = false)
-        {
-            _outputRichTextBox = outputRichTextBox;
-
-            _dispatcher.Invoke(() =>
-            {
-                if (_outputRichTextBox.Document == null || _outputRichTextBox.Document.Blocks.Count == 0 || !preserveExistingLogs)
-                {
-                    _outputRichTextBox.Document = new FlowDocument();
-                }
-
-                while (_pendingLogs.TryDequeue(out var logEntry))
-                {
-                    WriteLog(logEntry);
-                }
-            });
         }
 
         public void ClearLog()
         {
-            _dispatcher.Invoke(() =>
-            {
-                if (_outputRichTextBox != null)
-                {
-                    _outputRichTextBox.Document = new FlowDocument();
-                }
-            });
+            RunOnUiThread(() => Entries.Clear());
         }
 
         public void Log(string message)
@@ -122,7 +155,6 @@ namespace AssetsManager.Services.Core
         public void LogCritical(Exception ex, string message)
         {
             _logger.Fatal(ex, message);
-            // This method now only logs to the fatal error file, not to the UI.
         }
 
         private void LogInteractive(LogLevel level, string message, string clickablePath, string clickableText)
@@ -144,181 +176,94 @@ namespace AssetsManager.Services.Core
         }
 
         public void LogInteractiveSuccess(string message, string clickablePath, string clickableText = null)
-        {
-            LogInteractive(LogLevel.Success, message, clickablePath, clickableText);
-        }
+            => LogInteractive(LogLevel.Success, message, clickablePath, clickableText);
 
         public void LogInteractiveWarning(string message, string clickablePath, string clickableText = null)
-        {
-            LogInteractive(LogLevel.Warning, message, clickablePath, clickableText);
-        }
+            => LogInteractive(LogLevel.Warning, message, clickablePath, clickableText);
 
         public void LogInteractiveError(string message, string clickablePath, string clickableText = null)
-        {
-            LogInteractive(LogLevel.Error, message, clickablePath, clickableText);
-        }
+            => LogInteractive(LogLevel.Error, message, clickablePath, clickableText);
 
         public void LogInteractiveInfo(string message, string clickablePath, string clickableText = null)
+            => LogInteractive(LogLevel.Info, message, clickablePath, clickableText);
+
+        public void OpenClickablePath(string path)
         {
-            LogInteractive(LogLevel.Info, message, clickablePath, clickableText);
+            if (string.IsNullOrWhiteSpace(path)) return;
+            try
+            {
+                string fullPath = Path.GetFullPath(path);
+                if (File.Exists(fullPath))
+                {
+                    Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{fullPath}\"") { UseShellExecute = true });
+                }
+                else if (Directory.Exists(fullPath))
+                {
+                    Process.Start(new ProcessStartInfo("explorer.exe", $"\"{fullPath}\"") { UseShellExecute = true });
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.Error(ex, "Failed to open file path from log.");
+            }
         }
 
         private void WriteLog(LogEntry logEntry)
         {
-            if (_outputRichTextBox == null)
-            {
-                _pendingLogs.Enqueue(logEntry);
-                System.Diagnostics.Debug.WriteLine($"[PENDING LOG (early)] [{logEntry.Level}] {logEntry.Message}{(logEntry.Exception != null ? $" Exception: {logEntry.Exception.Message}" : "")}");
-                return;
-            }
+            if (logEntry.Level == LogLevel.Debug) return;
 
-            if (logEntry.Level == LogLevel.Debug)
+            RunOnUiThread(() =>
             {
-                return;
-            }
-
-            _dispatcher.InvokeAsync(() =>
-            {
-                AppendToLog(logEntry);
+                Entries.Add(logEntry);
+                while (Entries.Count > MaxVisibleEntries)
+                {
+                    Entries.RemoveAt(0);
+                }
+                EntryAdded?.Invoke();
             });
         }
 
-        private void AppendToLog(LogEntry logEntry)
+        private static void RunOnUiThread(Action action)
         {
-            if (_outputRichTextBox == null) return;
-
-            var paragraph = new Paragraph { Margin = new Thickness(0, 0, 0, 2) }; // Slight spacing between lines
-
-            Brush levelColor;
-            string levelTag;
-
-            // Helper to safe get resource
-            Brush GetBrush(string key) => Application.Current.TryFindResource(key) as Brush ?? Brushes.White;
-
-            switch (logEntry.Level)
+            if (Dispatcher.UIThread.CheckAccess())
             {
-                case LogLevel.Info:
-                    levelColor = GetBrush("AccentBrush"); // Blue-ish
-                    levelTag = "Info";
-                    break;
-                case LogLevel.Warning:
-                    levelColor = GetBrush("AccentOrange");
-                    levelTag = "Warn";
-                    break;
-                case LogLevel.Error:
-                    levelColor = GetBrush("AccentRed");
-                    levelTag = "Error";
-                    break;
-                case LogLevel.Success:
-                    levelColor = GetBrush("AccentGreen");
-                    levelTag = "Success";
-                    break;
-                case LogLevel.Debug:
-                    levelColor = Brushes.Gray;
-                    levelTag = "Debug";
-                    break;
-                default:
-                    levelColor = GetBrush("TextPrimary");
-                    levelTag = "Unknown";
-                    break;
-            }
-
-            // Time: 10:30:15
-            var timestampRun = new Run($"{logEntry.Timestamp:HH:mm:ss}") { Foreground = GetBrush("TextSecondary") };
-            
-            // Separator:  │ 
-            var separatorRun1 = new Run(" │ ") { Foreground = GetBrush("BorderColor") };
-            
-            // Level: Info
-            var levelRun = new Run($"{levelTag}") { Foreground = levelColor, FontWeight = FontWeights.Medium };
-            
-            // Separador:  │ 
-            var separatorRun2 = new Run(" │ ") { Foreground = GetBrush("BorderColor") };
-
-            paragraph.Inlines.Add(timestampRun);
-            paragraph.Inlines.Add(separatorRun1);
-            paragraph.Inlines.Add(levelRun);
-            paragraph.Inlines.Add(separatorRun2);
-
-            if (!string.IsNullOrEmpty(logEntry.ClickablePath) && (File.Exists(logEntry.ClickablePath) || Directory.Exists(logEntry.ClickablePath)))
-            {
-                string linkText = string.IsNullOrEmpty(logEntry.ClickableText) ? logEntry.ClickablePath : logEntry.ClickableText;
-                string fullMessage = logEntry.Message;
-
-                // Find where the clickable text/path should be inserted in the message
-                // For simplicity, we'll assume the clickable text is at the end of the message for now,
-                // or we'll just append it if not found.
-                int pathIndex = fullMessage.IndexOf(linkText, StringComparison.OrdinalIgnoreCase);
-                if (pathIndex == -1)
-                {
-                    pathIndex = fullMessage.IndexOf(logEntry.ClickablePath, StringComparison.OrdinalIgnoreCase);
-                }
-
-                if (pathIndex != -1)
-                {
-                    // Text before the path
-                    paragraph.Inlines.Add(new Run(fullMessage.Substring(0, pathIndex)) { Foreground = GetBrush("TextPrimary") });
-
-                    // The hyperlink
-                    var link = new Hyperlink(new Run(linkText));
-                    link.Foreground = GetBrush("AccentBrush");
-                    link.NavigateUri = new Uri(Path.GetFullPath(logEntry.ClickablePath));
-                    link.RequestNavigate += (sender, e) =>
-                    {
-                        try
-                        {
-                            Process.Start("explorer.exe", $"\"{e.Uri.LocalPath}\"");
-                        }
-                        catch (Exception ex)
-                        {
-                            _logger.Error(ex, "Failed to open file path from log.");
-                        }
-                        e.Handled = true;
-                    };
-                    paragraph.Inlines.Add(link);
-
-                    // Text after the path
-                    paragraph.Inlines.Add(new Run(fullMessage.Substring(pathIndex + linkText.Length)) { Foreground = GetBrush("TextPrimary") });
-                }
-                else
-                {
-                    // If the linkText/ClickablePath is not found in the message, just append the message and the link
-                    paragraph.Inlines.Add(new Run(fullMessage + " ") { Foreground = GetBrush("TextPrimary") });
-                    var link = new Hyperlink(new Run(linkText));
-                    link.Foreground = GetBrush("AccentBrush");
-                    link.NavigateUri = new Uri(Path.GetFullPath(logEntry.ClickablePath));
-                    link.RequestNavigate += (sender, e) =>
-                    {
-                        try
-                        {
-                            Process.Start("explorer.exe", $"\"{e.Uri.LocalPath}\"");
-                        }
-                        catch (Exception ex)
-                        {
-                            _logger.Error(ex, "Failed to open file path from log.");
-                        }
-                        e.Handled = true;
-                    };
-                    paragraph.Inlines.Add(link);
-                }
+                action();
             }
             else
             {
-                paragraph.Inlines.Add(new Run(logEntry.Message) { Foreground = GetBrush("TextPrimary") });
+                Dispatcher.UIThread.Post(action);
             }
+        }
 
-            if (logEntry.Exception != null)
+        internal static bool TrySplitClickableMessage(
+            string fullMessage,
+            string clickablePath,
+            string clickableText,
+            out string prefix,
+            out string linkText,
+            out string suffix)
+        {
+            linkText = string.IsNullOrEmpty(clickableText) ? clickablePath : clickableText;
+            prefix = null;
+            suffix = null;
+
+            if (string.IsNullOrEmpty(fullMessage) || string.IsNullOrEmpty(clickablePath))
+                return false;
+
+            int matchedLength = linkText.Length;
+            int pathIndex = fullMessage.IndexOf(linkText, StringComparison.OrdinalIgnoreCase);
+            if (pathIndex == -1)
             {
-                var exceptionDetailRun = new Run(" See application_errors.log for more details.")
-                {
-                    Foreground = GetBrush("AccentOrange"),
-                    FontStyle = FontStyles.Italic
-                };
-                paragraph.Inlines.Add(exceptionDetailRun);
+                pathIndex = fullMessage.IndexOf(clickablePath, StringComparison.OrdinalIgnoreCase);
+                matchedLength = clickablePath.Length;
             }
 
-            _outputRichTextBox.Document.Blocks.Add(paragraph);
-            _outputRichTextBox.ScrollToEnd();
+            if (pathIndex == -1)
+                return false;
+
+            prefix = fullMessage.Substring(0, pathIndex);
+            suffix = fullMessage.Substring(pathIndex + matchedLength);
+            return true;
         }
     }
 }

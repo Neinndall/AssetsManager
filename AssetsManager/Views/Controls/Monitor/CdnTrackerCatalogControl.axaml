@@ -1,0 +1,86 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:icons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+             xmlns:models="clr-namespace:AssetsManager.Views.Models.Monitor"
+             xmlns:utils="clr-namespace:AssetsManager.Utils"
+             x:Class="AssetsManager.Views.Controls.Monitor.CdnTrackerCatalogControl">
+
+  <Grid RowDefinitions="Auto,Auto,*,Auto">
+    <!-- Filter Toolbar (Fetch Catalog / Check Images / Download Page live in API Center top action cards) -->
+    <Border Grid.Row="0" Classes="panel" Padding="12,10" Margin="0,0,0,10">
+      <Grid ColumnDefinitions="Auto,*,Auto">
+        <ComboBox x:Name="CategoryFilter"
+                  Grid.Column="0"
+                  Width="200"
+                  DisplayMemberBinding="{Binding Name}"
+                  SelectionChanged="FilterChanged" />
+
+        <TextBox x:Name="SearchBox"
+                 Grid.Column="1"
+                 Margin="10,0,0,0"
+                 Watermark="Filter catalog by name, ID or URL..."
+                 TextChanged="SearchChanged" />
+
+        <Button Grid.Column="2" Classes="danger" Margin="10,0,0,0" IsVisible="{Binding IsBusy}" Click="CancelClicked" Content="Cancel" />
+      </Grid>
+    </Border>
+
+    <TextBlock x:Name="TxtSummary" Grid.Row="1" Text="{Binding Summary}" FontSize="11.5" Foreground="#94A3B8" Margin="4,0,0,8" IsVisible="False" />
+
+    <!-- Catalog Grid -->
+    <Grid Grid.Row="2">
+      <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <ItemsControl ItemsSource="{Binding Paginator.PagedItems}" Margin="0,0,8,12">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <UniformGrid Columns="3" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="models:TrackedAsset">
+              <Border Classes="panel" Padding="10" Margin="0,0,10,10">
+                <StackPanel Spacing="6">
+                  <Border Background="#0A0E16" CornerRadius="6" Height="96" ClipToBounds="True">
+                    <Image utils:RemoteImageLoader.SourceUrl="{Binding Url}" Stretch="Uniform" />
+                  </Border>
+                  <TextBlock Text="{Binding DisplayName}" FontSize="11.5" FontWeight="SemiBold" Foreground="#F1F5F9" TextTrimming="CharacterEllipsis" />
+                  <StackPanel Orientation="Horizontal" Spacing="6">
+                    <Button Classes="subtle" Tag="{Binding}" Click="CopyUrlClicked" Padding="7,4" ToolTip.Tip="Copy URL">
+                      <icons:MaterialIcon Kind="ContentCopy" Width="13" Height="13" Foreground="#94A3B8" />
+                    </Button>
+                    <Button Classes="accent" Tag="{Binding}" IsEnabled="{Binding CanDownload}" Click="SaveClicked" Padding="9,4" Content="Save" FontSize="11" />
+                  </StackPanel>
+                </StackPanel>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </ScrollViewer>
+
+      <StackPanel x:Name="EmptyCatalogState" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8" IsVisible="False" IsHitTestVisible="False">
+        <icons:MaterialIcon Kind="CloudDownloadOutline" Width="40" Height="40" Foreground="#2A364B" HorizontalAlignment="Center" />
+        <TextBlock Text="No catalog entries loaded" FontSize="14" FontWeight="SemiBold" Foreground="#94A3B8" HorizontalAlignment="Center" />
+        <TextBlock Text="Click Fetch Catalog to read available assets from the connected League client." FontSize="12" Foreground="#64748B" HorizontalAlignment="Center" />
+      </StackPanel>
+    </Grid>
+
+    <!-- Pagination -->
+    <Border x:Name="PaginationBar" Grid.Row="3" Classes="panel" Padding="10,7" Margin="0,8,0,0" IsVisible="False">
+      <Grid ColumnDefinitions="Auto,*,Auto">
+        <Button x:Name="BtnPrevPage" Grid.Column="0" Classes="subtle" Padding="10,5" Click="PrevPage_Click">
+          <StackPanel Orientation="Horizontal" Spacing="4">
+            <icons:MaterialIcon Kind="ChevronLeft" Width="16" Height="16" />
+            <TextBlock Text="Previous" FontSize="11.5" VerticalAlignment="Center" />
+          </StackPanel>
+        </Button>
+        <TextBlock x:Name="TxtPageInfo" Grid.Column="1" FontSize="11.5" Foreground="#94A3B8" HorizontalAlignment="Center" VerticalAlignment="Center" />
+        <Button x:Name="BtnNextPage" Grid.Column="2" Classes="subtle" Padding="10,5" Click="NextPage_Click">
+          <StackPanel Orientation="Horizontal" Spacing="4">
+            <TextBlock Text="Next" FontSize="11.5" VerticalAlignment="Center" />
+            <icons:MaterialIcon Kind="ChevronRight" Width="16" Height="16" />
+          </StackPanel>
+        </Button>
+      </Grid>
+    </Border>
+  </Grid>
+</UserControl>

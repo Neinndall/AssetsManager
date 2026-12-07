@@ -1,0 +1,48 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:icons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+        x:Class="AssetsManager.Views.Dialogs.InputDialog"
+        Title="Input"
+        Icon="avares://AssetsManager/Resources/Img/logo.ico"
+        Width="460"
+        SizeToContent="Height"
+        CanResize="False"
+        WindowStartupLocation="CenterOwner"
+        Background="#0D121B">
+
+  <Grid RowDefinitions="2,Auto,Auto">
+    <Border Grid.Row="0" Background="#38BDF8" />
+
+    <StackPanel Grid.Row="1" Margin="22,20" Spacing="14">
+      <Grid ColumnDefinitions="Auto,*">
+        <Border Grid.Column="0"
+                Background="#0E2438"
+                BorderBrush="#1C3D5A"
+                BorderThickness="1"
+                CornerRadius="10"
+                Width="38"
+                Height="38"
+                Margin="0,0,14,0">
+          <icons:MaterialIcon Kind="PencilOutline" Width="19" Height="19" Foreground="#38BDF8" HorizontalAlignment="Center" VerticalAlignment="Center" />
+        </Border>
+        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+          <TextBlock x:Name="TitleTextBlock" Text="Input" FontSize="15" FontWeight="SemiBold" Foreground="#F1F5F9" />
+          <TextBlock x:Name="QuestionTextBlock" Text="" FontSize="12" Foreground="#94A3B8" TextWrapping="Wrap" />
+        </StackPanel>
+      </Grid>
+
+      <TextBox x:Name="InputTextBox" />
+    </StackPanel>
+
+    <Border Grid.Row="2"
+            Background="#0A0E16"
+            BorderBrush="#182130"
+            BorderThickness="0,1,0,0"
+            Padding="20,12">
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+        <Button Classes="subtle" Content="Cancel" MinWidth="84" IsCancel="True" Click="BtnCancel_Click" />
+        <Button x:Name="BtnOk" Classes="accent" Content="OK" MinWidth="88" IsDefault="True" Click="BtnOk_Click" />
+      </StackPanel>
+    </Border>
+  </Grid>
+</Window>

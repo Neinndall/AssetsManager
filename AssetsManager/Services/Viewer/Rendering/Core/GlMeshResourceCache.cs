@@ -2,9 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.CompilerServices;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
-using System.Windows.Media.Media3D;
+using Avalonia.Media;
+using Avalonia.Media.Imaging;
+using AssetsManager.Utils.Viewport;
 using Silk.NET.OpenGL;
 using AssetsManager.Services.Viewer.Resolvers;
 using AssetsManager.Utils;
@@ -27,13 +27,13 @@ namespace AssetsManager.Services.Viewer.Rendering.Core
             internal uint Texture;
             internal bool TextureResolved;
             internal string LoadedTextureKey;
-            internal BitmapSource LoadedBitmap;
+            internal Bitmap LoadedBitmap;
             internal bool LoadedBitmapSrgb;
             internal readonly Dictionary<string, uint> ProgramTextures =
                 new(StringComparer.OrdinalIgnoreCase);
             internal readonly Dictionary<string, string> ProgramTextureKeyByPath =
                 new(StringComparer.OrdinalIgnoreCase);
-            internal readonly Dictionary<string, BitmapSource> LoadedProgramBitmaps =
+            internal readonly Dictionary<string, Bitmap> LoadedProgramBitmaps =
                 new(StringComparer.OrdinalIgnoreCase);
             internal uint TangentVbo;
             /// <summary>Authored SKN vertex colours in native BGRA order at COLOR location 4.</summary>
@@ -49,8 +49,8 @@ namespace AssetsManager.Services.Viewer.Rendering.Core
         private readonly GL _gl;
         private readonly ConditionalWeakTable<ModelPart, PartResources> _partResources = new();
         private readonly HashSet<PartResources> _liveResources = new();
-        private readonly GlRetainedTextureCache<BitmapSource> _sharedTextures;
-        private readonly GlRetainedTextureCache<BitmapSource> _sharedSrgbTextures;
+        private readonly GlRetainedTextureCache<Bitmap> _sharedTextures;
+        private readonly GlRetainedTextureCache<Bitmap> _sharedSrgbTextures;
         private readonly HashSet<ModelPart> _pendingReleases = new();
 
         internal GlMeshResourceCache(GL gl)
@@ -94,9 +94,9 @@ namespace AssetsManager.Services.Viewer.Rendering.Core
             }
             if (string.IsNullOrWhiteSpace(key))
                 return null;
-            BitmapSource bitmap = TextureUtils.ResolveTexture(part.AllTextures, key);
+            Bitmap bitmap = TextureUtils.ResolveTexture(part.AllTextures, key);
             if (resources.ProgramTextures.TryGetValue(key, out uint cached) &&
-                resources.LoadedProgramBitmaps.TryGetValue(key, out BitmapSource previous))
+                resources.LoadedProgramBitmaps.TryGetValue(key, out Bitmap previous))
             {
                 if (ReferenceEquals(previous, bitmap)) return cached;
                 _sharedTextures.Release(previous);
@@ -315,7 +315,7 @@ namespace AssetsManager.Services.Viewer.Rendering.Core
         {
             string selectedTexture = part.SelectedTextureName;
             bool srgb = part.UsesSrgbBaseTexture;
-            BitmapSource bitmap = TextureUtils.ResolveTexture(part.AllTextures, selectedTexture);
+            Bitmap bitmap = TextureUtils.ResolveTexture(part.AllTextures, selectedTexture);
             if (resources.TextureResolved &&
                 resources.LoadedTextureKey == selectedTexture &&
                 resources.LoadedBitmapSrgb == srgb && ReferenceEquals(resources.LoadedBitmap, bitmap))
@@ -330,7 +330,7 @@ namespace AssetsManager.Services.Viewer.Rendering.Core
             resources.LoadedBitmap = bitmap;
             if (resources.LoadedBitmap == null) return;
 
-            GlRetainedTextureCache<BitmapSource> cache = srgb ? _sharedSrgbTextures : _sharedTextures;
+            GlRetainedTextureCache<Bitmap> cache = srgb ? _sharedSrgbTextures : _sharedTextures;
             resources.Texture = AcquireTexture(
                 cache,
                 resources.LoadedBitmap,
@@ -343,12 +343,12 @@ namespace AssetsManager.Services.Viewer.Rendering.Core
             srgb ? InternalFormat.Srgb8Alpha8 : InternalFormat.Rgba8;
 
         private static uint AcquireTexture(
-            GlRetainedTextureCache<BitmapSource> textures,
-            BitmapSource bitmap,
+            GlRetainedTextureCache<Bitmap> textures,
+            Bitmap bitmap,
             Func<uint> upload)
         {
             // Include the generated mip chain in the idle-memory budget.
-            return textures.Acquire(bitmap, GlRetainedTextureCache<BitmapSource>.MipChainBytes(bitmap.PixelWidth, bitmap.PixelHeight), upload);
+            return textures.Acquire(bitmap, GlRetainedTextureCache<Bitmap>.MipChainBytes(bitmap.PixelSize.Width, bitmap.PixelSize.Height), upload);
         }
 
         private void ReleasePart(ModelPart part)
@@ -373,7 +373,7 @@ namespace AssetsManager.Services.Viewer.Rendering.Core
 
         private void ReleaseBaseTexture(PartResources resources)
         {
-            GlRetainedTextureCache<BitmapSource> cache =
+            GlRetainedTextureCache<Bitmap> cache =
                 resources.LoadedBitmapSrgb ? _sharedSrgbTextures : _sharedTextures;
             cache.Release(resources.LoadedBitmap);
             resources.Texture = 0;
@@ -383,7 +383,7 @@ namespace AssetsManager.Services.Viewer.Rendering.Core
 
         private void ReleaseProgramTextures(PartResources resources)
         {
-            foreach (BitmapSource bitmap in resources.LoadedProgramBitmaps.Values)
+            foreach (Bitmap bitmap in resources.LoadedProgramBitmaps.Values)
                 _sharedTextures.Release(bitmap);
             resources.ProgramTextures.Clear();
             resources.ProgramTextureKeyByPath.Clear();
@@ -433,25 +433,11 @@ namespace AssetsManager.Services.Viewer.Rendering.Core
         }
 
         private uint UploadTexture(
-            BitmapSource bitmap,
+            Bitmap bitmap,
             TextureWrapMode wrapMode = TextureWrapMode.Repeat,
             InternalFormat internalFormat = InternalFormat.Rgba8)
         {
-            if (bitmap.Format != PixelFormats.Bgra32)
-            {
-                var converted = new FormatConvertedBitmap();
-                converted.BeginInit();
-                converted.Source = bitmap;
-                converted.DestinationFormat = PixelFormats.Bgra32;
-                converted.EndInit();
-                bitmap = converted;
-            }
-
-            int width = bitmap.PixelWidth;
-            int height = bitmap.PixelHeight;
-            int stride = width * 4;
-            byte[] pixels = new byte[height * stride];
-            bitmap.CopyPixels(pixels, stride, 0);
+            var (width, height, pixels) = GlBitmapPixels.ToBgra32(bitmap);
 
             uint texture = _gl.GenTexture();
             _gl.BindTexture(TextureTarget.Texture2D, texture);

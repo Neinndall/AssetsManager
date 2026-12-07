@@ -4,10 +4,11 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using System.Windows;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
-using System.Windows.Media.Media3D;
+using Avalonia;
+using Avalonia.Media;
+using Vector3D = AssetsManager.Utils.Viewport.Vector3D;
+using Avalonia.Media.Imaging;
+using AssetsManager.Utils.Viewport;
 using LeagueToolkit.Core.Animation;
 using LeagueToolkit.Core.Mesh;
 using LeagueToolkit.Core.Meta;
@@ -166,7 +167,7 @@ namespace AssetsManager.Services.Viewer.Loading
 
                     var loadedTextures = loadDirectoryTextures
                         ? LoadTexturesFromDirectory(modelDirectory, cancellationToken)
-                        : new Dictionary<string, BitmapSource>(StringComparer.OrdinalIgnoreCase);
+                        : new Dictionary<string, Bitmap>(StringComparer.OrdinalIgnoreCase);
                     string[] selectableTextureKeys = loadedTextures.Keys.ToArray();
                     var materialTextures = await LoadMaterialTexturesAsync(
                         filePath,
@@ -198,9 +199,9 @@ namespace AssetsManager.Services.Viewer.Loading
             }, cancellationToken);
         }
 
-        private Dictionary<string, BitmapSource> LoadTexturesFromDirectory(string directoryPath, CancellationToken cancellationToken)
+        private Dictionary<string, Bitmap> LoadTexturesFromDirectory(string directoryPath, CancellationToken cancellationToken)
         {
-            var loadedTextures = new Dictionary<string, BitmapSource>(StringComparer.OrdinalIgnoreCase);
+            var loadedTextures = new Dictionary<string, Bitmap>(StringComparer.OrdinalIgnoreCase);
             var textureFiles = Directory.GetFiles(directoryPath, "*.*", SearchOption.TopDirectoryOnly)
                 .Where(path => path.EndsWith(".dds", StringComparison.OrdinalIgnoreCase) ||
                                path.EndsWith(".tex", StringComparison.OrdinalIgnoreCase))
@@ -217,11 +218,11 @@ namespace AssetsManager.Services.Viewer.Loading
             return loadedTextures;
         }
 
-        private void LoadTextureFile(string texturePath, Dictionary<string, BitmapSource> loadedTextures)
+        private void LoadTextureFile(string texturePath, Dictionary<string, Bitmap> loadedTextures)
         {
             try
             {
-                BitmapSource loadedTexture = ViewerTextureLoadingCache.LoadFile(texturePath, viewer: true, _logService);
+                Bitmap loadedTexture = ViewerTextureLoadingCache.LoadFile(texturePath, viewer: true, _logService);
                 if (loadedTexture != null)
                 {
                     string textureKey = PathUtils.TruncateAtDot(Path.GetFileNameWithoutExtension(texturePath));
@@ -261,7 +262,7 @@ namespace AssetsManager.Services.Viewer.Loading
 
         private async Task<SceneModel> CreateSceneModel(
             SkinnedMesh skinnedMesh,
-            Dictionary<string, BitmapSource> loadedTextures,
+            Dictionary<string, Bitmap> loadedTextures,
             IReadOnlyCollection<string> selectableTextureKeys,
             string modelName,
             SknMaterialTextureResolution materialTextures,
@@ -296,7 +297,7 @@ namespace AssetsManager.Services.Viewer.Loading
                 var subIndices = indices.Slice(rangeObj.StartIndex, rangeObj.IndexCount);
                 var vertexMap = new Dictionary<int, int>();
                 var subPositions = new List<Point3D>();
-                var subTexCoords = new List<System.Windows.Point>();
+                var subTexCoords = new List<Avalonia.Point>();
                 var subNormals = normals == null ? null : new List<Vector3D>();
                 var sourceVertexIndices = new List<int>();
                 var triangleIndices = new int[rangeObj.IndexCount];
@@ -318,7 +319,7 @@ namespace AssetsManager.Services.Viewer.Loading
                         localIndex = subPositions.Count;
                         vertexMap[sourceIndex] = localIndex;
                         subPositions.Add(new Point3D(p.X, p.Y, p.Z));
-                        subTexCoords.Add(new System.Windows.Point(uv.X, uv.Y));
+                        subTexCoords.Add(new Avalonia.Point(uv.X, uv.Y));
                         if (subNormals != null)
                         {
                             System.Numerics.Vector3 normal = normals[sourceIndex];
@@ -356,7 +357,7 @@ namespace AssetsManager.Services.Viewer.Loading
                 skeleton = new RigResource(stream);
             }
 
-            return await Application.Current.Dispatcher.InvokeAsync(() =>
+            return await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(() =>
             {
                 var sceneModel = new SceneModel
                 {
@@ -427,7 +428,7 @@ namespace AssetsManager.Services.Viewer.Loading
 
         internal async Task<SknMaterialTextureResolution> LoadMaterialTexturesAsync(
             string assetPath,
-            Dictionary<string, BitmapSource> loadedTextures,
+            Dictionary<string, Bitmap> loadedTextures,
             bool loadReferencedTextures,
             string explicitSkinBinPath = null,
             string targetSknPath = null,
@@ -552,7 +553,7 @@ namespace AssetsManager.Services.Viewer.Loading
                                 cancellationToken);
                             if (textureAsset == null)
                                 continue;
-                            BitmapSource bitmap = await ViewerTextureLoadingCache.LoadAssetAsync(
+                            Bitmap bitmap = await ViewerTextureLoadingCache.LoadAssetAsync(
                                 textureAsset, _assetResolver, texturePath, cancellationToken);
                             if (bitmap == null)
                                 continue;
@@ -663,7 +664,7 @@ namespace AssetsManager.Services.Viewer.Loading
             string MaterialName,
             Point3D[] Positions,
             int[] TriangleIndices,
-            System.Windows.Point[] TextureCoordinates,
+            Avalonia.Point[] TextureCoordinates,
             Vector3D[] Normals,
             int[] SourceVertexIndices,
             ModelMaterialDefinition MaterialDefinition);

@@ -6,7 +6,7 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using System.Windows.Media.Imaging;
+using Avalonia.Media.Imaging;
 using AssetsManager.Services.Core;
 using AssetsManager.Services.Hashes;
 using AssetsManager.Services.Viewer.Animation;
@@ -154,7 +154,7 @@ namespace AssetsManager.Services.Viewer.Loading
                 binEntryResolver,
                 targetSknPath);
 
-            IReadOnlyDictionary<string, BitmapSource> textures = await LoadTexturesAsync(
+            IReadOnlyDictionary<string, Bitmap> textures = await LoadTexturesAsync(
                 metadata.ReferencedTexturePaths,
                 projectRoot,
                 cancellationToken);
@@ -293,7 +293,7 @@ namespace AssetsManager.Services.Viewer.Loading
             }
         }
 
-        private async Task<IReadOnlyDictionary<string, BitmapSource>> LoadTexturesAsync(
+        private async Task<IReadOnlyDictionary<string, Bitmap>> LoadTexturesAsync(
             IEnumerable<string> textureKeys,
             string projectRoot,
             CancellationToken cancellationToken)
@@ -303,7 +303,7 @@ namespace AssetsManager.Services.Viewer.Loading
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .ToArray();
             if (keys.Length == 0)
-                return new Dictionary<string, BitmapSource>(StringComparer.OrdinalIgnoreCase);
+                return new Dictionary<string, Bitmap>(StringComparer.OrdinalIgnoreCase);
 
             var keyedReferences = keys
                 .Select(key => (Key: key, Reference: MapAssetReference.FromAuthoredPath(key)))
@@ -315,7 +315,7 @@ namespace AssetsManager.Services.Viewer.Loading
                     projectRoot,
                     cancellationToken);
 
-            var loaded = new ConcurrentDictionary<string, BitmapSource>(StringComparer.OrdinalIgnoreCase);
+            var loaded = new ConcurrentDictionary<string, Bitmap>(StringComparer.OrdinalIgnoreCase);
             using var gate = new SemaphoreSlim(MaxConcurrentTextureLoads, MaxConcurrentTextureLoads);
             Task[] tasks = keyedReferences
                 .GroupBy(item => item.Reference)
@@ -329,7 +329,7 @@ namespace AssetsManager.Services.Viewer.Loading
                     await gate.WaitAsync(cancellationToken);
                     try
                     {
-                        BitmapSource bitmap = await ViewerTextureLoadingCache.LoadAssetAsync(
+                        Bitmap bitmap = await ViewerTextureLoadingCache.LoadAssetAsync(
                             asset, _assetResolver, reference.VirtualPath ?? asset.VirtualPath, cancellationToken);
                         if (bitmap == null)
                             return;
@@ -355,7 +355,7 @@ namespace AssetsManager.Services.Viewer.Loading
 
             await Task.WhenAll(tasks);
             cancellationToken.ThrowIfCancellationRequested();
-            return new Dictionary<string, BitmapSource>(loaded, StringComparer.OrdinalIgnoreCase);
+            return new Dictionary<string, Bitmap>(loaded, StringComparer.OrdinalIgnoreCase);
         }
 
     }

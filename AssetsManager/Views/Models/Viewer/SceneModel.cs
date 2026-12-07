@@ -6,8 +6,7 @@ using System.ComponentModel;
 using System.Numerics;
 using System.Linq;
 using System.Runtime.CompilerServices;
-using System.Windows;
-using System.Windows.Media.Media3D;
+using AssetsManager.Utils.Viewport;
 using LeagueToolkit.Core.Animation;
 using LeagueToolkit.Core.Mesh;
 using AssetsManager.Utils.Framework;
@@ -305,7 +304,7 @@ namespace AssetsManager.Views.Models.Viewer
 
             if (_parts != null)
             {
-                var uniqueTextureDicts = new List<Dictionary<string, System.Windows.Media.Imaging.BitmapSource>>();
+                var uniqueTextureDicts = new List<Dictionary<string, Avalonia.Media.Imaging.Bitmap>>();
                 foreach (var part in _parts)
                 {
                     if (part.AllTextures != null && !uniqueTextureDicts.Contains(part.AllTextures))

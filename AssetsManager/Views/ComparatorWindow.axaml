@@ -1,0 +1,23 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:icons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+             xmlns:comp="clr-namespace:AssetsManager.Views.Controls.Comparator"
+             x:Class="AssetsManager.Views.ComparatorWindow">
+
+  <Grid RowDefinitions="Auto,*">
+    <!-- HERO HEADER -->
+    <Border Grid.Row="0" Classes="hero" Margin="4,0,4,12">
+      <Grid ColumnDefinitions="Auto,*">
+        <Border Grid.Column="0" Background="#0E2438" BorderBrush="#1C3D5A" BorderThickness="1" CornerRadius="10" Width="44" Height="44" Margin="0,0,14,0">
+          <icons:MaterialIcon Kind="FileCompare" Width="22" Height="22" Foreground="#38BDF8" HorizontalAlignment="Center" VerticalAlignment="Center" />
+        </Border>
+        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+          <TextBlock Text="WAD Comparator" FontSize="20" FontWeight="SemiBold" Foreground="#F1F5F9" />
+          <TextBlock Text="Deep differential analysis between WAD versions, snapshots and patches with visual &amp; JSON diff viewers." FontSize="12" Foreground="#94A3B8" />
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <comp:WadComparisonControl x:Name="ComparisonControl" Grid.Row="1" Margin="4,0,4,0" />
+  </Grid>
+</UserControl>

@@ -2,8 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
-using System.Windows;
-using System.Windows.Media;
+using Avalonia.Media;
 
 namespace AssetsManager.Views.Models.News
 {
@@ -25,30 +24,29 @@ namespace AssetsManager.Views.Models.News
                                     ActionUrl.Contains("youtu.be/", StringComparison.OrdinalIgnoreCase));
         public bool HasImage => !string.IsNullOrEmpty(ImageUrl);
 
-        public Brush CategoryBrush => ResolveCategoryBrush(CategoryId);
+        public IBrush CategoryBrush => ResolveCategoryBrush(CategoryId);
 
         public string DescriptionDisplay => string.IsNullOrWhiteSpace(Description) ? "No description available for this article." : Description;
 
-        private static readonly Dictionary<string, string> CategoryBrushKeys = new(StringComparer.OrdinalIgnoreCase)
+        private static readonly Dictionary<string, string> CategoryColorHexes = new(StringComparer.OrdinalIgnoreCase)
         {
-            ["dev"] = "AccentBlue",
-            ["esports"] = "AccentOrange",
-            ["game-updates"] = "AccentGreen",
-            ["lore"] = "AccentPurple",
-            ["media"] = "AccentRed",
-            ["patch_notes"] = "AccentYellow",
-            ["merch"] = "AccentTeal",
-            ["community"] = "AccentBrush"
+            ["dev"] = "#38BDF8",
+            ["esports"] = "#F59E0B",
+            ["game-updates"] = "#34D399",
+            ["lore"] = "#818CF8",
+            ["media"] = "#F87171",
+            ["patch_notes"] = "#E8C468",
+            ["merch"] = "#2DD4BF",
+            ["community"] = "#38BDF8"
         };
 
-        private static Brush ResolveCategoryBrush(string categoryId)
+        private static IBrush ResolveCategoryBrush(string categoryId)
         {
-            if (!string.IsNullOrEmpty(categoryId) && CategoryBrushKeys.TryGetValue(categoryId, out var key))
+            if (!string.IsNullOrEmpty(categoryId) && CategoryColorHexes.TryGetValue(categoryId, out var hex))
             {
-                var resource = Application.Current?.TryFindResource(key) as Brush;
-                if (resource != null) return resource;
+                return new SolidColorBrush(Color.Parse(hex));
             }
-            return Application.Current?.TryFindResource("AccentBrush") as Brush ?? Brushes.DodgerBlue;
+            return new SolidColorBrush(Color.Parse("#38BDF8"));
         }
 
         /// <summary>

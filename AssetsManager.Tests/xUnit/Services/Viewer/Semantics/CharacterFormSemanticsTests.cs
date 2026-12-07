@@ -3,7 +3,7 @@ using AssetsManager.Services.Viewer.Semantics;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Windows.Media.Media3D;
+using AssetsManager.Utils.Viewport;
 using AssetsManager.Services.Viewer.Vfx.Composition;
 using AssetsManager.Services.Viewer.Vfx.Loading;
 using AssetsManager.Services.Viewer.Vfx.Parsing;

@@ -77,8 +77,7 @@ namespace AssetsManager.Tests.Diagnostics.Viewer
 
             if (args.Contains("--wpf-navigation") || args.Contains("--wpf-input-flood"))
             {
-                await MapWpfFrameBenchDiagnostic.Run(settings, scene, runtime, textures, programs, lightmaps,
-                    args.Contains("--wpf-input-flood"));
+                Console.WriteLine("Legacy WPF frame benchmark removed.");
                 return;
             }
 

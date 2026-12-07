@@ -1,0 +1,186 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:icons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+             xmlns:models="clr-namespace:AssetsManager.Views.Models.Monitor"
+             xmlns:utils="clr-namespace:AssetsManager.Utils"
+             x:Class="AssetsManager.Views.Controls.Monitor.AssetTrackerControl">
+
+  <Grid RowDefinitions="Auto,Auto,Auto,Auto,*">
+    <!-- 1. CATEGORY & SEQUENCE CONFIGURATION CARD -->
+    <Border Grid.Row="0" Classes="panel" Padding="16,12" Margin="0,0,0,10">
+      <StackPanel Spacing="10">
+        <!-- Row 1: Tracked Category -->
+        <Grid ColumnDefinitions="*,Auto">
+          <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+            <Border Background="#241D0E" BorderBrush="#4D3B12" BorderThickness="1" CornerRadius="9" Width="38" Height="38">
+              <icons:MaterialIcon Kind="ShapeOutline" Width="19" Height="19" Foreground="#F59E0B" HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Border>
+            <StackPanel VerticalAlignment="Center" Spacing="1">
+              <TextBlock Text="Tracked Category" FontSize="13" FontWeight="SemiBold" Foreground="#F1F5F9" />
+              <TextBlock Text="Select the Riot CDN asset category to probe and monitor" FontSize="11" Foreground="#94A3B8" />
+            </StackPanel>
+          </StackPanel>
+
+          <ComboBox x:Name="CategoryComboBox"
+                    Grid.Column="1"
+                    Width="250"
+                    MaxDropDownHeight="280"
+                    DisplayMemberBinding="{Binding Name}"
+                    SelectionChanged="CategoryComboBox_SelectionChanged"
+                    VerticalAlignment="Center" />
+        </Grid>
+
+        <Border Height="1" Background="#1C2433" Opacity="0.7" />
+
+        <!-- Row 2: Start Sequence ID -->
+        <Grid ColumnDefinitions="*,Auto">
+          <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+            <Border Background="#0D1929" BorderBrush="#1C3454" BorderThickness="1" CornerRadius="9" Width="38" Height="38">
+              <icons:MaterialIcon Kind="Numeric" Width="19" Height="19" Foreground="#38BDF8" HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Border>
+            <StackPanel VerticalAlignment="Center" Spacing="1">
+              <TextBlock Text="Start Sequence ID" FontSize="13" FontWeight="SemiBold" Foreground="#F1F5F9" />
+              <TextBlock Text="Force CDN scanning to start from a specific numeric ID" FontSize="11" Foreground="#94A3B8" />
+            </StackPanel>
+          </StackPanel>
+
+          <TextBox Grid.Column="1"
+                   Width="250"
+                   Text="{Binding SelectedCategory.Start, Mode=TwoWay}"
+                   Watermark="Starting asset ID..."
+                   VerticalAlignment="Center" />
+        </Grid>
+      </StackPanel>
+    </Border>
+
+    <!-- 2. 5 UNIFIED COHESIVE ACTION CARDS -->
+    <Grid Grid.Row="1" ColumnDefinitions="*,10,*,10,*,10,*,10,*" Margin="0,0,0,10" IsEnabled="{Binding !IsBusy}">
+      <Button Grid.Column="0" Classes="util-card" Height="72" Padding="10,8" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" Click="SyncCatalogButton_Click">
+        <StackPanel VerticalAlignment="Center" Spacing="3">
+          <icons:MaterialIcon Kind="Sync" Width="19" Height="19" Foreground="#38BDF8" HorizontalAlignment="Center" />
+          <TextBlock Text="Fetch Catalog" FontSize="12" FontWeight="SemiBold" Foreground="#F1F5F9" HorizontalAlignment="Center" />
+          <TextBlock Text="Read client API" FontSize="10" Foreground="#64748B" HorizontalAlignment="Center" />
+        </StackPanel>
+      </Button>
+
+      <Button Grid.Column="2" Classes="util-card" Height="72" Padding="10,8" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" Click="ScanForward_Click">
+        <StackPanel VerticalAlignment="Center" Spacing="3">
+          <icons:MaterialIcon Kind="Radar" Width="19" Height="19" Foreground="#818CF8" HorizontalAlignment="Center" />
+          <TextBlock Text="Scan CDN" FontSize="12" FontWeight="SemiBold" Foreground="#F1F5F9" HorizontalAlignment="Center" />
+          <TextBlock Text="Check new assets" FontSize="10" Foreground="#64748B" HorizontalAlignment="Center" />
+        </StackPanel>
+      </Button>
+
+      <Button Grid.Column="4" Classes="util-card" Height="72" Padding="10,8" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" Click="LoadMore_Click">
+        <StackPanel VerticalAlignment="Center" Spacing="3">
+          <icons:MaterialIcon Kind="PlusBoxMultipleOutline" Width="19" Height="19" Foreground="#A78BFA" HorizontalAlignment="Center" />
+          <TextBlock Text="Load More" FontSize="12" FontWeight="SemiBold" Foreground="#F1F5F9" HorizontalAlignment="Center" />
+          <TextBlock Text="Fetch next batch" FontSize="10" Foreground="#64748B" HorizontalAlignment="Center" />
+        </StackPanel>
+      </Button>
+
+      <Button Grid.Column="6" Classes="util-card" Height="72" Padding="10,8" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" Click="DownloadAll_Click">
+        <StackPanel VerticalAlignment="Center" Spacing="3">
+          <icons:MaterialIcon Kind="DownloadOutline" Width="19" Height="19" Foreground="#34D399" HorizontalAlignment="Center" />
+          <TextBlock Text="Download All" FontSize="12" FontWeight="SemiBold" Foreground="#F1F5F9" HorizontalAlignment="Center" />
+          <TextBlock Text="Save found images" FontSize="10" Foreground="#64748B" HorizontalAlignment="Center" />
+        </StackPanel>
+      </Button>
+
+      <Button Grid.Column="8" Classes="util-card" Height="72" Padding="10,8" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" Click="CleanFound_Click">
+        <StackPanel VerticalAlignment="Center" Spacing="3">
+          <icons:MaterialIcon Kind="Broom" Width="19" Height="19" Foreground="#F87171" HorizontalAlignment="Center" />
+          <TextBlock Text="Clean Found" FontSize="12" FontWeight="SemiBold" Foreground="#F87171" HorizontalAlignment="Center" />
+          <TextBlock Text="Reset found list" FontSize="10" Foreground="#64748B" HorizontalAlignment="Center" />
+        </StackPanel>
+      </Button>
+    </Grid>
+
+    <!-- 3. BUSY / CANCEL BAR -->
+    <Grid Grid.Row="2" ColumnDefinitions="*,Auto" IsVisible="{Binding IsBusy}" Margin="0,0,0,10">
+      <ProgressBar Grid.Column="0" IsIndeterminate="True" VerticalAlignment="Center" Margin="0,0,12,0" />
+      <Button Grid.Column="1" Classes="danger" Padding="12,5" Click="CancelButton_Click" Content="Cancel" />
+    </Grid>
+
+    <!-- 4. SUMMARY & INLINE PAGINATION HEADER -->
+    <Grid Grid.Row="3" ColumnDefinitions="Auto,*,Auto" Margin="0,0,0,10">
+      <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+        <Border Classes="metric-pill">
+          <TextBlock Text="{Binding Assets.Count, StringFormat='{}{0} tracked items'}" FontSize="11" FontWeight="SemiBold" Foreground="#38BDF8" />
+        </Border>
+      </StackPanel>
+
+      <StackPanel x:Name="PaginationBar" Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" IsVisible="False">
+        <Button x:Name="BtnPrevPage" Classes="subtle" Padding="8,5" Click="PrevPage_Click">
+          <icons:MaterialIcon Kind="ChevronLeft" Width="15" Height="15" />
+        </Button>
+        <TextBlock x:Name="TxtPageInfo" FontSize="11.5" Foreground="#94A3B8" VerticalAlignment="Center" Margin="4,0" />
+        <Button x:Name="BtnNextPage" Classes="subtle" Padding="8,5" Click="NextPage_Click">
+          <icons:MaterialIcon Kind="ChevronRight" Width="15" Height="15" />
+        </Button>
+      </StackPanel>
+    </Grid>
+
+    <!-- 5. DISCOVERED CDN ASSETS GRID -->
+    <Grid Grid.Row="4">
+      <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <ItemsControl x:Name="AssetsItemsControl" ItemsSource="{Binding Paginator.PagedItems}" Margin="0,0,8,12">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <UniformGrid Columns="4" VerticalAlignment="Top" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="models:TrackedAsset">
+              <Border Classes="panel" Padding="12" Margin="0,0,10,10">
+                <StackPanel Spacing="9">
+                  <!-- Image preview with placeholder and top-right status pill -->
+                  <Border Background="#0A0E16" BorderBrush="#1C2433" BorderThickness="1" CornerRadius="8" Height="132" ClipToBounds="True">
+                    <Grid>
+                      <icons:MaterialIcon Kind="ImageOutline" Width="38" Height="38" Foreground="#1E293B" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                      <Image utils:RemoteImageLoader.SourceUrl="{Binding Thumbnail}" Stretch="Uniform" />
+                      <Border VerticalAlignment="Top" HorizontalAlignment="Right" Margin="7" Padding="7,3" CornerRadius="6" Background="#CC0D1117" BorderBrush="#1C2433" BorderThickness="1">
+                        <StackPanel Orientation="Horizontal" Spacing="4">
+                          <icons:MaterialIcon Kind="{Binding StatusIconKind}" Width="12" Height="12" Foreground="{Binding StatusAccentBrush}" VerticalAlignment="Center" />
+                          <TextBlock Text="{Binding Status}" FontSize="10" FontWeight="SemiBold" Foreground="{Binding StatusAccentBrush}" VerticalAlignment="Center" />
+                        </StackPanel>
+                      </Border>
+                    </Grid>
+                  </Border>
+
+                  <!-- Title & ID -->
+                  <StackPanel Spacing="2">
+                    <TextBlock Text="{Binding DisplayName}" FontSize="12.5" FontWeight="SemiBold" Foreground="#F1F5F9" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Url}" />
+                    <TextBlock Text="{Binding AssetId, StringFormat='ID #{0}'}" FontSize="10.5" Foreground="#64748B" />
+                  </StackPanel>
+
+                  <!-- Actions -->
+                  <Grid ColumnDefinitions="Auto,*,Auto">
+                    <Button Grid.Column="0" Classes="subtle" Tag="{Binding}" Click="CopyUrl_Click" Padding="7,5" ToolTip.Tip="Copy CDN URL">
+                      <icons:MaterialIcon Kind="ContentCopy" Width="13" Height="13" Foreground="#94A3B8" />
+                    </Button>
+                    <Button Grid.Column="1" Classes="accent" Margin="6,0" HorizontalAlignment="Stretch" Tag="{Binding}" IsEnabled="{Binding CanDownload}" Click="SaveAsset_Click" Padding="8,5">
+                      <StackPanel Orientation="Horizontal" Spacing="5" HorizontalAlignment="Center">
+                        <icons:MaterialIcon Kind="DownloadOutline" Width="13" Height="13" Foreground="#FFFFFF" />
+                        <TextBlock Text="Save" FontSize="11" VerticalAlignment="Center" />
+                      </StackPanel>
+                    </Button>
+                    <Button Grid.Column="2" Classes="ghost" Tag="{Binding}" Click="RemoveAsset_Click" Padding="6,5" ToolTip.Tip="Remove asset">
+                      <icons:MaterialIcon Kind="Close" Width="14" Height="14" Foreground="#F87171" />
+                    </Button>
+                  </Grid>
+                </StackPanel>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </ScrollViewer>
+
+      <StackPanel x:Name="EmptyTrackerState" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8" IsVisible="False" IsHitTestVisible="False">
+        <icons:MaterialIcon Kind="Radar" Width="40" Height="40" Foreground="#2A364B" HorizontalAlignment="Center" />
+        <TextBlock Text="No CDN assets discovered yet" FontSize="14" FontWeight="SemiBold" Foreground="#94A3B8" HorizontalAlignment="Center" />
+        <TextBlock Text="Click Scan CDN or Fetch Catalog above to probe Riot CDN assets for this category." FontSize="12" Foreground="#64748B" HorizontalAlignment="Center" />
+      </StackPanel>
+    </Grid>
+  </Grid>
+</UserControl>

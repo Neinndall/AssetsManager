@@ -189,7 +189,10 @@
             wavesurfer.setVolume(e.target.value);
         };
 
+        let currentSpeed = 1.0;
+
         function setSpeed(speed) {
+            currentSpeed = speed;
             wavesurfer.setPlaybackRate(speed);
             document.querySelectorAll('.speed-badge').forEach(b => {
                 b.classList.remove('active');
@@ -218,8 +221,21 @@
         wavesurfer.on('ready', (d) => {
             durTime.innerText = formatTime(d);
             wavesurfer.setVolume(volumeSlider.value);
+            wavesurfer.setPlaybackRate(currentSpeed);
             if (window.shouldAutoplay) wavesurfer.play();
         });
+
+        window.loadTrack = (url, displayName, extLabel, autoplay) => {
+            const nameEl = document.querySelector('.file-name');
+            const metaEl = document.querySelector('.file-meta');
+            if (nameEl) nameEl.textContent = displayName || '';
+            if (metaEl) metaEl.textContent = 'Audio Asset • ' + (extLabel || 'AUDIO');
+            curTime.innerText = '0:00';
+            durTime.innerText = '0:00';
+            window.shouldAutoplay = !!autoplay;
+            wavesurfer.pause();
+            wavesurfer.load(url);
+        };
 
         window.playMedia = () => wavesurfer.play();
         window.shouldAutoplay = true;

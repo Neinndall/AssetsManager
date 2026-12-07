@@ -1,7 +1,7 @@
 using System;
 using System.IO;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
+using Avalonia.Media;
+using Avalonia.Media.Imaging;
 using AssetsManager.Utils;
 
 namespace AssetsManager.Tests.Diagnostics.Viewer
@@ -26,13 +26,13 @@ namespace AssetsManager.Tests.Diagnostics.Viewer
                 Console.WriteLine($"[Texture] {args[0]} is neither a file nor an installed asset.");
                 return;
             }
-            BitmapSource image = TextureUtils.LoadViewerTexture(stream, Path.GetExtension(args[0]));
-            BitmapSource bgra = image.Format == PixelFormats.Bgra32
+            Bitmap image = TextureUtils.LoadViewerTexture(stream, Path.GetExtension(args[0]));
+            Bitmap bgra = true
                 ? image
-                : new FormatConvertedBitmap(image, PixelFormats.Bgra32, null, 0);
+                : image;
 
-            int stride = bgra.PixelWidth * 4;
-            byte[] pixels = new byte[stride * bgra.PixelHeight];
+            int stride = bgra.PixelSize.Width * 4;
+            byte[] pixels = new byte[stride * bgra.PixelSize.Height];
             bgra.CopyPixels(pixels, stride, 0);
             byte[] alpha = new byte[pixels.Length];
             int transparent = 0;
@@ -45,10 +45,10 @@ namespace AssetsManager.Tests.Diagnostics.Viewer
             }
 
             Save(bgra, args[1]);
-            Save(BitmapSource.Create(bgra.PixelWidth, bgra.PixelHeight, 96, 96, PixelFormats.Bgra32, null, alpha, stride),
+            Save(AvaloniaTestBitmapHelpers.CreateBgra32Bitmap(bgra.PixelSize.Width, bgra.PixelSize.Height, alpha, stride),
                 Path.ChangeExtension(args[1], ".alpha.png"));
             Console.WriteLine(
-                $"[Texture] {bgra.PixelWidth}x{bgra.PixelHeight} source={image.Format} " +
+                $"[Texture] {bgra.PixelSize.Width}x{bgra.PixelSize.Height} source={image.Format} " +
                 $"alphaBelowHalf={transparent * 100.0 / (pixels.Length / 4):0.#}%");
         }
 
@@ -66,12 +66,9 @@ namespace AssetsManager.Tests.Diagnostics.Viewer
             return null;
         }
 
-        private static void Save(BitmapSource bitmap, string path)
+        private static void Save(Bitmap bitmap, string path)
         {
-            var encoder = new PngBitmapEncoder();
-            encoder.Frames.Add(BitmapFrame.Create(bitmap));
-            using FileStream output = File.Create(path);
-            encoder.Save(output);
+            bitmap.SavePng(path);
         }
     }
 }

@@ -1,7 +1,7 @@
 using System;
 using System.ComponentModel;
 using System.Linq;
-using System.Windows;
+using Avalonia;
 using AssetsManager.Services.Viewer.Semantics;
 
 namespace AssetsManager.Views.Models.Viewer;

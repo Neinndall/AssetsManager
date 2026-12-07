@@ -58,10 +58,10 @@ public sealed class BlockTextureDataTests
         Assert.Equal(decoded.Count, image.MipLevels.Count);
         for (int level = 0; level < decoded.Count; level++)
         {
-            var expected = new byte[decoded[level].PixelWidth * decoded[level].PixelHeight * 4];
+            var expected = new byte[decoded[level].PixelSize.Width * decoded[level].PixelSize.Height * 4];
             var actual = new byte[expected.Length];
-            decoded[level].CopyPixels(expected, decoded[level].PixelWidth * 4, 0);
-            image.MipLevels[level].CopyPixels(actual, decoded[level].PixelWidth * 4, 0);
+            decoded[level].CopyPixels(expected, decoded[level].PixelSize.Width * 4, 0);
+            image.MipLevels[level].CopyPixels(actual, decoded[level].PixelSize.Width * 4, 0);
             Assert.Equal(expected, actual);
         }
         long kept = blocks.Levels.Sum(level => (long)level.Data.Length);
@@ -76,7 +76,7 @@ public sealed class BlockTextureDataTests
         using var stream = new MemoryStream(Tex(format, width, height));
         var blocks = BlockTextureData.TryReadTex(stream, requested);
         var decoded = TextureUtils.LoadViewerTextureMipChain(stream, ".tex", requested);
-        Assert.Equal(decoded.Select(level => (level.PixelWidth, level.PixelHeight)),
+        Assert.Equal(decoded.Select(level => (level.PixelSize.Width, level.PixelSize.Height)),
             blocks.Levels.Select(level => (level.Width, level.Height)));
         foreach (var level in blocks.Levels)
             Assert.Equal(((level.Width + 3) / 4) * ((level.Height + 3) / 4) * (format == 12 ? 16 : 8), level.Data.Length);

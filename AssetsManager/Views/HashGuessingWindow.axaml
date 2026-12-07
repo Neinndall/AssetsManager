@@ -1,0 +1,222 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:icons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+             xmlns:models="clr-namespace:AssetsManager.Views.Models.Hashes"
+             x:Class="AssetsManager.Views.HashGuessingWindow">
+
+  <Grid RowDefinitions="Auto,*">
+    <!-- HERO HEADER -->
+    <Border Grid.Row="0" Classes="hero" Margin="4,0,4,12">
+      <Grid ColumnDefinitions="Auto,*,Auto">
+        <Border Grid.Column="0" Background="#241D0E" BorderBrush="#4D3B12" BorderThickness="1" CornerRadius="10" Width="44" Height="44" Margin="0,0,14,0">
+          <icons:MaterialIcon Kind="FlaskOutline" Width="22" Height="22" Foreground="#EAB308" HorizontalAlignment="Center" VerticalAlignment="Center" />
+        </Border>
+
+        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+          <StackPanel Orientation="Horizontal" Spacing="10">
+            <TextBlock Text="Hash Guessing Lab" FontSize="20" FontWeight="SemiBold" Foreground="#F1F5F9" />
+            <Border Classes="metric-pill" VerticalAlignment="Center">
+              <TextBlock x:Name="TxtUnknownCount" Text="0 unknowns" FontSize="10.5" FontWeight="Bold" Foreground="#EAB308" />
+            </Border>
+          </StackPanel>
+          <TextBlock x:Name="TxtUnknownBreakdown" Text="Select a domain and strategy to discover unknown WAD, BIN and RST hashes." FontSize="11.5" Foreground="#94A3B8" />
+        </StackPanel>
+
+        <!-- Domain & Scope Controls -->
+        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+          <StackPanel Orientation="Horizontal" Spacing="4">
+            <Button x:Name="BtnDomainGame" Classes="pill active" Content="GAME" Tag="0" Click="DomainButton_Click" />
+            <Button x:Name="BtnDomainLcu" Classes="pill" Content="LCU" Tag="1" Click="DomainButton_Click" />
+            <Button x:Name="BtnDomainBin" Classes="pill" Content="BIN" Tag="2" Click="DomainButton_Click" />
+            <Button x:Name="BtnDomainRst" Classes="pill" Content="RST" Tag="3" Click="DomainButton_Click" />
+          </StackPanel>
+
+          <ComboBox x:Name="ScopeSelector" Width="118" SelectedIndex="0" SelectionChanged="ScopeSelector_SelectionChanged">
+            <ComboBoxItem Content="All Unknowns" />
+            <ComboBoxItem Content="Current Patch" />
+          </ComboBox>
+
+          <Button Classes="subtle" Click="ExportJson_Click" ToolTip.Tip="Export resolved matches as JSON">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <icons:MaterialIcon Kind="CodeJson" Width="15" Height="15" Foreground="#38BDF8" />
+              <TextBlock Text="Export" VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <!-- MAIN 2-COLUMN WORKBENCH -->
+    <Grid Grid.Row="1" ColumnDefinitions="360,6,*" Margin="4,0,4,0">
+      <!-- LEFT: ALGORITHM CATALOG + SUB-METHODS + RUN BUTTON -->
+      <Border Grid.Column="0" Classes="panel" Padding="12">
+        <Grid RowDefinitions="Auto,*,Auto,Auto">
+          <TextBlock Grid.Row="0" Text="STRATEGIES" Classes="section-title" Margin="4,0,0,8" />
+
+          <!-- Method Cards List -->
+          <ListBox x:Name="MethodsListBox"
+                   Grid.Row="1"
+                   ItemsSource="{Binding AvailableMethods}"
+                   SelectedItem="{Binding SelectedMethod, Mode=TwoWay}">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="models:HashMethodItemModel">
+                <Border Padding="10,9" CornerRadius="6">
+                  <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto">
+                    <icons:MaterialIcon Grid.Row="0" Grid.Column="0"
+                                        Kind="{Binding IconKind}"
+                                        Width="18" Height="18"
+                                        Foreground="{Binding BadgeBrush}"
+                                        Margin="0,0,10,0"
+                                        VerticalAlignment="Center" />
+                    <TextBlock Grid.Row="0" Grid.Column="1"
+                               Text="{Binding Name}"
+                               FontSize="12.5"
+                               FontWeight="SemiBold"
+                               Foreground="#F1F5F9"
+                               VerticalAlignment="Center" />
+                    <TextBlock Grid.Row="1" Grid.Column="1"
+                               Text="{Binding Description}"
+                               FontSize="11"
+                               Foreground="#94A3B8"
+                               TextWrapping="Wrap"
+                               Margin="0,4,0,0" />
+                  </Grid>
+                </Border>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+
+          <!-- Sub-Algorithms Checklist -->
+          <Border Grid.Row="2"
+                  Classes="well"
+                  Padding="10"
+                  Margin="0,10,0,10"
+                  MaxHeight="240"
+                  IsVisible="{Binding SelectedMethod.HasSubMethods, FallbackValue=False}">
+            <Grid RowDefinitions="Auto,*">
+              <Grid Grid.Row="0" ColumnDefinitions="*,Auto,Auto" Margin="2,0,2,8">
+                <TextBlock Grid.Column="0" Text="SUB-ALGORITHMS" Classes="section-title" VerticalAlignment="Center" />
+                <Button Grid.Column="1"
+                        Classes="ghost"
+                        Padding="6,4"
+                        Margin="0,0,2,0"
+                        ToolTip.Tip="Select all sub-algorithms"
+                        Click="SelectAllSubMethods_Click">
+                  <icons:MaterialIcon Kind="CheckboxMultipleMarkedOutline" Width="15" Height="15" Foreground="#38BDF8" />
+                </Button>
+                <Button Grid.Column="2"
+                        Classes="ghost"
+                        Padding="6,4"
+                        ToolTip.Tip="Deselect all sub-algorithms"
+                        Click="DeselectAllSubMethods_Click">
+                  <icons:MaterialIcon Kind="CheckboxMultipleBlankOutline" Width="15" Height="15" Foreground="#94A3B8" />
+                </Button>
+              </Grid>
+
+              <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                <ItemsControl ItemsSource="{Binding SelectedMethod.SubMethods}" Margin="0,0,6,0">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="models:HashMethodSubItemModel">
+                      <Border Background="#0E1420"
+                              BorderBrush="#182130"
+                              BorderThickness="1"
+                              CornerRadius="6"
+                              Padding="8,7"
+                              Margin="0,0,0,6">
+                        <CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay}"
+                                  VerticalContentAlignment="Top">
+                          <StackPanel Spacing="2" Margin="2,-1,0,0">
+                            <TextBlock Text="{Binding Name}"
+                                       FontSize="11.5"
+                                       FontWeight="SemiBold"
+                                       Foreground="#E2E8F0" />
+                            <TextBlock Text="{Binding Description}"
+                                       FontSize="10.5"
+                                       Foreground="#94A3B8"
+                                       TextWrapping="Wrap" />
+                          </StackPanel>
+                        </CheckBox>
+                      </Border>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </ScrollViewer>
+            </Grid>
+          </Border>
+
+          <!-- Run / Cancel Action Bar -->
+          <Grid Grid.Row="3" ColumnDefinitions="*,Auto" Margin="0,4,0,0">
+            <Button x:Name="BtnRunMethod"
+                    Grid.Column="0"
+                    Classes="accent"
+                    IsEnabled="{Binding !IsRunning}"
+                    Click="RunSelectedMethod_Click"
+                    HorizontalAlignment="Stretch">
+              <StackPanel Orientation="Horizontal" Spacing="7">
+                <icons:MaterialIcon Kind="Play" Width="16" Height="16" Foreground="#FFFFFF" />
+                <TextBlock Text="Run Selected Strategy" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+
+            <Button x:Name="BtnCancel"
+                    Grid.Column="1"
+                    Classes="danger"
+                    IsVisible="{Binding IsRunning}"
+                    Click="Cancel_Click"
+                    Margin="8,0,0,0"
+                    Content="Cancel" />
+          </Grid>
+        </Grid>
+      </Border>
+
+      <GridSplitter Grid.Column="1" Width="6" Background="Transparent" ResizeDirection="Columns" />
+
+      <!-- RIGHT: LIVE EXECUTION PROGRESS + RESOLVED MATCHES TABLE -->
+      <Border Grid.Column="2" Classes="panel" Padding="14">
+        <Grid RowDefinitions="Auto,Auto,*">
+          <!-- Execution Status & Progress -->
+          <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,8">
+            <TextBlock Grid.Column="0"
+                       Text="{Binding StatusText}"
+                       FontSize="12"
+                       FontWeight="Medium"
+                       Foreground="#CBD5E1"
+                       TextTrimming="CharacterEllipsis"
+                       VerticalAlignment="Center" />
+            <TextBlock Grid.Column="1"
+                       Text="{Binding ProgressText}"
+                       FontSize="11.5"
+                       FontWeight="Bold"
+                       Foreground="#38BDF8"
+                       Margin="10,0,0,0"
+                       VerticalAlignment="Center" />
+          </Grid>
+
+          <ProgressBar Grid.Row="1"
+                       Minimum="0"
+                       Maximum="100"
+                       Value="{Binding ProgressValue}"
+                       IsIndeterminate="{Binding IsProgressIndeterminate}"
+                       Margin="0,0,0,12" />
+
+          <!-- Results DataGrid -->
+          <DataGrid x:Name="ResultsDataGrid"
+                    Grid.Row="2"
+                    ItemsSource="{Binding Matches}"
+                    IsReadOnly="True"
+                    AutoGenerateColumns="False"
+                    CanUserResizeColumns="True"
+                    CanUserSortColumns="True">
+            <DataGrid.Columns>
+              <DataGridTextColumn Header="HASH" Binding="{Binding HashText}" Width="145" />
+              <DataGridTextColumn Header="RESOLVED PATH / VALUE" Binding="{Binding DisplayValue}" Width="*" />
+              <DataGridTextColumn Header="DOMAIN" Binding="{Binding DomainText}" Width="95" />
+              <DataGridTextColumn Header="STRATEGY" Binding="{Binding StrategyText}" Width="135" />
+              <DataGridTextColumn Header="SOURCE WAD" Binding="{Binding SourceWad}" Width="180" />
+            </DataGrid.Columns>
+          </DataGrid>
+        </Grid>
+      </Border>
+    </Grid>
+  </Grid>
+</UserControl>

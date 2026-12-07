@@ -3,7 +3,6 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Linq;
 using System.Runtime.CompilerServices;
-using System.Windows.Data;
 using AssetsManager.Services.Core;
 
 namespace AssetsManager.Views.Models.Notifications
@@ -18,7 +17,7 @@ namespace AssetsManager.Views.Models.Notifications
         public event PropertyChangedEventHandler PropertyChanged;
 
         public ObservableCollection<NotificationModel> Notifications => _notificationService.GetNotifications();
-        public ICollectionView FilteredNotifications { get; }
+        public ObservableCollection<NotificationModel> FilteredNotifications { get; } = new();
 
         public NotificationCategory? SelectedCategory
         {
@@ -35,8 +34,7 @@ namespace AssetsManager.Views.Models.Notifications
                     OnPropertyChanged(nameof(IsTrackerSelected));
                     OnPropertyChanged(nameof(IsUpdatesSelected));
                     OnPropertyChanged(nameof(IsNewsSelected));
-                    FilteredNotifications.Refresh();
-                    NotifyFilteredStateChanged();
+                    RefreshFiltered();
                 }
             }
         }
@@ -47,6 +45,7 @@ namespace AssetsManager.Views.Models.Notifications
         public bool IsTrackerSelected => _selectedCategory == NotificationCategory.Tracker;
         public bool IsUpdatesSelected => _selectedCategory == NotificationCategory.Updates;
         public bool IsNewsSelected => _selectedCategory == NotificationCategory.News;
+
         public string SelectedCategoryTitle => _selectedCategory switch
         {
             NotificationCategory.System => "SYSTEM NOTIFICATIONS",
@@ -56,8 +55,10 @@ namespace AssetsManager.Views.Models.Notifications
             NotificationCategory.News => "NEWS NOTIFICATIONS",
             _ => "ALL NOTIFICATIONS"
         };
-        public int FilteredNotificationCount => FilteredNotifications.Cast<object>().Count();
-        public bool HasFilteredNotifications => FilteredNotificationCount > 0;
+
+        public int FilteredNotificationCount => FilteredNotifications.Count;
+        public bool HasFilteredNotifications => FilteredNotifications.Count > 0;
+        public bool IsEmpty => FilteredNotifications.Count == 0;
 
         public bool IsOpen
         {
@@ -93,6 +94,7 @@ namespace AssetsManager.Views.Models.Notifications
         public int UnreadTrackerCount => Notifications.Count(n => !n.IsRead && n.Category == NotificationCategory.Tracker);
         public int UnreadUpdatesCount => Notifications.Count(n => !n.IsRead && n.Category == NotificationCategory.Updates);
         public int UnreadNewsCount => Notifications.Count(n => !n.IsRead && n.Category == NotificationCategory.News);
+
         public int SelectedUnreadCount => _selectedCategory switch
         {
             NotificationCategory.System => UnreadSystemCount,
@@ -102,14 +104,12 @@ namespace AssetsManager.Views.Models.Notifications
             NotificationCategory.News => UnreadNewsCount,
             _ => UnreadCount
         };
+
         public bool HasSelectedUnread => SelectedUnreadCount > 0;
 
         public NotificationHubModel(NotificationService notificationService)
         {
             _notificationService = notificationService;
-
-            FilteredNotifications = new ListCollectionView(Notifications);
-            FilteredNotifications.Filter = FilterNotificationByCategory;
 
             _notificationService.NotificationAdded += OnNotificationAdded;
             _notificationService.CountsChanged += UpdateCounts;
@@ -117,17 +117,7 @@ namespace AssetsManager.Views.Models.Notifications
             UpdateCounts();
         }
 
-        private bool FilterNotificationByCategory(object obj)
-        {
-            if (obj is not NotificationModel note) return false;
-            if (_selectedCategory == null) return true;
-            return note.Category == _selectedCategory.Value;
-        }
-
-        private void OnNotificationAdded(NotificationModel note)
-        {
-            UpdateCounts();
-        }
+        private void OnNotificationAdded(NotificationModel note) => UpdateCounts();
 
         private void UpdateCounts()
         {
@@ -137,22 +127,36 @@ namespace AssetsManager.Views.Models.Notifications
             OnPropertyChanged(nameof(UnreadTrackerCount));
             OnPropertyChanged(nameof(UnreadUpdatesCount));
             OnPropertyChanged(nameof(UnreadNewsCount));
-            FilteredNotifications.Refresh();
-            NotifyFilteredStateChanged();
+            RefreshFiltered();
         }
 
-        public void SetCategoryFilter(NotificationCategory? category)
+        private void RefreshFiltered()
         {
-            SelectedCategory = category;
+            FilteredNotifications.Clear();
+            foreach (var note in Notifications)
+            {
+                if (_selectedCategory == null || note.Category == _selectedCategory.Value)
+                {
+                    FilteredNotifications.Add(note);
+                }
+            }
+
+            OnPropertyChanged(nameof(SelectedCategoryTitle));
+            OnPropertyChanged(nameof(FilteredNotificationCount));
+            OnPropertyChanged(nameof(HasFilteredNotifications));
+            OnPropertyChanged(nameof(IsEmpty));
+            OnPropertyChanged(nameof(SelectedUnreadCount));
+            OnPropertyChanged(nameof(HasSelectedUnread));
         }
 
+        public void SetCategoryFilter(NotificationCategory? category) => SelectedCategory = category;
         public void TogglePanel() => IsOpen = !IsOpen;
 
         public void ClearSelectedCategory()
         {
             if (_selectedCategory == null)
             {
-                foreach (var category in Enum.GetValues(typeof(NotificationCategory)).Cast<NotificationCategory>())
+                foreach (var category in Enum.GetValues<NotificationCategory>())
                 {
                     _notificationService.RemoveAllByCategory(category);
                 }
@@ -162,22 +166,10 @@ namespace AssetsManager.Views.Models.Notifications
                 _notificationService.RemoveAllByCategory(_selectedCategory.Value);
             }
         }
+
         public void MarkAllRead() => _notificationService.MarkAllAsRead();
         public void RemoveNotification(NotificationModel note) => _notificationService.RemoveNotification(note);
-
-        public void ExecuteNotificationAction(NotificationModel note)
-        {
-            _notificationService.ExecuteNotificationAction(note);
-        }
-
-        private void NotifyFilteredStateChanged()
-        {
-            OnPropertyChanged(nameof(SelectedCategoryTitle));
-            OnPropertyChanged(nameof(FilteredNotificationCount));
-            OnPropertyChanged(nameof(HasFilteredNotifications));
-            OnPropertyChanged(nameof(SelectedUnreadCount));
-            OnPropertyChanged(nameof(HasSelectedUnread));
-        }
+        public void ExecuteNotificationAction(NotificationModel note) => _notificationService.ExecuteNotificationAction(note);
 
         protected void OnPropertyChanged([CallerMemberName] string propertyName = null)
         {
@@ -191,7 +183,6 @@ namespace AssetsManager.Views.Models.Notifications
                 _notificationService.NotificationAdded -= OnNotificationAdded;
                 _notificationService.CountsChanged -= UpdateCounts;
             }
-            FilteredNotifications.Filter = null;
             PropertyChanged = null;
         }
     }

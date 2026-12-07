@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
-using System.Windows.Media.Media3D;
+using AssetsManager.Utils.Viewport;
 using AssetsManager.Views.Models.Viewer;
 
 namespace AssetsManager.Services.Viewer.Interaction
@@ -85,7 +85,7 @@ namespace AssetsManager.Services.Viewer.Interaction
 
         public static SceneModel PickModel(
             IEnumerable<SceneModel> models,
-            System.Windows.Point screenPoint,
+            Avalonia.Point screenPoint,
             double viewportWidth,
             double viewportHeight,
             PerspectiveCamera camera,
@@ -129,7 +129,7 @@ namespace AssetsManager.Services.Viewer.Interaction
             Matrix4x4 viewProjection,
             double width,
             double height,
-            out System.Windows.Point screenPoint)
+            out Avalonia.Point screenPoint)
         {
             Vector4 clip = Vector4.Transform(new Vector4(worldPoint, 1), viewProjection);
             if (clip.W <= float.Epsilon)
@@ -139,7 +139,7 @@ namespace AssetsManager.Services.Viewer.Interaction
             }
 
             Vector3 ndc = new(clip.X / clip.W, clip.Y / clip.W, clip.Z / clip.W);
-            screenPoint = new System.Windows.Point(
+            screenPoint = new Avalonia.Point(
                 (ndc.X + 1) * 0.5 * width,
                 (1 - ndc.Y) * 0.5 * height);
             return float.IsFinite(ndc.X) && float.IsFinite(ndc.Y);
@@ -178,7 +178,7 @@ namespace AssetsManager.Services.Viewer.Interaction
         }
 
         private static bool TryCreateRay(
-            System.Windows.Point point,
+            Avalonia.Point point,
             double width,
             double height,
             PerspectiveCamera camera,

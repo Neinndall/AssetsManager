@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.Linq;
 using System.Runtime.CompilerServices;
-using System.Windows.Media;
+using Avalonia.Media;
 using AssetsManager.Utils.Framework;
 
 namespace AssetsManager.Views.Models.Viewer
@@ -23,7 +23,7 @@ namespace AssetsManager.Views.Models.Viewer
         private string _sourceRoot;
         private ChromaSourceKind _sourceKind;
         private Color _swatchColor = Colors.Transparent;
-        private ImageSource _previewImage;
+        private IImage _previewImage;
 
         public string Name
         {
@@ -77,7 +77,7 @@ namespace AssetsManager.Views.Models.Viewer
             set { if (_swatchColor != value) { _swatchColor = value; OnPropertyChanged(); } }
         }
 
-        public ImageSource PreviewImage
+        public IImage PreviewImage
         {
             get => _previewImage;
             set { if (_previewImage != value) { _previewImage = value; OnPropertyChanged(); } }
@@ -102,7 +102,7 @@ namespace AssetsManager.Views.Models.Viewer
         public string Name { get; init; }
         public string ModelName { get; init; }
         public string ModelPath { get; init; }
-        public ImageSource PreviewImage { get; init; }
+        public IImage PreviewImage { get; init; }
         public Color SwatchColor { get; init; } = Colors.Transparent;
         public ObservableRangeCollection<ChromaSkinModel> Chromas { get; } = new();
         public int ChromaCount => Chromas.Count;

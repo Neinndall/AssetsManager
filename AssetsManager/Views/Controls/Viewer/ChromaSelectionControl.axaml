@@ -1,0 +1,457 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:icons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+             xmlns:models="using:AssetsManager.Views.Models.Viewer"
+             x:Class="AssetsManager.Views.Controls.Viewer.ChromaSelectionControl"
+             Background="#0B0F17">
+
+  <UserControl.Styles>
+    <Style Selector="icons|MaterialIcon.chroma-spin">
+      <Setter Property="RenderTransformOrigin" Value="50%,50%" />
+      <Style.Animations>
+        <Animation Duration="0:0:1.2" IterationCount="Infinite">
+          <KeyFrame Cue="0%">
+            <Setter Property="RotateTransform.Angle" Value="0" />
+          </KeyFrame>
+          <KeyFrame Cue="100%">
+            <Setter Property="RotateTransform.Angle" Value="360" />
+          </KeyFrame>
+        </Animation>
+      </Style.Animations>
+    </Style>
+
+    <Style Selector="ListBox.chroma-families ListBoxItem">
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="Margin" Value="0,0,0,8" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="ListBox.chroma-families ListBoxItem /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="CornerRadius" Value="10" />
+    </Style>
+    <Style Selector="ListBox.chroma-families ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="ListBox.chroma-families ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="ListBox.chroma-families ListBoxItem Border.family-card">
+      <Setter Property="Background" Value="#10151F" />
+      <Setter Property="BorderBrush" Value="#1C2433" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="10" />
+    </Style>
+    <Style Selector="ListBox.chroma-families ListBoxItem:pointerover Border.family-card">
+      <Setter Property="Background" Value="#151D2B" />
+      <Setter Property="BorderBrush" Value="#2D3E58" />
+    </Style>
+    <Style Selector="ListBox.chroma-families ListBoxItem:selected Border.family-card">
+      <Setter Property="Background" Value="#132238" />
+      <Setter Property="BorderBrush" Value="#38BDF8" />
+      <Setter Property="BorderThickness" Value="1.5" />
+    </Style>
+
+    <Style Selector="ToggleButton.chroma-card">
+      <Setter Property="Background" Value="#10151F" />
+      <Setter Property="BorderBrush" Value="#1C2433" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="12" />
+      <Setter Property="Padding" Value="10" />
+      <Setter Property="Margin" Value="0,0,14,14" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="ToggleButton.chroma-card:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="#151D2B" />
+      <Setter Property="BorderBrush" Value="#2D3E58" />
+    </Style>
+    <Style Selector="ToggleButton.chroma-card:checked /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="#132238" />
+      <Setter Property="BorderBrush" Value="#38BDF8" />
+      <Setter Property="BorderThickness" Value="1.5" />
+    </Style>
+  </UserControl.Styles>
+
+  <Grid RowDefinitions="Auto,*,Auto">
+    <!-- 1. TOP HEADER -->
+    <Border Grid.Row="0"
+            Padding="24,12"
+            Background="#0E131B"
+            BorderBrush="#1C2433"
+            BorderThickness="0,0,0,1">
+      <Grid ColumnDefinitions="*,Auto">
+        <Grid Grid.Column="0" ColumnDefinitions="Auto,*" VerticalAlignment="Center" Margin="0,0,24,0">
+          <Border Grid.Column="0"
+                  Width="42" Height="42"
+                  Margin="0,0,14,0"
+                  Background="#0B0F17"
+                  BorderBrush="#1C2433"
+                  BorderThickness="1"
+                  CornerRadius="10">
+            <icons:MaterialIcon Kind="PaletteSwatchOutline"
+                                Width="22" Height="22"
+                                Foreground="#38BDF8"
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center" />
+          </Border>
+          <StackPanel Grid.Column="1" VerticalAlignment="Center">
+            <TextBlock Text="CHROMA LIBRARY"
+                       FontSize="16"
+                       FontWeight="SemiBold"
+                       Foreground="#F1F5F9" />
+            <TextBlock Text="{Binding StatusText}"
+                       Margin="0,2,0,0"
+                       FontSize="11"
+                       Foreground="#94A3B8"
+                       TextTrimming="CharacterEllipsis" />
+          </StackPanel>
+        </Grid>
+
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+          <Button Classes="subtle"
+                  Height="30"
+                  Padding="10,0"
+                  Click="ChangeSourceButton_Click"
+                  ToolTip.Tip="{Binding CurrentSourcePath}">
+            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+              <icons:MaterialIcon Kind="SourceBranch" Width="13" Height="13" Foreground="#38BDF8" VerticalAlignment="Center" />
+              <TextBlock Text="CURRENT" FontSize="9.5" FontWeight="Bold" Foreground="#CBD5E1" VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
+
+          <Button Classes="subtle"
+                  Height="30"
+                  Padding="11,0"
+                  IsVisible="{Binding !HasReference}"
+                  Click="AddReferenceButton_Click">
+            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+              <icons:MaterialIcon Kind="Plus" Width="14" Height="14" Foreground="#CBD5E1" VerticalAlignment="Center" />
+              <TextBlock Text="ADD REFERENCE" FontSize="9.5" FontWeight="SemiBold" Foreground="#E2E8F0" VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
+
+          <Border Height="30"
+                  Padding="10,0,4,0"
+                  Background="#0B0F17"
+                  BorderBrush="#38BDF8"
+                  BorderThickness="1.5"
+                  CornerRadius="7"
+                  ToolTip.Tip="{Binding ReferenceSourcePath}"
+                  IsVisible="{Binding HasReference}">
+            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+              <icons:MaterialIcon Kind="Compare" Width="13" Height="13" Foreground="#38BDF8" VerticalAlignment="Center" />
+              <TextBlock Text="REFERENCE" FontSize="9.5" FontWeight="Bold" Foreground="#F1F5F9" VerticalAlignment="Center" />
+              <Button Classes="ghost"
+                      Width="22" Height="22"
+                      Padding="0"
+                      ToolTip.Tip="Remove reference"
+                      Click="RemoveReferenceButton_Click">
+                <icons:MaterialIcon Kind="Close" Width="12" Height="12" Foreground="#94A3B8" />
+              </Button>
+            </StackPanel>
+          </Border>
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <!-- 2. MAIN SPLIT: SOURCE SKINS SIDEBAR + CHROMAS GRID -->
+    <Grid Grid.Row="1" ColumnDefinitions="260,*">
+      <!-- Left Sidebar: Source Skins / Model Families -->
+      <Border Grid.Column="0"
+              Padding="16,16,12,16"
+              Background="#0B0F17"
+              BorderBrush="#1C2433"
+              BorderThickness="0,0,1,0">
+        <Grid RowDefinitions="Auto,*">
+          <StackPanel Grid.Row="0" Margin="4,0,4,12">
+            <TextBlock Text="SOURCE SKINS"
+                       FontSize="10"
+                       FontWeight="Bold"
+                       Foreground="#64748B" />
+            <TextBlock Text="Choose the model family"
+                       Margin="0,2,0,0"
+                       FontSize="11"
+                       Foreground="#94A3B8" />
+          </StackPanel>
+
+          <ListBox x:Name="FamilyListBox"
+                   Grid.Row="1"
+                   Classes="chroma-families"
+                   ItemsSource="{Binding AvailableFamilies}"
+                   SelectedItem="{Binding SelectedFamily, Mode=OneWay}"
+                   SelectionChanged="FamilyListBox_SelectionChanged"
+                   Background="Transparent"
+                   BorderThickness="0"
+                   ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                   ScrollViewer.VerticalScrollBarVisibility="Auto">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="models:ChromaFamilyModel">
+                <Border Classes="family-card" Padding="10,9">
+                  <Grid ColumnDefinitions="Auto,*,Auto">
+                    <Grid Grid.Column="0" Width="42" Height="42" Margin="0,0,11,0">
+                      <Border CornerRadius="8" Background="#090C11">
+                        <icons:MaterialIcon Kind="CubeOutline" Width="18" Height="18" Foreground="#475569"
+                                            HorizontalAlignment="Center" VerticalAlignment="Center"
+                                            IsVisible="{Binding PreviewImage, Converter={x:Static ObjectConverters.IsNull}}" />
+                      </Border>
+                      <Border CornerRadius="8"
+                              IsVisible="{Binding PreviewImage, Converter={x:Static ObjectConverters.IsNotNull}}"
+                              RenderOptions.BitmapInterpolationMode="HighQuality">
+                        <Border.Background>
+                          <ImageBrush Source="{Binding PreviewImage}" Stretch="UniformToFill" />
+                        </Border.Background>
+                      </Border>
+                      <Border CornerRadius="8" BorderBrush="#1C2433" BorderThickness="1" IsHitTestVisible="False" />
+                      <Border Width="11" Height="11" CornerRadius="6"
+                              BorderBrush="#0B0F17" BorderThickness="1.5"
+                              HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                              Margin="0,0,-2,-2">
+                        <Border.Background>
+                          <SolidColorBrush Color="{Binding SwatchColor}" />
+                        </Border.Background>
+                      </Border>
+                    </Grid>
+
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
+                      <TextBlock Text="{Binding Name}"
+                                 FontSize="12"
+                                 FontWeight="Bold"
+                                 Foreground="#F1F5F9"
+                                 TextTrimming="CharacterEllipsis" />
+                      <TextBlock Text="{Binding ModelName}"
+                                 FontSize="10"
+                                 Foreground="#64748B"
+                                 TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+
+                    <Border Grid.Column="2"
+                            Background="#172030"
+                            BorderBrush="#243044"
+                            BorderThickness="1"
+                            CornerRadius="6"
+                            MinWidth="24"
+                            Height="22"
+                            Padding="6,0"
+                            VerticalAlignment="Center"
+                            Margin="6,0,0,0">
+                      <TextBlock Text="{Binding ChromaCount}"
+                                 FontSize="10.5"
+                                 FontWeight="Bold"
+                                 Foreground="#CBD5E1"
+                                 HorizontalAlignment="Center"
+                                 VerticalAlignment="Center" />
+                    </Border>
+                  </Grid>
+                </Border>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </Grid>
+      </Border>
+
+      <!-- Right Area: Selected Family Header + Chroma Cards -->
+      <Grid Grid.Column="1" RowDefinitions="Auto,*" Background="#0B0F17">
+        <Border Grid.Row="0"
+                Padding="22,14"
+                Background="#0E131B"
+                BorderBrush="#1C2433"
+                BorderThickness="0,0,0,1">
+          <Grid ColumnDefinitions="*,Auto">
+            <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+              <Border Width="38" Height="38" Background="#0B0F17" BorderBrush="#1C2433" BorderThickness="1" CornerRadius="9">
+                <icons:MaterialIcon Kind="SourceBranch" Width="19" Height="19" Foreground="#38BDF8" HorizontalAlignment="Center" VerticalAlignment="Center" />
+              </Border>
+              <StackPanel VerticalAlignment="Center">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <TextBlock Text="{Binding SelectedFamily.Name, FallbackValue='NO FAMILY'}"
+                             FontSize="14"
+                             FontWeight="Bold"
+                             Foreground="#F1F5F9" />
+                  <TextBlock Text="CHROMAS"
+                             FontSize="14"
+                             FontWeight="Bold"
+                             Foreground="#38BDF8" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="5" Margin="0,2,0,0">
+                  <TextBlock Text="{Binding SelectedFamily.ModelName, FallbackValue=''}" FontSize="10.5" Foreground="#64748B" />
+                  <TextBlock Text="·" FontSize="10.5" Foreground="#475569" IsVisible="{Binding SelectedFamily, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                  <TextBlock Text="{Binding SelectedFamily.ChromaCountText, FallbackValue=''}" FontSize="10.5" Foreground="#64748B" />
+                </StackPanel>
+              </StackPanel>
+            </StackPanel>
+
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+              <Button Classes="subtle" Height="30" Padding="12,0" Click="SelectFamilyButton_Click">
+                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                  <icons:MaterialIcon Kind="CheckAll" Width="14" Height="14" Foreground="#CBD5E1" VerticalAlignment="Center" />
+                  <TextBlock Text="SELECT FAMILY" FontSize="10" FontWeight="SemiBold" Foreground="#E2E8F0" VerticalAlignment="Center" />
+                </StackPanel>
+              </Button>
+              <Button Classes="subtle" Height="30" Padding="12,0" Click="ClearFamilyButton_Click">
+                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                  <icons:MaterialIcon Kind="Eraser" Width="14" Height="14" Foreground="#CBD5E1" VerticalAlignment="Center" />
+                  <TextBlock Text="CLEAR" FontSize="10" FontWeight="SemiBold" Foreground="#E2E8F0" VerticalAlignment="Center" />
+                </StackPanel>
+              </Button>
+            </StackPanel>
+          </Grid>
+        </Border>
+
+        <ScrollViewer Grid.Row="1"
+                      HorizontalScrollBarVisibility="Disabled"
+                      VerticalScrollBarVisibility="Auto"
+                      Padding="20,20,6,10">
+          <ItemsControl ItemsSource="{Binding SelectedFamily.Chromas}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <WrapPanel Orientation="Horizontal" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="models:ChromaSkinModel">
+                <ToggleButton Classes="chroma-card"
+                              Width="172"
+                              IsChecked="{Binding IsSelected, Mode=TwoWay}"
+                              Click="ChromaCard_Click">
+                  <StackPanel Spacing="9">
+                    <Grid Width="150" Height="150">
+                      <Border CornerRadius="8" Background="#090C11">
+                        <icons:MaterialIcon Kind="PaletteOutline" Width="32" Height="32" Foreground="#475569"
+                                            HorizontalAlignment="Center" VerticalAlignment="Center"
+                                            IsVisible="{Binding PreviewImage, Converter={x:Static ObjectConverters.IsNull}}" />
+                      </Border>
+                      <Border CornerRadius="8"
+                              IsVisible="{Binding PreviewImage, Converter={x:Static ObjectConverters.IsNotNull}}"
+                              RenderOptions.BitmapInterpolationMode="HighQuality">
+                        <Border.Background>
+                          <ImageBrush Source="{Binding PreviewImage}" Stretch="UniformToFill" />
+                        </Border.Background>
+                      </Border>
+                      <Border CornerRadius="8" BorderBrush="#1C2433" BorderThickness="1" IsHitTestVisible="False" />
+
+                      <!-- Reference Badge -->
+                      <Border Background="#CC0B0F17"
+                              BorderBrush="#38BDF8"
+                              BorderThickness="1"
+                              CornerRadius="5"
+                              Padding="6,2"
+                              HorizontalAlignment="Left"
+                              VerticalAlignment="Top"
+                              Margin="6"
+                              IsVisible="{Binding IsReference}">
+                        <TextBlock Text="REFERENCE" FontSize="8.5" FontWeight="Bold" Foreground="#38BDF8" />
+                      </Border>
+
+                      <!-- Swatch Dot -->
+                      <Border Width="20" Height="20" CornerRadius="10"
+                              BorderBrush="#0E131B" BorderThickness="2"
+                              HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                              Margin="0,0,6,6">
+                        <Border.Background>
+                          <SolidColorBrush Color="{Binding SwatchColor}" />
+                        </Border.Background>
+                      </Border>
+                    </Grid>
+
+                    <StackPanel Spacing="2" HorizontalAlignment="Center" Width="150">
+                      <TextBlock Text="{Binding Name}"
+                                 FontSize="12"
+                                 FontWeight="Bold"
+                                 Foreground="#F1F5F9"
+                                 TextAlignment="Center"
+                                 TextTrimming="CharacterEllipsis" />
+                      <TextBlock Text="{Binding PreviewTextureName}"
+                                 FontSize="9.5"
+                                 FontFamily="Consolas, Cascadia Mono, monospace"
+                                 Foreground="#64748B"
+                                 TextAlignment="Center"
+                                 TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                  </StackPanel>
+                </ToggleButton>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+      </Grid>
+    </Grid>
+
+    <!-- 3. BOTTOM ACTION BAR -->
+    <Border Grid.Row="2"
+            Padding="24,12"
+            Background="#0E131B"
+            BorderBrush="#1C2433"
+            BorderThickness="0,1,0,0">
+      <Grid ColumnDefinitions="*,Auto">
+        <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+          <icons:MaterialIcon Kind="CubeOutline" Width="18" Height="18" Foreground="#38BDF8" VerticalAlignment="Center" />
+          <StackPanel VerticalAlignment="Center">
+            <TextBlock Text="{Binding SelectionText}"
+                       FontSize="11.5"
+                       FontWeight="Bold"
+                       Foreground="#F1F5F9" />
+            <TextBlock Text="Open in tabs or add to a scene."
+                       FontSize="10"
+                       Foreground="#64748B"
+                       Margin="0,1,0,0" />
+          </StackPanel>
+        </StackPanel>
+
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+          <Button Classes="subtle" Height="34" Padding="15,0" Click="CloseButton_Click">
+            <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
+              <icons:MaterialIcon Kind="Close" Width="14" Height="14" Foreground="#CBD5E1" VerticalAlignment="Center" />
+              <TextBlock Text="BACK TO SCENE" FontSize="11" FontWeight="SemiBold" Foreground="#E2E8F0" VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
+          <Button Classes="subtle" Height="34" Padding="14,0" IsEnabled="{Binding HasSelection}" Click="AddToSceneButton_Click">
+            <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
+              <icons:MaterialIcon Kind="Plus" Width="14" Height="14" Foreground="#CBD5E1" VerticalAlignment="Center" />
+              <TextBlock Text="ADD TO SCENE" FontSize="11" FontWeight="SemiBold" Foreground="#E2E8F0" VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
+          <Button Classes="primary" Height="34" Padding="18,0" IsEnabled="{Binding HasSelection}" Click="LoadSelectedButton_Click">
+            <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
+              <icons:MaterialIcon Kind="PlayCircle" Width="15" Height="15" Foreground="#FFFFFF" VerticalAlignment="Center" />
+              <TextBlock Text="OPEN IN TABS" FontSize="11" FontWeight="SemiBold" Foreground="#FFFFFF" VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <!-- 4. LOADING OVERLAY -->
+    <Border Grid.Row="1"
+            Grid.RowSpan="2"
+            Background="#EB0B0F17"
+            IsVisible="{Binding IsLoading}">
+      <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+        <Border Width="64" Height="64"
+                Background="#10151F"
+                BorderBrush="#1C2433"
+                BorderThickness="1"
+                CornerRadius="16"
+                HorizontalAlignment="Center">
+          <icons:MaterialIcon Kind="Sync"
+                              Classes="chroma-spin"
+                              Width="32" Height="32"
+                              Foreground="#38BDF8"
+                              HorizontalAlignment="Center"
+                              VerticalAlignment="Center" />
+        </Border>
+        <TextBlock Text="ANALYZING CHROMA FAMILIES..."
+                   Margin="0,16,0,0"
+                   HorizontalAlignment="Center"
+                   FontSize="13"
+                   FontWeight="Bold"
+                   Foreground="#F1F5F9" />
+        <TextBlock Text="Linking inherited models and texture variants"
+                   Margin="0,4,0,0"
+                   HorizontalAlignment="Center"
+                   FontSize="10.5"
+                   Foreground="#64748B" />
+      </StackPanel>
+    </Border>
+  </Grid>
+</UserControl>

@@ -1,0 +1,16 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!-- Luxury Obsidian IDE Theme Hub -->
+  <StyleInclude Source="avares://AssetsManager/Styles/Buttons.axaml" />
+  <StyleInclude Source="avares://AssetsManager/Styles/Cards.axaml" />
+  <StyleInclude Source="avares://AssetsManager/Styles/Inputs.axaml" />
+  <StyleInclude Source="avares://AssetsManager/Styles/Scrollbars.axaml" />
+  <StyleInclude Source="avares://AssetsManager/Styles/DataControls.axaml" />
+  <StyleInclude Source="avares://AssetsManager/Styles/StudioStyles.axaml" />
+
+  <Style Selector="Window">
+    <Setter Property="Background" Value="{StaticResource BgDeep}" />
+    <Setter Property="Foreground" Value="{StaticResource TextPrimary}" />
+    <Setter Property="FontFamily" Value="Inter, Segoe UI, sans-serif" />
+  </Style>
+</Styles>

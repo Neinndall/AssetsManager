@@ -1,15 +1,15 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Media;
-using System.Threading.Tasks;
-using System.Threading;
 using System.Runtime.CompilerServices;
-using System.Windows.Threading;
-using AssetsManager.Views.Models.Explorer;
+using System.Threading;
+using System.Threading.Tasks;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
 using AssetsManager.Utils.Framework;
+using AssetsManager.Views.Models.Explorer;
 
 namespace AssetsManager.Services.Explorer.Tree
 {
@@ -29,21 +29,22 @@ namespace AssetsManager.Services.Explorer.Tree
         public async Task<bool> ScrollToStartAsync(ItemsControl treeView)
         {
             if (treeView == null) return false;
-            treeView.Dispatcher.VerifyAccess();
+            Dispatcher.UIThread.VerifyAccess();
             CancelNavigation(treeView);
             using var source = new CancellationTokenSource();
             _navigation.Remove(treeView);
             _navigation.Add(treeView, source);
             try
             {
-                return await treeView.Dispatcher.InvokeAsync(() =>
+                return await Dispatcher.UIThread.InvokeAsync(() =>
                 {
+                    if (source.IsCancellationRequested) return false;
                     treeView.UpdateLayout();
-                    var scroll = FindScrollViewer(treeView);
+                    var scroll = treeView.GetVisualDescendants().OfType<ScrollViewer>().FirstOrDefault();
                     if (scroll == null) return false;
-                    scroll.ScrollToTop();
+                    scroll.Offset = new Vector(scroll.Offset.X, 0);
                     return true;
-                }, DispatcherPriority.ContextIdle, source.Token);
+                }, DispatcherPriority.Background);
             }
             catch (OperationCanceledException) when (source.IsCancellationRequested) { return false; }
             finally
@@ -53,24 +54,12 @@ namespace AssetsManager.Services.Explorer.Tree
             }
         }
 
-        private static ScrollViewer FindScrollViewer(DependencyObject parent)
-        {
-            for (int i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
-            {
-                var child = VisualTreeHelper.GetChild(parent, i);
-                if (child is ScrollViewer scroll) return scroll;
-                var found = FindScrollViewer(child);
-                if (found != null) return found;
-            }
-            return null;
-        }
-
         public async Task<bool> SelectAndFocusNodeAsync(ItemsControl treeView,
             ObservableRangeCollection<FileSystemNodeModel> rootNodes, FileSystemNodeModel node,
             bool focusNode = true, CancellationToken cancellationToken = default)
         {
             if (treeView == null) return false;
-            treeView.Dispatcher.VerifyAccess();
+            Dispatcher.UIThread.VerifyAccess();
             CancelNavigation(treeView);
             var path = FindNodePath(rootNodes, node);
             if (path == null) return false;
@@ -80,9 +69,7 @@ namespace AssetsManager.Services.Explorer.Tree
             _navigation.Add(treeView, source);
             try
             {
-                return await treeView.Dispatcher.InvokeAsync(() =>
-                    NavigatePathAsync(treeView, path, node, focusNode, source.Token),
-                    DispatcherPriority.Input, source.Token).Task.Unwrap();
+                return await NavigatePathAsync(treeView, path, node, focusNode, source.Token);
             }
             catch (OperationCanceledException) when (source.IsCancellationRequested) { return false; }
             finally
@@ -95,94 +82,48 @@ namespace AssetsManager.Services.Explorer.Tree
         private static async Task<bool> NavigatePathAsync(ItemsControl container, List<FileSystemNodeModel> path,
             FileSystemNodeModel target, bool focus, CancellationToken cancellationToken)
         {
-            for (int attempt = 0; attempt < 4; attempt++)
-            {
-                ItemsControl owner = container;
-                foreach (var node in path)
-                {
-                    cancellationToken.ThrowIfCancellationRequested();
-                    var item = await RealizeItemAsync(owner, node, cancellationToken);
-                    if (item == null) break;
-                    cancellationToken.ThrowIfCancellationRequested();
-                    if (ReferenceEquals(node, target))
-                    {
-                        item.BringIntoView();
-                        await container.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.Loaded, cancellationToken);
-                        cancellationToken.ThrowIfCancellationRequested();
-                        container.UpdateLayout();
-                        cancellationToken.ThrowIfCancellationRequested();
-                        // Layout can recycle any ancestor, so the previous owner may no longer belong to this path.
-                        var selectedItem = GetGeneratedItem(container, path);
-                        if (!ReferenceEquals(selectedItem, item)) break;
-                        selectedItem.IsSelected = true;
-                        cancellationToken.ThrowIfCancellationRequested();
-                        if (container is TreeView tree && !ReferenceEquals(tree.SelectedItem, target)) return false;
-                        target.IsSelected = true;
-                        // Selection and collection changes can trigger another virtualization pass.
-                        await container.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle, cancellationToken);
-                        cancellationToken.ThrowIfCancellationRequested();
-                        container.UpdateLayout();
-                        if (!ReferenceEquals(GetGeneratedItem(container, path), selectedItem) || !selectedItem.IsSelected)
-                            break;
-                        if (focus) selectedItem.Focus();
-                        return true;
-                    }
-                    node.IsExpanded = true;
-                    item.IsExpanded = true;
-                    owner = item;
-                }
-            }
-            return false;
-        }
-
-        private static TreeViewItem GetGeneratedItem(ItemsControl owner, List<FileSystemNodeModel> path)
-        {
-            TreeViewItem item = null;
-            foreach (var node in path)
-            {
-                item = owner.ItemContainerGenerator.ContainerFromItem(node) as TreeViewItem;
-                if (item == null) return null;
-                owner = item;
-            }
-            return item;
-        }
-
-        internal static async Task<TreeViewItem> RealizeItemAsync(ItemsControl owner, object node,
-            CancellationToken cancellationToken)
-        {
-            for (int attempt = 0; attempt < 4; attempt++)
+            // Expand all ancestor viewmodels first so Avalonia realizes their containers
+            for (int i = 0; i < path.Count - 1; i++)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                if (owner.ItemContainerGenerator.ContainerFromItem(node) is TreeViewItem generated) return generated;
-                int index = owner.Items.IndexOf(node);
-                if (index < 0) return null;
-
-                owner.ApplyTemplate();
-                owner.UpdateLayout();
-                cancellationToken.ThrowIfCancellationRequested();
-                if (owner.ItemContainerGenerator.ContainerFromItem(node) is TreeViewItem realized) return realized;
-                // A nested panel's indexes refer to different items; only the owner's host can realize this node.
-                if (FindItemsHost(owner, owner) is VirtualizingStackPanel panel)
-                    panel.BringIndexIntoViewPublic(index);
-
-                await owner.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.Loaded, cancellationToken);
+                path[i].IsExpanded = true;
             }
+
+            await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Loaded);
             cancellationToken.ThrowIfCancellationRequested();
-            return owner.ItemContainerGenerator.ContainerFromItem(node) as TreeViewItem;
+            container.UpdateLayout();
+
+            if (container is TreeView tree)
+            {
+                tree.SelectedItem = target;
+            }
+            target.IsSelected = true;
+
+            for (int attempt = 0; attempt < 4; attempt++)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                var item = FindTreeViewItem(container, target);
+                if (item != null)
+                {
+                    item.BringIntoView();
+                    item.IsSelected = true;
+                    if (focus) item.Focus();
+                    return true;
+                }
+
+                await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
+                container.UpdateLayout();
+            }
+
+            return true;
         }
 
-        private static Panel FindItemsHost(DependencyObject parent, ItemsControl owner)
+        private static TreeViewItem FindTreeViewItem(ItemsControl owner, FileSystemNodeModel target)
         {
-            for (int i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
-            {
-                var child = VisualTreeHelper.GetChild(parent, i);
-                if (child is Panel panel && panel.IsItemsHost && ReferenceEquals(ItemsControl.GetItemsOwner(panel), owner))
-                    return panel;
-                if (child is ItemsControl) continue;
-                var found = FindItemsHost(child, owner);
-                if (found != null) return found;
-            }
-            return null;
+            if (owner.ContainerFromItem(target) is TreeViewItem direct) return direct;
+            return owner.GetVisualDescendants()
+                .OfType<TreeViewItem>()
+                .FirstOrDefault(tvi => ReferenceEquals(tvi.DataContext, target));
         }
 
         public List<FileSystemNodeModel> FindNodePath(IEnumerable<FileSystemNodeModel> nodes, FileSystemNodeModel nodeToFind)
@@ -211,11 +152,9 @@ namespace AssetsManager.Services.Explorer.Tree
             }
         }
 
-        public TreeViewItem SafeVisualUpwardSearch(DependencyObject source)
+        public TreeViewItem SafeVisualUpwardSearch(Visual source)
         {
-            while (source != null && !(source is TreeViewItem))
-                source = (source is Visual || source is System.Windows.Media.Media3D.Visual3D) ? VisualTreeHelper.GetParent(source) : LogicalTreeHelper.GetParent(source);
-            return source as TreeViewItem;
+            return source?.FindAncestorOfType<TreeViewItem>(includeSelf: true);
         }
 
         public List<FileSystemNodeModel> GetSelectedNodes(IEnumerable<FileSystemNodeModel> rootNodes, FileSystemNodeModel currentSelectedItem)
@@ -254,6 +193,5 @@ namespace AssetsManager.Services.Explorer.Tree
                 if (children != null) FindMultiSelectedNodes(children, result);
             }
         }
-
     }
 }

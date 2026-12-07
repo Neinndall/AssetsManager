@@ -2,8 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
+using Avalonia.Media;
+using Avalonia.Media.Imaging;
 using AssetsManager.Services.Core;
 using AssetsManager.Services.Hashes;
 using AssetsManager.Services.Viewer.Resolvers;
@@ -131,16 +131,16 @@ namespace AssetsManager.Tests.Diagnostics.Viewer
         {
             try
             {
-                BitmapSource source = TextureUtils.LoadTextureFromFile(texturePath);
+                Bitmap source = TextureUtils.LoadTextureFromFile(texturePath);
                 if (source == null)
                 {
                     Console.WriteLine($"  Texture File: {Path.GetFileName(texturePath)} -> UNREADABLE");
                     return;
                 }
 
-                var bitmap = new FormatConvertedBitmap(source, PixelFormats.Bgra32, null, 0);
-                int width = bitmap.PixelWidth;
-                int height = bitmap.PixelHeight;
+                var bitmap = source;
+                int width = bitmap.PixelSize.Width;
+                int height = bitmap.PixelSize.Height;
                 int stride = width * 4;
                 byte[] pixels = new byte[height * stride];
                 bitmap.CopyPixels(pixels, stride, 0);

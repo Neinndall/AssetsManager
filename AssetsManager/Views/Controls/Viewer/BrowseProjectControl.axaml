@@ -1,0 +1,154 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:viewer="clr-namespace:AssetsManager.Views.Controls.Viewer"
+             xmlns:models="clr-namespace:AssetsManager.Views.Models.Viewer"
+             xmlns:icons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+             x:Class="AssetsManager.Views.Controls.Viewer.BrowseProjectControl"
+             x:Name="BrowserRoot">
+
+  <UserControl.DataTemplates>
+    <TreeDataTemplate DataType="{x:Type models:ProjectBrowserFolder}" ItemsSource="{Binding Children}">
+      <StackPanel Orientation="Horizontal" ToolTip.Tip="{Binding FullPath}" Background="Transparent">
+        <StackPanel.ContextMenu>
+          <ContextMenu>
+            <MenuItem Header="Remove from project" Click="RemoveFolder_Click" IsVisible="{Binding IsRoot}" />
+          </ContextMenu>
+        </StackPanel.ContextMenu>
+        <icons:MaterialIcon Kind="FolderOutline" Width="14" Height="14" Foreground="{StaticResource AccentOrange}" Margin="0,0,7,0" VerticalAlignment="Center" />
+        <TextBlock Text="{Binding Name}" FontSize="10.5" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+      </StackPanel>
+    </TreeDataTemplate>
+  </UserControl.DataTemplates>
+
+  <Grid RowDefinitions="Auto,*,Auto" Background="{StaticResource SidebarBackground}">
+    <!-- Header bar -->
+    <Grid Grid.Row="0" Background="{StaticResource CardBackground}">
+      <Grid ColumnDefinitions="Auto,*,200,Auto" Margin="12,8">
+        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+          <Border Width="32" Height="32" Margin="0,0,8,0" Background="{StaticResource SidebarBackground}"
+                  BorderBrush="{StaticResource AccentBrush}" BorderThickness="1" CornerRadius="8">
+            <icons:MaterialIcon Kind="FolderMultipleOutline" Width="18" Height="18" Foreground="{StaticResource AccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+          </Border>
+          <TextBlock Text="PROJECTS" FontSize="10.5" FontWeight="Bold" Foreground="{StaticResource TextPrimary}" VerticalAlignment="Center" />
+          <Border Height="32" Margin="12,0,0,0" Background="{StaticResource SidebarBackground}"
+                  BorderBrush="{StaticResource BorderColor}" BorderThickness="1" CornerRadius="8">
+            <StackPanel Orientation="Horizontal" Margin="2,0" VerticalAlignment="Center">
+              <Button Click="ChangeProject_Click" Classes="studio-icon" Width="28" Height="28" ToolTip.Tip="Choose project folder"
+                      IsVisible="{Binding #BrowserRoot.IsStandalone}">
+                <icons:MaterialIcon Kind="FolderPlusOutline" Width="15" Height="15" />
+              </Button>
+              <ToggleButton IsChecked="{Binding #BrowserRoot.IsThumbnailEnabled, Mode=TwoWay}" Classes="studio-icon" Width="28" Height="28" ToolTip.Tip="Texture thumbnails">
+                <icons:MaterialIcon Kind="ImageOutline" Width="15" Height="15" />
+              </ToggleButton>
+              <Button Click="Reveal_Click" Classes="studio-icon" Width="28" Height="28" ToolTip.Tip="Show in Explorer">
+                <icons:MaterialIcon Kind="OpenInNew" Width="15" Height="15" />
+              </Button>
+            </StackPanel>
+          </Border>
+        </StackPanel>
+
+        <!-- Path Breadcrumb Bar -->
+        <Border Grid.Column="1" Height="32" Margin="12,0" Background="{StaticResource SidebarBackground}"
+                BorderBrush="{StaticResource BorderColor}" BorderThickness="1" CornerRadius="8" ClipToBounds="True">
+          <Grid ColumnDefinitions="Auto,Auto,Auto,*" Margin="2,0,8,0">
+            <Button x:Name="UpButton" Click="Up_Click" Classes="studio-icon" Width="28" Height="28" VerticalAlignment="Center" IsEnabled="False" ToolTip.Tip="Go to parent folder">
+              <icons:MaterialIcon Kind="ArrowUp" Width="15" Height="15" />
+            </Button>
+            <Border Grid.Column="1" Width="1" Height="16" Background="{StaticResource BorderColor}" Margin="4,0,10,0" VerticalAlignment="Center" />
+            <icons:MaterialIcon Grid.Column="2" Kind="FolderOpenOutline" Width="14" Height="14" Foreground="{StaticResource TextMuted}" Margin="0,0,6,0" VerticalAlignment="Center" />
+            <ScrollViewer x:Name="BreadcrumbScroll" Grid.Column="3" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled" VerticalAlignment="Center">
+              <StackPanel x:Name="BreadcrumbBar" Orientation="Horizontal" VerticalAlignment="Center" Spacing="2" />
+            </ScrollViewer>
+          </Grid>
+        </Border>
+
+        <!-- Search Box -->
+        <TextBox x:Name="SearchBox" Grid.Column="2" Height="32" MinHeight="32" FontSize="11"
+                 Watermark="Search project files..." TextChanged="Search_TextChanged" />
+
+        <!-- Right actions -->
+        <StackPanel Grid.Column="3" Orientation="Horizontal" Margin="8,0,0,0" VerticalAlignment="Center">
+          <Button Click="OpenStudio_Click" Classes="studio-icon" Width="28" Height="28" ToolTip.Tip="Open project in 3D Studio"
+                  IsVisible="{Binding #BrowserRoot.IsStandalone}">
+            <icons:MaterialIcon Kind="CubeOutline" Width="15" Height="15" />
+          </Button>
+          <Button Click="Close_Click" Classes="studio-icon" Width="28" Height="28" ToolTip.Tip="Close project browser">
+            <icons:MaterialIcon Kind="Close" Width="15" Height="15" />
+          </Button>
+        </StackPanel>
+      </Grid>
+      <Border BorderBrush="{StaticResource BorderColor}" BorderThickness="0,0,0,1" IsHitTestVisible="False" />
+    </Grid>
+
+    <!-- Main Split Area -->
+    <Grid Grid.Row="1" ColumnDefinitions="180,4,*,Auto,Auto">
+      <Grid Grid.Column="0" RowDefinitions="Auto,*" Margin="8,6,4,4">
+        <TextBlock Text="FOLDERS" FontSize="9" Foreground="{StaticResource TextMuted}" Margin="2,0,0,5" />
+        <TreeView x:Name="FoldersTree" Grid.Row="1" Classes="studio-browser"
+                  SelectionChanged="Folders_SelectionChanged" BorderThickness="0" Background="Transparent">
+          <TreeView.Styles>
+            <Style Selector="TreeViewItem">
+              <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay, FallbackValue=False}" />
+            </Style>
+          </TreeView.Styles>
+        </TreeView>
+      </Grid>
+
+      <GridSplitter Grid.Column="1" Width="4" HorizontalAlignment="Stretch" Background="Transparent" ResizeDirection="Columns" />
+      <Border Grid.Column="1" BorderBrush="{StaticResource BorderColor}" BorderThickness="1,0,0,0" IsHitTestVisible="False" />
+
+      <Grid Grid.Column="2" Margin="6,2,6,0">
+        <ListBox x:Name="FilesList" Background="Transparent" BorderThickness="0"
+                 SelectionChanged="Files_SelectionChanged" DoubleTapped="FilesList_DoubleTapped">
+          <ListBox.ItemsPanel>
+            <ItemsPanelTemplate>
+              <WrapPanel Orientation="Horizontal" />
+            </ItemsPanelTemplate>
+          </ListBox.ItemsPanel>
+          <ListBox.ItemTemplate>
+            <DataTemplate DataType="{x:Type models:ProjectBrowserFile}">
+              <Grid Width="104" Height="102" Margin="3" ToolTip.Tip="{Binding FullPath}">
+                <StackPanel Margin="6,5">
+                  <Grid Height="64">
+                    <icons:MaterialIcon Kind="{Binding IconKind}" Foreground="{Binding IconColor}" Width="36" Height="36"
+                                        HorizontalAlignment="Center" VerticalAlignment="Center"
+                                        IsVisible="{Binding HasThumbnail, Converter={x:Static BoolConverters.Not}}" />
+                    <Image Source="{Binding Thumbnail}" Stretch="Uniform" Width="82" Height="62"
+                           RenderOptions.BitmapInterpolationMode="HighQuality"
+                           AttachedToVisualTree="Thumbnail_Attached"
+                           IsVisible="{Binding HasThumbnail}" />
+                  </Grid>
+                  <TextBlock Text="{Binding Name}" FontSize="10.5" TextWrapping="Wrap" TextTrimming="CharacterEllipsis"
+                             TextAlignment="Center" MaxHeight="28" LineHeight="14" Margin="0,3,0,0" Foreground="{StaticResource TextPrimary}" />
+                </StackPanel>
+              </Grid>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+        <TextBlock x:Name="EmptyMessage" Text="Open a project to browse its files." Foreground="{StaticResource TextMuted}"
+                   FontSize="11" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False" TextWrapping="Wrap" Margin="12" />
+      </Grid>
+
+      <GridSplitter x:Name="PreviewSplitter" Grid.Column="3" Width="4" HorizontalAlignment="Stretch" Background="Transparent" ResizeDirection="Columns" IsVisible="False" />
+      <Border x:Name="PreviewPanel" Grid.Column="4" Width="240" MinWidth="160" BorderBrush="{StaticResource BorderColor}" BorderThickness="1,0,0,0" Padding="12,8" IsVisible="False">
+        <Grid RowDefinitions="Auto,Auto,*">
+          <Grid ColumnDefinitions="*,Auto">
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+              <icons:MaterialIcon Kind="ImageOutline" Width="14" Height="14" Foreground="{StaticResource AccentBrush}" Margin="0,0,6,0" />
+              <TextBlock Text="TEXTURE PREVIEW" FontSize="10" FontWeight="Bold" Foreground="{StaticResource TextSecondary}" VerticalAlignment="Center" />
+            </StackPanel>
+            <Button Grid.Column="1" Click="ClosePreview_Click" Classes="studio-icon" Width="22" Height="22" Padding="0" ToolTip.Tip="Close preview">
+              <icons:MaterialIcon Kind="Close" Width="12" Height="12" />
+            </Button>
+          </Grid>
+          <TextBlock x:Name="SelectionLabel" Grid.Row="1" FontSize="11" Foreground="{StaticResource TextPrimary}" TextTrimming="CharacterEllipsis" Margin="0,2,0,8" />
+          <Image x:Name="PreviewImage" Grid.Row="2" Stretch="Uniform" RenderOptions.BitmapInterpolationMode="HighQuality" />
+          <TextBlock x:Name="PreviewMessage" Grid.Row="2" Text="Select a texture to preview it." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource TextMuted}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+        </Grid>
+      </Border>
+    </Grid>
+
+    <TextBlock x:Name="SummaryText" Grid.Row="2" FontSize="9" Foreground="{StaticResource TextMuted}" Margin="12,4,12,6" />
+    <Border Grid.RowSpan="3" BorderBrush="{StaticResource BorderColor}" BorderThickness="0,1,1,0" IsHitTestVisible="False" />
+  </Grid>
+</UserControl>

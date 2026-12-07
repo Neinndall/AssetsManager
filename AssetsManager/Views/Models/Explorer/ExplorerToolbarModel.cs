@@ -1,7 +1,7 @@
 using System.ComponentModel;
 using System.Linq;
 using System.Runtime.CompilerServices;
-using System.Windows.Media;
+using Avalonia.Media;
 using AssetsManager.Views.Controls.Explorer;
 using AssetsManager.Utils;
 using Material.Icons;
@@ -25,7 +25,7 @@ namespace AssetsManager.Views.Models.Explorer
         private bool _isSearchVisible;
         private bool _isToolsExpanded;
         private string _currentClientName;
-        private Brush _currentClientBrush;
+        private IBrush _currentClientBrush;
         private MaterialIconKind _currentClientIcon;
         private ObservableRangeCollection<string> _searchHistory = new();
 
@@ -41,7 +41,7 @@ namespace AssetsManager.Views.Models.Explorer
             set { if (_currentClientName != value) { _currentClientName = value; OnPropertyChanged(); } }
         }
 
-        public Brush CurrentClientBrush
+        public IBrush CurrentClientBrush
         {
             get => _currentClientBrush;
             set { if (_currentClientBrush != value) { _currentClientBrush = value; OnPropertyChanged(); } }
@@ -53,7 +53,7 @@ namespace AssetsManager.Views.Models.Explorer
             set { if (_currentClientIcon != value) { _currentClientIcon = value; OnPropertyChanged(); } }
         }
 
-        public void SetClientBadge(string clientName, Brush brush)
+        public void SetClientBadge(string clientName, IBrush brush)
         {
             CurrentClientName = clientName;
             CurrentClientBrush = brush;
@@ -72,7 +72,15 @@ namespace AssetsManager.Views.Models.Explorer
         public bool IsBackupMode
         {
             get => _isBackupMode;
-            set { if (_isBackupMode != value) { _isBackupMode = value; OnPropertyChanged(); } }
+            set
+            {
+                if (_isBackupMode != value)
+                {
+                    _isBackupMode = value;
+                    OnPropertyChanged();
+                    OnPropertyChanged(nameof(IsFavoritesToggleVisible));
+                }
+            }
         }
 
         public bool IsGroupingEnabled
@@ -117,9 +125,12 @@ namespace AssetsManager.Views.Models.Explorer
                     OnPropertyChanged(); 
                     OnPropertyChanged(nameof(SwitchModeText));
                     OnPropertyChanged(nameof(SwitchModeIcon));
+                    OnPropertyChanged(nameof(IsFavoritesToggleVisible));
                 } 
             }
         }
+
+        public bool IsFavoritesToggleVisible => IsWadMode && !IsBackupMode;
 
         // Action-Oriented: Show destination mode
         public string SwitchModeText => IsWadMode ? "Local Dir" : "WAD Mode";

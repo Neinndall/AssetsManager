@@ -1,5 +1,5 @@
-using System.Windows.Media;
-using System.Windows.Media.Media3D;
+using Avalonia.Media;
+using AssetsManager.Utils.Viewport;
 using AssetsManager.Views.Models.Viewer;
 using Xunit;
 
@@ -62,8 +62,6 @@ namespace AssetsManager.Tests.xUnit.Services.Viewer
         }
 
         private static GeometryModel3D CreateGeometry() =>
-            new(
-                new MeshGeometry3D(),
-                new DiffuseMaterial(new SolidColorBrush(Colors.White)));
+            new(new MeshGeometry3D(), null);
     }
 }

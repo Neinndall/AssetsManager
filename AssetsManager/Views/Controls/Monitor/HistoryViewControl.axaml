@@ -1,0 +1,251 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:icons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+             xmlns:models="clr-namespace:AssetsManager.Views.Models.Monitor"
+             x:Class="AssetsManager.Views.Controls.Monitor.HistoryViewControl">
+
+  <Grid RowDefinitions="Auto,Auto,*">
+    <!-- Top Control Row (matching API Center / Versions cohesive util-card layout) -->
+    <Grid Grid.Row="0" ColumnDefinitions="*,Auto,Auto" Margin="0,0,0,12">
+      <!-- LEFT: History Explorer + Search Card -->
+      <Border Grid.Column="0" Classes="panel" Height="74" Padding="14,10" Margin="0,0,10,0">
+        <Grid ColumnDefinitions="Auto,*,Auto">
+          <Border Grid.Column="0" Background="#0D1929" BorderBrush="#1C3454" BorderThickness="1" CornerRadius="9" Width="40" Height="40" Margin="0,0,12,0" VerticalAlignment="Center">
+            <icons:MaterialIcon Kind="ClockOutline" Width="20" Height="20" Foreground="#38BDF8" HorizontalAlignment="Center" VerticalAlignment="Center" />
+          </Border>
+          <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2" Margin="0,0,12,0">
+            <TextBlock Text="History Explorer" FontSize="13.5" FontWeight="Bold" Foreground="#F1F5F9" />
+            <TextBlock Text="Manage comparisons and watcher logs" FontSize="11" Foreground="#94A3B8" />
+          </StackPanel>
+          <TextBox x:Name="TxtSearch"
+                   Grid.Column="2"
+                   Width="250"
+                   VerticalAlignment="Center"
+                   Watermark="Search history entries..."
+                   TextChanged="TxtSearch_TextChanged" />
+        </Grid>
+      </Border>
+
+      <!-- CENTER: Sync History Card -->
+      <Button Grid.Column="1" Classes="util-card" Width="134" Height="74" Padding="10,8" Margin="0,0,10,0"
+              HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+              Click="SyncBackups_Click" ToolTip.Tip="Sync local comparison archives on disk">
+        <StackPanel VerticalAlignment="Center" Spacing="3">
+          <icons:MaterialIcon Kind="Sync" Width="19" Height="19" Foreground="#38BDF8" HorizontalAlignment="Center" />
+          <TextBlock Text="Sync History" FontSize="12" FontWeight="SemiBold" Foreground="#F1F5F9" HorizontalAlignment="Center" />
+          <TextBlock Text="Sync with disk" FontSize="10" Foreground="#64748B" HorizontalAlignment="Center" />
+        </StackPanel>
+      </Button>
+
+      <!-- RIGHT: Clear All Card -->
+      <Button Grid.Column="2" Classes="util-card" Width="134" Height="74" Padding="10,8"
+              HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+              Click="ClearAll_Click" ToolTip.Tip="Delete all history entries and archived backups">
+        <StackPanel VerticalAlignment="Center" Spacing="3">
+          <icons:MaterialIcon Kind="TrashCanOutline" Width="19" Height="19" Foreground="#F87171" HorizontalAlignment="Center" />
+          <TextBlock Text="Clear All" FontSize="12" FontWeight="SemiBold" Foreground="#F1F5F9" HorizontalAlignment="Center" />
+          <TextBlock Text="Delete history" FontSize="10" Foreground="#64748B" HorizontalAlignment="Center" />
+        </StackPanel>
+      </Button>
+    </Grid>
+
+    <!-- Segmented Tabs + Inline Pagination on Right (matching Versions) -->
+    <Grid Grid.Row="1" ColumnDefinitions="Auto,*,Auto" Margin="0,0,0,10">
+      <Border Grid.Column="0" Background="#090C11" BorderBrush="#1C2433" BorderThickness="1" CornerRadius="8" Padding="3" VerticalAlignment="Center">
+        <StackPanel Orientation="Horizontal" Spacing="3">
+          <Button x:Name="BtnTabComparisons" Classes="pill active" Padding="13,6" CornerRadius="6" Click="TabComparisons_Click">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <icons:MaterialIcon Kind="PackageVariantClosed" Width="14" Height="14" />
+              <TextBlock Text="WAD Comparisons" FontSize="11.5" VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
+          <Button x:Name="BtnTabWatcher" Classes="pill" Padding="13,6" CornerRadius="6" Click="TabWatcher_Click">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <icons:MaterialIcon Kind="Radar" Width="14" Height="14" />
+              <TextBlock Text="Watcher History" FontSize="11.5" VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
+          <Button x:Name="BtnTabDiffs" Classes="pill" Padding="13,6" CornerRadius="6" Click="TabDiffs_Click">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <icons:MaterialIcon Kind="FileCompare" Width="14" Height="14" />
+              <TextBlock Text="Saved Diffs" FontSize="11.5" VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
+        </StackPanel>
+      </Border>
+
+      <StackPanel x:Name="PaginationBar" Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" IsVisible="False">
+        <Button x:Name="BtnPrevPage" Classes="subtle" Padding="8,5" Click="PrevPage_Click">
+          <icons:MaterialIcon Kind="ChevronLeft" Width="15" Height="15" />
+        </Button>
+        <TextBlock x:Name="TxtPageInfo" FontSize="11.5" Foreground="#94A3B8" VerticalAlignment="Center" Margin="4,0" />
+        <Button x:Name="BtnNextPage" Classes="subtle" Padding="8,5" Click="NextPage_Click">
+          <icons:MaterialIcon Kind="ChevronRight" Width="15" Height="15" />
+        </Button>
+      </StackPanel>
+    </Grid>
+
+    <!-- Tab Content Panels -->
+    <Grid Grid.Row="2">
+      <!-- PANEL 0: WAD COMPARISONS -->
+      <Grid x:Name="PanelComparisons" IsVisible="True">
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+          <ItemsControl ItemsSource="{Binding ComparisonsPaginator.PagedItems}" Margin="0,0,8,12">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="models:HistoryEntry">
+                <Grid Margin="0,0,0,8">
+                  <Border Classes="panel" Padding="0" />
+                  <Border BorderBrush="#38BDF8" BorderThickness="2.5,0,0,0" CornerRadius="8" IsHitTestVisible="False" />
+                  <Grid ColumnDefinitions="Auto,*,Auto" Margin="4,0,0,0">
+                    <Border Grid.Column="0" Background="#0D1929" BorderBrush="#1C3454" BorderThickness="1" CornerRadius="9" Width="38" Height="38" Margin="10,12,14,12" VerticalAlignment="Center">
+                      <icons:MaterialIcon Kind="PackageVariantClosed" Width="19" Height="19" Foreground="#38BDF8" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="5" Margin="0,10">
+                      <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding DisplayName}" FontSize="13.5" FontWeight="SemiBold" Foreground="#F1F5F9" VerticalAlignment="Center" />
+                        <Border Background="#0F2744" BorderBrush="#1E4D8C" BorderThickness="1" CornerRadius="5" Padding="7,1.5" VerticalAlignment="Center">
+                          <StackPanel Orientation="Horizontal" Spacing="4">
+                            <icons:MaterialIcon Kind="TagOutline" Width="11" Height="11" Foreground="#38BDF8" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding Version}" FontSize="10.5" FontWeight="Bold" Foreground="#38BDF8" VerticalAlignment="Center" />
+                          </StackPanel>
+                        </Border>
+                      </StackPanel>
+
+                      <StackPanel Orientation="Horizontal" Spacing="14" VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal" Spacing="5">
+                          <icons:MaterialIcon Kind="ClockOutline" Width="12" Height="12" Foreground="#64748B" VerticalAlignment="Center" />
+                          <TextBlock Text="{Binding Timestamp, StringFormat='{}{0:dd/MM/yyyy  HH:mm}'}" FontSize="11" Foreground="#94A3B8" VerticalAlignment="Center" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Spacing="5" IsVisible="{Binding ReferenceId, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                          <icons:MaterialIcon Kind="Identifier" Width="13" Height="13" Foreground="#64748B" VerticalAlignment="Center" />
+                          <TextBlock Text="{Binding ReferenceId}" FontSize="10.5" Foreground="#64748B" VerticalAlignment="Center" />
+                        </StackPanel>
+                      </StackPanel>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center" Margin="12,0,14,0">
+                      <Button Classes="ghost" Tag="{Binding}" Click="ViewDiff_Click" ToolTip.Tip="View Diff">
+                        <icons:MaterialIcon Kind="EyeOutline" Width="16" Height="16" Foreground="#38BDF8" />
+                      </Button>
+                      <Button Classes="ghost" Tag="{Binding}" Click="EditName_Click" ToolTip.Tip="Rename">
+                        <icons:MaterialIcon Kind="PencilOutline" Width="15" Height="15" Foreground="#94A3B8" />
+                      </Button>
+                      <Button Classes="ghost" Tag="{Binding}" Click="OpenFolder_Click" ToolTip.Tip="Open archive folder">
+                        <icons:MaterialIcon Kind="FolderOpenOutline" Width="15" Height="15" Foreground="#38BDF8" />
+                      </Button>
+                      <Button Classes="ghost" Tag="{Binding}" Click="DeleteEntry_Click" ToolTip.Tip="Delete archive">
+                        <icons:MaterialIcon Kind="TrashCanOutline" Width="15" Height="15" Foreground="#F87171" />
+                      </Button>
+                    </StackPanel>
+                  </Grid>
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+
+        <StackPanel x:Name="EmptyComparisons" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8" IsVisible="False" IsHitTestVisible="False">
+          <icons:MaterialIcon Kind="CompareHorizontal" Width="40" Height="40" Foreground="#2A364B" HorizontalAlignment="Center" />
+          <TextBlock Text="No WAD comparisons recorded" FontSize="14" FontWeight="SemiBold" Foreground="#94A3B8" HorizontalAlignment="Center" />
+          <TextBlock Text="Run a comparison in WAD Comparator or click Sync Disk to load archived snapshots." FontSize="12" Foreground="#64748B" HorizontalAlignment="Center" />
+        </StackPanel>
+      </Grid>
+
+      <!-- PANEL 1: WATCHER HISTORY -->
+      <Grid x:Name="PanelWatcher" IsVisible="False">
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+          <ItemsControl ItemsSource="{Binding WatcherPaginator.PagedItems}" Margin="0,0,8,12">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="models:HistoryEntry">
+                <Grid Margin="0,0,0,8">
+                  <Border Classes="panel" Padding="0" />
+                  <Border BorderBrush="#0284C7" BorderThickness="2.5,0,0,0" CornerRadius="8" IsHitTestVisible="False" />
+                  <Grid ColumnDefinitions="Auto,*,Auto" Margin="4,0,0,0">
+                    <Border Grid.Column="0" Background="#0D1929" BorderBrush="#1C3454" BorderThickness="1" CornerRadius="9" Width="38" Height="38" Margin="10,12,14,12" VerticalAlignment="Center">
+                      <icons:MaterialIcon Kind="Radar" Width="19" Height="19" Foreground="#38BDF8" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="4" Margin="0,10">
+                      <TextBlock Text="{Binding FileName}" FontSize="13" FontWeight="SemiBold" Foreground="#F1F5F9" />
+                      <StackPanel Orientation="Horizontal" Spacing="5">
+                        <icons:MaterialIcon Kind="ClockOutline" Width="12" Height="12" Foreground="#64748B" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding Timestamp, StringFormat='{}{0:dd/MM/yyyy  HH:mm}'}" FontSize="11" Foreground="#94A3B8" VerticalAlignment="Center" />
+                      </StackPanel>
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center" Margin="12,0,14,0">
+                      <Button Classes="ghost" Tag="{Binding}" Click="ViewDiff_Click" ToolTip.Tip="View Diff">
+                        <icons:MaterialIcon Kind="EyeOutline" Width="16" Height="16" Foreground="#38BDF8" />
+                      </Button>
+                      <Button Classes="ghost" Tag="{Binding}" Click="DeleteEntry_Click" ToolTip.Tip="Delete entry">
+                        <icons:MaterialIcon Kind="TrashCanOutline" Width="15" Height="15" Foreground="#F87171" />
+                      </Button>
+                    </StackPanel>
+                  </Grid>
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+
+        <StackPanel x:Name="EmptyWatcher" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8" IsVisible="False" IsHitTestVisible="False">
+          <icons:MaterialIcon Kind="EyeOutline" Width="40" Height="40" Foreground="#2A364B" HorizontalAlignment="Center" />
+          <TextBlock Text="No watcher history recorded" FontSize="14" FontWeight="SemiBold" Foreground="#94A3B8" HorizontalAlignment="Center" />
+          <TextBlock Text="Detected file changes archived by Asset Watcher will appear here." FontSize="12" Foreground="#64748B" HorizontalAlignment="Center" />
+        </StackPanel>
+      </Grid>
+
+      <!-- PANEL 2: SAVED DIFFS -->
+      <Grid x:Name="PanelDiffs" IsVisible="False">
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+          <ItemsControl ItemsSource="{Binding DifferencesPaginator.PagedItems}" Margin="0,0,8,12">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="models:HistoryEntry">
+                <Grid Margin="0,0,0,8">
+                  <Border Classes="panel" Padding="0" />
+                  <Border BorderBrush="#F59E0B" BorderThickness="2.5,0,0,0" CornerRadius="8" IsHitTestVisible="False" />
+                  <Grid ColumnDefinitions="Auto,*,Auto" Margin="4,0,0,0">
+                    <Border Grid.Column="0" Background="#241D0E" BorderBrush="#4D3B12" BorderThickness="1" CornerRadius="9" Width="38" Height="38" Margin="10,12,14,12" VerticalAlignment="Center">
+                      <icons:MaterialIcon Kind="FileCompare" Width="19" Height="19" Foreground="#F59E0B" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="4" Margin="0,10">
+                      <StackPanel Orientation="Horizontal" Spacing="8">
+                        <TextBlock Text="{Binding DisplayName}" FontSize="13" FontWeight="SemiBold" Foreground="#F1F5F9" VerticalAlignment="Center" />
+                        <Border Background="#241D0E" BorderBrush="#4D3B12" BorderThickness="1" CornerRadius="5" Padding="6,1" IsVisible="{Binding Version, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                          <TextBlock Text="{Binding Version}" FontSize="10" FontWeight="Bold" Foreground="#F59E0B" />
+                        </Border>
+                      </StackPanel>
+                      <StackPanel Orientation="Horizontal" Spacing="5">
+                        <icons:MaterialIcon Kind="ClockOutline" Width="12" Height="12" Foreground="#64748B" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding Timestamp, StringFormat='{}{0:dd/MM/yyyy  HH:mm}'}" FontSize="11" Foreground="#94A3B8" VerticalAlignment="Center" />
+                      </StackPanel>
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center" Margin="12,0,14,0">
+                      <Button Classes="ghost" Tag="{Binding}" Click="ViewDiff_Click" ToolTip.Tip="View Diff">
+                        <icons:MaterialIcon Kind="EyeOutline" Width="16" Height="16" Foreground="#F59E0B" />
+                      </Button>
+                      <Button Classes="ghost" Tag="{Binding}" Click="EditName_Click" ToolTip.Tip="Rename">
+                        <icons:MaterialIcon Kind="PencilOutline" Width="15" Height="15" Foreground="#94A3B8" />
+                      </Button>
+                      <Button Classes="ghost" Tag="{Binding}" Click="OpenFolder_Click" ToolTip.Tip="Open archive folder">
+                        <icons:MaterialIcon Kind="FolderOpenOutline" Width="15" Height="15" Foreground="#38BDF8" />
+                      </Button>
+                      <Button Classes="ghost" Tag="{Binding}" Click="DeleteEntry_Click" ToolTip.Tip="Delete entry">
+                        <icons:MaterialIcon Kind="TrashCanOutline" Width="15" Height="15" Foreground="#F87171" />
+                      </Button>
+                    </StackPanel>
+                  </Grid>
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+
+        <StackPanel x:Name="EmptyDiffs" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8" IsVisible="False" IsHitTestVisible="False">
+          <icons:MaterialIcon Kind="FileDocumentOutline" Width="40" Height="40" Foreground="#2A364B" HorizontalAlignment="Center" />
+          <TextBlock Text="No saved diffs found" FontSize="14" FontWeight="SemiBold" Foreground="#94A3B8" HorizontalAlignment="Center" />
+          <TextBlock Text="Single WAD file comparisons archived to disk will appear here." FontSize="12" Foreground="#64748B" HorizontalAlignment="Center" />
+        </StackPanel>
+      </Grid>
+    </Grid>
+  </Grid>
+</UserControl>

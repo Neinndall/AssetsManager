@@ -2,7 +2,7 @@ using System;
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Threading.Tasks;
-using System.Windows.Threading;
+using Avalonia.Threading;
 
 namespace AssetsManager.Utils
 {
@@ -22,8 +22,7 @@ namespace AssetsManager.Utils
             _dispatcher.VerifyAccess();
             _consume = consume ?? throw new ArgumentNullException(nameof(consume));
             _afterBatch = afterBatch;
-            _timer = new DispatcherTimer(DispatcherPriority.Background, dispatcher) { Interval = interval };
-            _timer.Tick += OnTick;
+            _timer = new DispatcherTimer(interval, DispatcherPriority.Background, OnTick);
             _timer.Start();
         }
 
@@ -44,7 +43,6 @@ namespace AssetsManager.Utils
             if (consumed > 0) _afterBatch?.Invoke();
         }
 
-        // Call after the worker has stopped, including cancellation, before updating the final UI state.
         public async Task DrainAsync()
         {
             _dispatcher.VerifyAccess();
@@ -52,7 +50,7 @@ namespace AssetsManager.Utils
             while (!_pending.IsEmpty)
             {
                 DrainBatch();
-                if (!_pending.IsEmpty) await Dispatcher.Yield(DispatcherPriority.Background);
+                if (!_pending.IsEmpty) await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
             }
         }
 

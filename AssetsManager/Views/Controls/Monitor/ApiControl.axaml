@@ -1,0 +1,347 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:icons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+             xmlns:models="clr-namespace:AssetsManager.Views.Models.Monitor"
+             xmlns:monitor="clr-namespace:AssetsManager.Views.Controls.Monitor"
+             x:Class="AssetsManager.Views.Controls.Monitor.ApiControl">
+
+  <Grid RowDefinitions="Auto,Auto,Auto,*">
+    <!-- 1. CONDITIONAL PASS CONFIGURATION CARD (Visible only on Event Passes tab) -->
+    <Border x:Name="PassConfigCard" Grid.Row="0" Classes="panel" Padding="16,12" Margin="0,0,0,10" IsVisible="False">
+      <StackPanel Spacing="10">
+        <!-- Row 1: Manual View Pass -->
+        <Grid ColumnDefinitions="*,Auto">
+          <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+            <Border Background="#0D2820" BorderBrush="#1A4D3E" BorderThickness="1" CornerRadius="9" Width="38" Height="38">
+              <icons:MaterialIcon Kind="TicketOutline" Width="19" Height="19" Foreground="#34D399" HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Border>
+            <StackPanel VerticalAlignment="Center" Spacing="1">
+              <TextBlock Text="Manual View Pass" FontSize="13" FontWeight="SemiBold" Foreground="#F1F5F9" />
+              <TextBlock Text="Browse and view previously cached event rewards instantly" FontSize="11" Foreground="#94A3B8" />
+            </StackPanel>
+          </StackPanel>
+
+          <ComboBox Grid.Column="1"
+                    Width="250"
+                    ItemsSource="{Binding AvailablePasses}"
+                    SelectedItem="{Binding SelectedPass, Mode=TwoWay}"
+                    PlaceholderText="Select cached pass..."
+                    SelectionChanged="PassBrowser_SelectionChanged"
+                    VerticalAlignment="Center" />
+        </Grid>
+
+        <Border Height="1" Background="#1C2433" Opacity="0.7" />
+
+        <!-- Row 2: Manual Pass ID -->
+        <Grid ColumnDefinitions="*,Auto">
+          <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+            <Border Background="#0D1929" BorderBrush="#1C3454" BorderThickness="1" CornerRadius="9" Width="38" Height="38">
+              <icons:MaterialIcon Kind="Identifier" Width="19" Height="19" Foreground="#38BDF8" HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Border>
+            <StackPanel VerticalAlignment="Center" Spacing="1">
+              <TextBlock Text="Manual Pass ID" FontSize="13" FontWeight="SemiBold" Foreground="#F1F5F9" />
+              <TextBlock Text="Enter a trackConfig ID for manual event tracking or leave empty for auto-discovery" FontSize="11" Foreground="#94A3B8" />
+            </StackPanel>
+          </StackPanel>
+
+          <TextBox Grid.Column="1"
+                   Width="250"
+                   Text="{Binding ManualPassId, Mode=TwoWay}"
+                   Watermark="Enter custom Event ID..."
+                   VerticalAlignment="Center" />
+        </Grid>
+      </StackPanel>
+    </Border>
+
+    <!-- 2. MAIN CONTROL ROW: LCU STATUS CARD + COHESIVE DYNAMIC ACTION CARDS (like Versions) -->
+    <Grid Grid.Row="1" ColumnDefinitions="*,Auto,Auto" Margin="0,0,0,12">
+      <!-- LEFT: LCU Service + Riot Session Token Card -->
+      <Border Grid.Column="0" Classes="panel" Height="74" Padding="14,10" Margin="0,0,10,0">
+        <Grid ColumnDefinitions="Auto,*,Auto">
+          <Border Grid.Column="0" Background="#0D1929" BorderBrush="#1C3454" BorderThickness="1" CornerRadius="9" Width="40" Height="40" Margin="0,0,12,0" VerticalAlignment="Center">
+            <icons:MaterialIcon Kind="LanConnect" Width="20" Height="20" Foreground="{Binding StatusColor}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+          </Border>
+
+          <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+            <TextBlock Text="LCU SERVICE" FontSize="10" FontWeight="Bold" Foreground="#64748B" />
+            <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
+              <Ellipse Width="7" Height="7" Fill="{Binding StatusColor}" VerticalAlignment="Center" />
+              <TextBlock Text="{Binding StatusText}" FontSize="13" FontWeight="SemiBold" Foreground="#F1F5F9" VerticalAlignment="Center" />
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+              <Ellipse Width="6" Height="6" Fill="{Binding AuthenticationStatusColor}" VerticalAlignment="Center" />
+              <TextBlock Text="{Binding AuthenticationStatusText}" FontSize="10.5" Foreground="#94A3B8" VerticalAlignment="Center" />
+            </StackPanel>
+          </StackPanel>
+
+          <Button Grid.Column="2" Classes="subtle" Padding="10,6" IsEnabled="{Binding !IsBusy}" Click="Authenticate_Click" VerticalAlignment="Center" ToolTip.Tip="Authenticate Riot Session Token">
+            <StackPanel Orientation="Horizontal" Spacing="5">
+              <icons:MaterialIcon Kind="ShieldKeyOutline" Width="14" Height="14" Foreground="#A78BFA" />
+              <TextBlock Text="{Binding AuthButtonContent}" FontSize="11" VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
+        </Grid>
+      </Border>
+
+      <!-- CENTER: Connect Card -->
+      <Button Grid.Column="1" Classes="util-card" Width="134" Height="74" Padding="10,8" Margin="0,0,10,0"
+              HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+              IsEnabled="{Binding !IsBusy}" Click="ConnectLcu_Click">
+        <StackPanel VerticalAlignment="Center" Spacing="3">
+          <icons:MaterialIcon Kind="Link" Width="19" Height="19" Foreground="#38BDF8" HorizontalAlignment="Center" />
+          <TextBlock Text="{Binding ButtonContent}" FontSize="12" FontWeight="SemiBold" Foreground="#F1F5F9" HorizontalAlignment="Center" />
+          <TextBlock Text="Connect client" FontSize="10" Foreground="#64748B" HorizontalAlignment="Center" />
+        </StackPanel>
+      </Button>
+
+      <!-- RIGHT: Dynamic Per-Tab Action Cards -->
+      <Grid Grid.Column="2">
+        <!-- Sales Actions -->
+        <StackPanel x:Name="ActionsSales" Orientation="Horizontal" Spacing="10" IsVisible="True">
+          <Button Classes="util-card" Width="134" Height="74" Padding="10,8"
+                  HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                  IsEnabled="{Binding !IsBusy}" Click="FetchSales_Click">
+            <StackPanel VerticalAlignment="Center" Spacing="3">
+              <icons:MaterialIcon Kind="Refresh" Width="19" Height="19" Foreground="#38BDF8" HorizontalAlignment="Center" />
+              <TextBlock Text="Fetch Sales" FontSize="12" FontWeight="SemiBold" Foreground="#F1F5F9" HorizontalAlignment="Center" />
+              <TextBlock Text="Get skin offers" FontSize="10" Foreground="#64748B" HorizontalAlignment="Center" />
+            </StackPanel>
+          </Button>
+          <Button Classes="util-card" Width="134" Height="74" Padding="10,8"
+                  HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                  IsEnabled="{Binding !IsBusy}" Click="ExportSalesPng_Click">
+            <StackPanel VerticalAlignment="Center" Spacing="3">
+              <icons:MaterialIcon Kind="ImageOutline" Width="19" Height="19" Foreground="#A78BFA" HorizontalAlignment="Center" />
+              <TextBlock Text="Export PNG" FontSize="12" FontWeight="SemiBold" Foreground="#F1F5F9" HorizontalAlignment="Center" />
+              <TextBlock Text="Save image" FontSize="10" Foreground="#64748B" HorizontalAlignment="Center" />
+            </StackPanel>
+          </Button>
+        </StackPanel>
+
+        <!-- Mythic Actions -->
+        <StackPanel x:Name="ActionsMythic" Orientation="Horizontal" Spacing="10" IsVisible="False">
+          <Button Classes="util-card" Width="134" Height="74" Padding="10,8"
+                  HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                  IsEnabled="{Binding !IsBusy}" Click="FetchMythicShop_Click">
+            <StackPanel VerticalAlignment="Center" Spacing="3">
+              <icons:MaterialIcon Kind="AutoFix" Width="19" Height="19" Foreground="#34D399" HorizontalAlignment="Center" />
+              <TextBlock Text="Fetch Mythic" FontSize="12" FontWeight="SemiBold" Foreground="#F1F5F9" HorizontalAlignment="Center" />
+              <TextBlock Text="Get rare loot" FontSize="10" Foreground="#64748B" HorizontalAlignment="Center" />
+            </StackPanel>
+          </Button>
+          <Button Classes="util-card" Width="134" Height="74" Padding="10,8"
+                  HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                  IsEnabled="{Binding !IsBusy}" Click="ExportMythicPng_Click">
+            <StackPanel VerticalAlignment="Center" Spacing="3">
+              <icons:MaterialIcon Kind="CameraBurst" Width="19" Height="19" Foreground="#F59E0B" HorizontalAlignment="Center" />
+              <TextBlock Text="Export PNG" FontSize="12" FontWeight="SemiBold" Foreground="#F1F5F9" HorizontalAlignment="Center" />
+              <TextBlock Text="Save image" FontSize="10" Foreground="#64748B" HorizontalAlignment="Center" />
+            </StackPanel>
+          </Button>
+        </StackPanel>
+
+        <!-- Event Passes Actions -->
+        <StackPanel x:Name="ActionsPasses" Orientation="Horizontal" Spacing="10" IsVisible="False">
+          <Button Classes="util-card" Width="134" Height="74" Padding="10,8"
+                  HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                  IsEnabled="{Binding !IsBusy}" Click="FetchPass_Click">
+            <StackPanel VerticalAlignment="Center" Spacing="3">
+              <icons:MaterialIcon Kind="TicketOutline" Width="19" Height="19" Foreground="#34D399" HorizontalAlignment="Center" />
+              <TextBlock Text="Fetch Pass" FontSize="12" FontWeight="SemiBold" Foreground="#F1F5F9" HorizontalAlignment="Center" />
+              <TextBlock Text="Get rewards" FontSize="10" Foreground="#64748B" HorizontalAlignment="Center" />
+            </StackPanel>
+          </Button>
+          <Button Classes="util-card" Width="134" Height="74" Padding="10,8"
+                  HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                  IsEnabled="{Binding !IsBusy}" Click="ExportPassPng_Click">
+            <StackPanel VerticalAlignment="Center" Spacing="3">
+              <icons:MaterialIcon Kind="FileImageOutline" Width="19" Height="19" Foreground="#38BDF8" HorizontalAlignment="Center" />
+              <TextBlock Text="Export PNG" FontSize="12" FontWeight="SemiBold" Foreground="#F1F5F9" HorizontalAlignment="Center" />
+              <TextBlock Text="Save image" FontSize="10" Foreground="#64748B" HorizontalAlignment="Center" />
+            </StackPanel>
+          </Button>
+        </StackPanel>
+
+        <!-- CDN Catalog Actions -->
+        <StackPanel x:Name="ActionsCdn" Orientation="Horizontal" Spacing="10" IsVisible="False">
+          <Button Classes="util-card" Width="130" Height="74" Padding="8,8"
+                  HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                  Click="CdnSync_Click">
+            <StackPanel VerticalAlignment="Center" Spacing="3">
+              <icons:MaterialIcon Kind="Sync" Width="19" Height="19" Foreground="#34D399" HorizontalAlignment="Center" />
+              <TextBlock Text="Fetch Catalog" FontSize="12" FontWeight="SemiBold" Foreground="#F1F5F9" HorizontalAlignment="Center" />
+              <TextBlock Text="Read client API" FontSize="10" Foreground="#64748B" HorizontalAlignment="Center" />
+            </StackPanel>
+          </Button>
+          <Button Classes="util-card" Width="130" Height="74" Padding="8,8"
+                  HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                  Click="CdnScan_Click">
+            <StackPanel VerticalAlignment="Center" Spacing="3">
+              <icons:MaterialIcon Kind="Radar" Width="19" Height="19" Foreground="#818CF8" HorizontalAlignment="Center" />
+              <TextBlock Text="Check Images" FontSize="12" FontWeight="SemiBold" Foreground="#F1F5F9" HorizontalAlignment="Center" />
+              <TextBlock Text="Verify CDN URLs" FontSize="10" Foreground="#64748B" HorizontalAlignment="Center" />
+            </StackPanel>
+          </Button>
+          <Button Classes="util-card" Width="130" Height="74" Padding="8,8"
+                  HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                  Click="CdnDownload_Click">
+            <StackPanel VerticalAlignment="Center" Spacing="3">
+              <icons:MaterialIcon Kind="DownloadOutline" Width="19" Height="19" Foreground="#38BDF8" HorizontalAlignment="Center" />
+              <TextBlock Text="Download Page" FontSize="12" FontWeight="SemiBold" Foreground="#F1F5F9" HorizontalAlignment="Center" />
+              <TextBlock Text="Save found images" FontSize="10" Foreground="#64748B" HorizontalAlignment="Center" />
+            </StackPanel>
+          </Button>
+        </StackPanel>
+      </Grid>
+    </Grid>
+
+    <!-- 3. SEGMENTED API SUB-TABS + INLINE PAGINATION -->
+    <Grid Grid.Row="2" ColumnDefinitions="Auto,*,Auto" Margin="0,0,0,12">
+      <Border Grid.Column="0" Background="#090C11" BorderBrush="#1C2433" BorderThickness="1" CornerRadius="8" Padding="3" VerticalAlignment="Center">
+        <StackPanel Orientation="Horizontal" Spacing="3">
+          <Button x:Name="BtnTabSales" Classes="pill active" Padding="13,6" CornerRadius="6" Click="TabSales_Click">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <icons:MaterialIcon Kind="TagOutline" Width="14" Height="14" />
+              <TextBlock Text="Sales Catalog" FontSize="11.5" VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
+          <Button x:Name="BtnTabMythic" Classes="pill" Padding="13,6" CornerRadius="6" Click="TabMythic_Click">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <icons:MaterialIcon Kind="DiamondStone" Width="14" Height="14" />
+              <TextBlock Text="Mythic Shop" FontSize="11.5" VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
+          <Button x:Name="BtnTabPasses" Classes="pill" Padding="13,6" CornerRadius="6" Click="TabPasses_Click">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <icons:MaterialIcon Kind="TicketConfirmationOutline" Width="14" Height="14" />
+              <TextBlock Text="Event Passes" FontSize="11.5" VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
+          <Button x:Name="BtnTabCdn" Classes="pill" Padding="13,6" CornerRadius="6" Click="TabCdn_Click">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <icons:MaterialIcon Kind="CloudDownloadOutline" Width="14" Height="14" />
+              <TextBlock Text="CDN Catalog" FontSize="11.5" VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
+        </StackPanel>
+      </Border>
+
+      <StackPanel x:Name="SalesPaginationBar" Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" IsVisible="False">
+        <Button x:Name="BtnSalesPrev" Classes="subtle" Padding="8,5" Click="SalesPrevPage_Click">
+          <icons:MaterialIcon Kind="ChevronLeft" Width="15" Height="15" />
+        </Button>
+        <TextBlock x:Name="TxtSalesPageInfo" FontSize="11.5" Foreground="#94A3B8" VerticalAlignment="Center" Margin="4,0" />
+        <Button x:Name="BtnSalesNext" Classes="subtle" Padding="8,5" Click="SalesNextPage_Click">
+          <icons:MaterialIcon Kind="ChevronRight" Width="15" Height="15" />
+        </Button>
+      </StackPanel>
+    </Grid>
+
+    <!-- 4. SUB-TAB CONTENT PANELS -->
+    <Grid Grid.Row="3">
+      <!-- PANEL 0: SALES CATALOG -->
+      <Grid x:Name="PanelSales" IsVisible="True">
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+          <ItemsControl x:Name="SalesListControl" ItemsSource="{Binding SalesCatalog}" Margin="0,0,8,12">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <UniformGrid Columns="3" VerticalAlignment="Top" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="models:CatalogItem">
+                <Border Classes="panel" Padding="14,12" Margin="0,0,10,10">
+                  <StackPanel Spacing="7">
+                    <TextBlock Text="{Binding Name}" FontSize="12.5" FontWeight="SemiBold" Foreground="#F1F5F9" TextTrimming="CharacterEllipsis" />
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                      <Border Background="#0F2744" BorderBrush="#1E4D8C" BorderThickness="1" CornerRadius="5" Padding="7,2">
+                        <TextBlock Text="{Binding FinalPrice, StringFormat='{}{0} RP'}" FontSize="10.5" FontWeight="Bold" Foreground="#38BDF8" />
+                      </Border>
+                      <Border Background="#0D2820" BorderBrush="#1A4D3E" BorderThickness="1" CornerRadius="5" Padding="7,2">
+                        <TextBlock Text="{Binding DiscountPercent, StringFormat='-{0}%'}" FontSize="10.5" FontWeight="Bold" Foreground="#34D399" />
+                      </Border>
+                    </StackPanel>
+                  </StackPanel>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+
+        <StackPanel x:Name="EmptySalesState" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8" IsHitTestVisible="False">
+          <icons:MaterialIcon Kind="TagOutline" Width="40" Height="40" Foreground="#2A364B" HorizontalAlignment="Center" />
+          <TextBlock Text="No store sales loaded" FontSize="14" FontWeight="SemiBold" Foreground="#94A3B8" HorizontalAlignment="Center" />
+          <TextBlock Text="Connect to the League client and click Fetch Sales above to load active offers." FontSize="12" Foreground="#64748B" HorizontalAlignment="Center" />
+        </StackPanel>
+      </Grid>
+
+      <!-- PANEL 1: MYTHIC SHOP -->
+      <Grid x:Name="PanelMythic" IsVisible="False">
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+          <ItemsControl x:Name="MythicListControl" ItemsSource="{Binding MythicShopCategories}" Margin="0,0,8,12">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="models:MythicShopCategory">
+                <Border Classes="panel" Padding="16,12" Margin="0,0,0,10">
+                  <StackPanel Spacing="8">
+                    <TextBlock Text="{Binding CategoryName}" FontSize="13.5" FontWeight="SemiBold" Foreground="#A78BFA" />
+                    <Border Height="1" Background="#1C2433" Opacity="0.7" />
+                    <ItemsControl ItemsSource="{Binding Items}">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="models:MythicShopModel">
+                          <Grid ColumnDefinitions="*,Auto" Margin="0,4">
+                            <TextBlock Grid.Column="0" Text="{Binding Name}" FontSize="12" Foreground="#E2E8F0" VerticalAlignment="Center" />
+                            <Border Grid.Column="1" Background="#1B1836" BorderBrush="#342E6B" BorderThickness="1" CornerRadius="5" Padding="8,2">
+                              <TextBlock Text="{Binding Price, StringFormat='{}{0} ME'}" FontSize="11" FontWeight="Bold" Foreground="#A78BFA" />
+                            </Border>
+                          </Grid>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </StackPanel>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+
+        <StackPanel x:Name="EmptyMythicState" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8" IsHitTestVisible="False">
+          <icons:MaterialIcon Kind="DiamondStone" Width="40" Height="40" Foreground="#2A364B" HorizontalAlignment="Center" />
+          <TextBlock Text="No Mythic Shop rotation loaded" FontSize="14" FontWeight="SemiBold" Foreground="#94A3B8" HorizontalAlignment="Center" />
+          <TextBlock Text="Click Fetch Mythic above to inspect current Mythic Essence offerings." FontSize="12" Foreground="#64748B" HorizontalAlignment="Center" />
+        </StackPanel>
+      </Grid>
+
+      <!-- PANEL 2: EVENT PASSES -->
+      <Grid x:Name="PanelPasses" IsVisible="False">
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+          <ItemsControl x:Name="PassListControl" ItemsSource="{Binding PassRewards}" Margin="0,0,8,12">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="models:PassRewardModel">
+                <Border Classes="panel" Padding="14,10" Margin="0,0,0,6">
+                  <Grid ColumnDefinitions="Auto,*,Auto">
+                    <Border Grid.Column="0" Background="#0F2744" BorderBrush="#1E4D8C" BorderThickness="1" CornerRadius="5" Padding="8,2" Margin="0,0,12,0">
+                      <TextBlock Text="{Binding Level, StringFormat='Lvl {0}'}" FontSize="11" FontWeight="Bold" Foreground="#38BDF8" />
+                    </Border>
+                    <TextBlock Grid.Column="1" Text="{Binding Title}" FontSize="12.5" FontWeight="SemiBold" Foreground="#F1F5F9" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="2" Text="{Binding Description}" FontSize="11" Foreground="#94A3B8" VerticalAlignment="Center" />
+                  </Grid>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+
+        <StackPanel x:Name="EmptyPassState" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8" IsHitTestVisible="False">
+          <icons:MaterialIcon Kind="TicketConfirmationOutline" Width="40" Height="40" Foreground="#2A364B" HorizontalAlignment="Center" />
+          <TextBlock Text="No event pass rewards loaded" FontSize="14" FontWeight="SemiBold" Foreground="#94A3B8" HorizontalAlignment="Center" />
+          <TextBlock Text="Select a cached pass or click Fetch Pass above to inspect battle pass progression." FontSize="12" Foreground="#64748B" HorizontalAlignment="Center" />
+        </StackPanel>
+      </Grid>
+
+      <!-- PANEL 3: CDN CATALOG -->
+      <Grid x:Name="PanelCdn" IsVisible="False">
+        <monitor:CdnTrackerCatalogControl x:Name="CdnCatalogControl" />
+      </Grid>
+    </Grid>
+  </Grid>
+</UserControl>

@@ -3,9 +3,9 @@ using System.Collections.Generic;
 using System.Numerics;
 using System.Threading;
 using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Media;
-using System.Windows.Media.Media3D;
+using Avalonia.Controls;
+using Avalonia.Media;
+using AssetsManager.Utils.Viewport;
 using AssetsManager.Services.Viewer.Rendering;
 using AssetsManager.Views.Controls.Viewer;
 using AssetsManager.Views.Helpers;
@@ -20,7 +20,7 @@ namespace AssetsManager.Tests.xUnit.Services.Viewer
         [Fact]
         public void SceneDisposalReleasesOwnedVisualsAndPartResources()
         {
-            var textures = new Dictionary<string, System.Windows.Media.Imaging.BitmapSource>
+            var textures = new Dictionary<string, Avalonia.Media.Imaging.Bitmap>
             {
                 ["body"] = null
             };
@@ -29,7 +29,7 @@ namespace AssetsManager.Tests.xUnit.Services.Viewer
                 new GeometryModel3D
                 {
                     Geometry = new MeshGeometry3D(),
-                    Material = new DiffuseMaterial()
+                    Material = null
                 })
             {
                 AllTextures = textures,
@@ -104,52 +104,7 @@ namespace AssetsManager.Tests.xUnit.Services.Viewer
             Assert.Equal(0.01f, nearPlane);
         }
 
-        [Fact]
-        public void MapCameraCollisionPreservesHorizontalMovementAboveGround()
-        {
-            var requestedPosition = new Point3D(120, -50, -340);
-
-            Point3D constrained = CustomCameraController.ConstrainMapPosition(
-                requestedPosition,
-                collisionEnabled: true);
-
-            Assert.Equal(120, constrained.X);
-            Assert.Equal(CustomCameraController.MapGroundHeight, constrained.Y);
-            Assert.Equal(-340, constrained.Z);
-        }
-
-        [Fact]
-        public void CameraControllerCanAttachAndDisposeTheInitialViewportCamera()
-        {
-            Exception failure = null;
-            var thread = new Thread(() =>
-            {
-                try
-                {
-                    var viewport = new Viewport3D
-                    {
-                        Camera = new PerspectiveCamera(
-                            new Point3D(0, 0, 10),
-                            new Vector3D(0, 0, -10),
-                            new Vector3D(0, 1, 0),
-                            45)
-                    };
-                    var inputSurface = new Grid();
-
-                    using var controller = new CustomCameraController(viewport, inputSurface);
-                }
-                catch (Exception ex)
-                {
-                    failure = ex;
-                }
-            });
-
-            thread.SetApartmentState(ApartmentState.STA);
-            thread.Start();
-            thread.Join();
-
-            Assert.Null(failure);
-        }
+        
 
         [Theory]
         [InlineData("Front", 0, 0, 25, 0, 0, -25, 0, 1, 0)]
