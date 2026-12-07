@@ -146,6 +146,11 @@
                            FontWeight="SemiBold"
                            Foreground="{Binding LevelBrush}"
                            VerticalAlignment="Center" />
+                <TextBlock Text="|"
+                           FontFamily="Cascadia Mono, Consolas, monospace"
+                           FontSize="11"
+                           Foreground="#2A364B"
+                           VerticalAlignment="Center" />
                 <SelectableTextBlock Text="{Binding MessagePrefix}"
                                      FontFamily="Cascadia Mono, Consolas, monospace"
                                      FontSize="11.5"
