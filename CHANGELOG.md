@@ -1,3 +1,12 @@
+AssetsManager - League of Legends | v4.2.0.2
+
+Improvements
+  - WAD Comparator / Replaced the Start Comparison button with a Monitor-style action card aligned beside Analysis Strategy.
+  - Explorer / Simplified the empty preview caption and unified the pane splitter to a 2px hairline matching 3D Studio.
+  - Output Console / Tightened log level spacing and added a clean separator between the level tag and message.
+
+>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
+
 AssetsManager - League of Legends | v4.2.0.1
 
 HOTFIX UPDATE
