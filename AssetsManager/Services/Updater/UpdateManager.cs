@@ -2,13 +2,13 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Net.Http;
+using System.Reflection;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
-using System.Reflection;
-using System.Windows;
+using Avalonia.Controls;
+using Avalonia.Threading;
 using Newtonsoft.Json;
 using Microsoft.Extensions.DependencyInjection;
-using AssetsManager.Services;
 using AssetsManager.Services.Core;
 using AssetsManager.Utils;
 using AssetsManager.Views.Dialogs;
@@ -94,7 +94,7 @@ namespace AssetsManager.Services.Updater
                         ? $"A stable version {latestVersionRaw} is available. Do you want to return to the stable version?" 
                         : $"New version available {latestVersionRaw}. Do you want to download it?";
 
-                    bool? result = _customMessageBoxService.ShowYesNo(
+                    bool? result = await _customMessageBoxService.ShowYesNoAsync(
                         "Update available",
                         message,
                         owner
@@ -115,18 +115,17 @@ namespace AssetsManager.Services.Updater
                             await DownloadPackageWithProgressAsync(downloadUrl, downloadPath, totalBytes, owner);
                         }
 
-                        var dialog = _serviceProvider.GetRequiredService<UpdateModeDialog>();
-                        dialog.Owner = owner;
-                        bool? dialogResult = dialog.ShowDialog();
+                        var resolvedOwner = owner ?? App.MainWindowInstance;
+                        var (dialogResult, selectedMode) = await ShowUpdateModeDialogAsync(resolvedOwner);
 
                         if (dialogResult == true)
                         {
-                            bool saveSettings = dialog.SelectedMode == UpdateMode.CleanWithSaving;
-                            await _updateExtractor.ExtractAndRestart(downloadPath, saveSettings, owner);
+                            bool saveSettings = selectedMode == UpdateMode.CleanWithSaving;
+                            await _updateExtractor.ExtractAndRestart(downloadPath, saveSettings, resolvedOwner);
                         }
                         else
                         {
-                            _customMessageBoxService.ShowInfo("Update Ready", $"Update downloaded to:\n{downloadPath}\n\nYou can install it manually later.", owner);
+                            await _customMessageBoxService.ShowInfoAsync("Update Ready", $"Update downloaded to:\n{downloadPath}\n\nYou can install it manually later.", resolvedOwner);
                         }
                     }
                 }
@@ -156,14 +155,13 @@ namespace AssetsManager.Services.Updater
 
                 await DownloadPackageWithProgressAsync(downloadUrl, downloadPath, totalBytes, owner);
 
-                var dialog = _serviceProvider.GetRequiredService<UpdateModeDialog>();
-                dialog.Owner = owner;
-                bool? dialogResult = dialog.ShowDialog();
+                var resolvedOwner = owner ?? App.MainWindowInstance;
+                var (dialogResult, selectedMode) = await ShowUpdateModeDialogAsync(resolvedOwner);
 
                 if (dialogResult == true)
                 {
-                    bool saveSettings = dialog.SelectedMode == UpdateMode.CleanWithSaving;
-                    await _updateExtractor.ExtractAndRestart(downloadPath, saveSettings, owner);
+                    bool saveSettings = selectedMode == UpdateMode.CleanWithSaving;
+                    await _updateExtractor.ExtractAndRestart(downloadPath, saveSettings, resolvedOwner);
                 }
             }
             catch (OperationCanceledException)
@@ -177,17 +175,40 @@ namespace AssetsManager.Services.Updater
             }
         }
 
+        private async Task<(bool? Result, UpdateMode Mode)> ShowUpdateModeDialogAsync(Window owner)
+        {
+            return await Dispatcher.UIThread.InvokeAsync(async () =>
+            {
+                var dialog = _serviceProvider.GetRequiredService<UpdateModeDialog>();
+                bool? res;
+                if (owner != null && owner.IsVisible)
+                {
+                    res = await dialog.ShowDialog<bool?>(owner);
+                }
+                else
+                {
+                    var tcs = new TaskCompletionSource<bool?>();
+                    dialog.Closed += (_, _) => tcs.TrySetResult(dialog.SelectedMode != UpdateMode.None);
+                    dialog.Show();
+                    res = await tcs.Task;
+                }
+                return (res, dialog.SelectedMode);
+            });
+        }
+
         private async Task DownloadPackageWithProgressAsync(string downloadUrl, string downloadPath, long totalBytes, Window owner)
         {
             UpdateProgressWindow progressWindow = null;
             try
             {
-                await Application.Current.Dispatcher.InvokeAsync(() =>
+                await Dispatcher.UIThread.InvokeAsync(() =>
                 {
                     progressWindow = _serviceProvider.GetRequiredService<UpdateProgressWindow>();
-                    if (owner != null) progressWindow.Owner = owner;
-                    progressWindow.Show();
-                    progressWindow.UpdateLayout();
+                    var resolvedOwner = owner ?? App.MainWindowInstance;
+                    if (resolvedOwner != null && resolvedOwner.IsVisible)
+                        progressWindow.Show(resolvedOwner);
+                    else
+                        progressWindow.Show();
                 });
 
                 string downloadSize = totalBytes > 0 ? $"{(totalBytes / 1024.0 / 1024.0):0.00} MB" : "Unknown size";
@@ -247,7 +268,7 @@ namespace AssetsManager.Services.Updater
             {
                 if (progressWindow != null)
                 {
-                    await progressWindow.Dispatcher.InvokeAsync(() => progressWindow.Close());
+                    await Dispatcher.UIThread.InvokeAsync(() => progressWindow.Close());
                 }
             }
         }

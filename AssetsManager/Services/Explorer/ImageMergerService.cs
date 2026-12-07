@@ -1,20 +1,25 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
-using System.Windows;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
-using Microsoft.Win32;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Media.Imaging;
+using Avalonia.Platform.Storage;
+using Avalonia.Threading;
 using Microsoft.Extensions.DependencyInjection;
-using AssetsManager.Views.Models.Dialogs;
-using AssetsManager.Views.Dialogs;
+using SixLabors.ImageSharp;
+using SixLabors.ImageSharp.PixelFormats;
+using SixLabors.ImageSharp.Processing;
+using AssetsManager.Services.Core;
 using AssetsManager.Utils;
 using AssetsManager.Utils.Framework;
-using AssetsManager.Services.Core;
+using AssetsManager.Views.Dialogs;
+using AssetsManager.Views.Models.Dialogs;
 using AssetsManager.Views.Models.Explorer;
+using ImagePoint = SixLabors.ImageSharp.Point;
 
 namespace AssetsManager.Services.Explorer
 {
@@ -28,7 +33,7 @@ namespace AssetsManager.Services.Explorer
         private CancellationTokenSource _renderCancellation;
         private int _renderGeneration;
 
-        public ObservableRangeCollection<ImageMergerItem> Items { get; } = new ObservableRangeCollection<ImageMergerItem>();
+        public ObservableRangeCollection<ImageMergerItem> Items { get; } = new();
 
         public ImageMergerService(IServiceProvider serviceProvider, LogService logService, WadContentProvider wadContentProvider)
         {
@@ -39,18 +44,14 @@ namespace AssetsManager.Services.Explorer
 
         public void AddItem(ImageMergerItem item)
         {
-            if (item?.Image != null && item.Image.CanFreeze && !item.Image.IsFrozen)
+            if (item == null) return;
+            Dispatcher.UIThread.Post(() =>
             {
-                item.Image.Freeze();
-            }
-
-            Application.Current.Dispatcher.InvokeAsync(() => {
                 if (!Items.Any(i => i.Path == item.Path))
                 {
                     Items.Add(item);
                 }
-                
-                // Always show the window even if the item was already present
+
                 ShowWindow();
             });
         }
@@ -71,24 +72,16 @@ namespace AssetsManager.Services.Explorer
 
                 if (data == null) return false;
 
-                BitmapSource bitmap = null;
+                Bitmap bitmap = null;
                 if (SupportedFileTypes.Textures.Contains(node.Extension))
                 {
-                    using (var stream = new MemoryStream(data))
-                        bitmap = TextureUtils.LoadTexture(stream, node.Extension);
+                    using var stream = new MemoryStream(data);
+                    bitmap = TextureUtils.LoadTexture(stream, node.Extension);
                 }
                 else
                 {
-                    using (var stream = new MemoryStream(data))
-                    {
-                        var bmp = new BitmapImage();
-                        bmp.BeginInit();
-                        bmp.StreamSource = stream;
-                        bmp.CacheOption = BitmapCacheOption.OnLoad;
-                        bmp.EndInit();
-                        bmp.Freeze();
-                        bitmap = bmp;
-                    }
+                    using var stream = new MemoryStream(data);
+                    bitmap = new Bitmap(stream);
                 }
 
                 if (bitmap != null)
@@ -110,56 +103,51 @@ namespace AssetsManager.Services.Explorer
             return false;
         }
 
-        public async Task AddImagesFromDialogAsync()
+        public async Task AddImagesFromDialogAsync(Window owner = null)
         {
-            var openFileDialog = new OpenFileDialog
-            {
-                Multiselect = true,
-                Filter = "Image Files|*.png;*.jpg;*.jpeg;*.bmp;*.tex;*.dds"
-            };
+            var top = TopLevel.GetTopLevel(owner ?? _activeWindow ?? App.MainWindowInstance);
+            if (top?.StorageProvider == null) return;
 
-            if (openFileDialog.ShowDialog() == true)
+            var files = await top.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
             {
-                foreach (string filePath in openFileDialog.FileNames)
+                Title = "Add Images to Merger",
+                AllowMultiple = true,
+                FileTypeFilter = new[]
                 {
-                    try
-                    {
-                        BitmapSource bitmap = null;
-                        if (IsRiotTexturePath(filePath))
-                        {
-                            using (var stream = new FileStream(filePath, FileMode.Open, FileAccess.Read))
-                            {
-                                bitmap = TextureUtils.LoadTexture(stream, Path.GetExtension(filePath));
-                            }
-                        }
-                        else
-                        {
-                            var bmp = new BitmapImage();
-                            bmp.BeginInit();
-                            bmp.UriSource = new Uri(filePath);
-                            bmp.CacheOption = BitmapCacheOption.OnLoad;
-                            bmp.EndInit();
-                            bmp.Freeze();
-                            bitmap = bmp;
-                        }
+                    new FilePickerFileType("Image Files") { Patterns = new[] { "*.png", "*.jpg", "*.jpeg", "*.bmp", "*.tex", "*.dds" } }
+                }
+            });
 
-                        if (bitmap != null)
-                        {
-                            if (!Items.Any(i => i.Path == filePath))
-                            {
-                                Items.Add(new ImageMergerItem
-                                {
-                                    Name = Path.GetFileName(filePath),
-                                    Path = filePath,
-                                    Image = bitmap
-                                });
-                            }
-                        }
-                    }
-                    catch (Exception ex)
+            foreach (var file in files)
+            {
+                string filePath = file.Path.LocalPath;
+                try
+                {
+                    Bitmap bitmap = null;
+                    if (IsRiotTexturePath(filePath))
                     {
-                        _logService.LogError(ex, $"Failed to add image to merger from file: {filePath}");
+                        using var stream = new FileStream(filePath, FileMode.Open, FileAccess.Read);
+                        bitmap = TextureUtils.LoadTexture(stream, Path.GetExtension(filePath));
                     }
+                    else
+                    {
+                        using var stream = new FileStream(filePath, FileMode.Open, FileAccess.Read);
+                        bitmap = new Bitmap(stream);
+                    }
+
+                    if (bitmap != null && !Items.Any(i => i.Path == filePath))
+                    {
+                        Items.Add(new ImageMergerItem
+                        {
+                            Name = Path.GetFileName(filePath),
+                            Path = filePath,
+                            Image = bitmap
+                        });
+                    }
+                }
+                catch (Exception ex)
+                {
+                    _logService.LogError(ex, $"Failed to add image to merger from file: {filePath}");
                 }
             }
         }
@@ -201,10 +189,7 @@ namespace AssetsManager.Services.Explorer
                     viewModel.PreviewImage = result;
                 }
             }
-            catch (OperationCanceledException)
-            {
-                // Expected when the image grid changes before rendering completes.
-            }
+            catch (OperationCanceledException) { }
             catch (Exception ex)
             {
                 _logService.LogError(ex, "Failed to render merged image.");
@@ -229,17 +214,13 @@ namespace AssetsManager.Services.Explorer
             lock (_renderLock)
             {
                 isCurrent = ReferenceEquals(_renderCancellation, cancellation) && _renderGeneration == generation;
-                if (isCurrent)
-                {
-                    _renderCancellation = null;
-                }
-
+                if (isCurrent) _renderCancellation = null;
                 cancellation.Dispose();
             }
 
             if (isCurrent)
             {
-                viewModel.IsProcessing = false;
+                Dispatcher.UIThread.Post(() => viewModel.IsProcessing = false);
             }
         }
 
@@ -250,7 +231,7 @@ namespace AssetsManager.Services.Explorer
                     filePath.EndsWith(".dds", StringComparison.OrdinalIgnoreCase));
         }
 
-        private static BitmapSource CreateMergedBitmap(IReadOnlyList<ImageMergerItem> items, int columns, int margin, CancellationToken cancellationToken)
+        private static Bitmap CreateMergedBitmap(IReadOnlyList<ImageMergerItem> items, int columns, int margin, CancellationToken cancellationToken)
         {
             columns = Math.Max(1, columns);
             margin = Math.Max(0, margin);
@@ -259,93 +240,86 @@ namespace AssetsManager.Services.Explorer
             if (validItems.Count == 0) return null;
 
             int rows = (int)Math.Ceiling((double)validItems.Count / columns);
-            double maxWidth = validItems.Max(item => item.Image.PixelWidth);
-            double maxHeight = validItems.Max(item => item.Image.PixelHeight);
-            int totalWidth = (int)(columns * maxWidth + (columns - 1) * margin);
-            int totalHeight = (int)(rows * maxHeight + (rows - 1) * margin);
+            int maxWidth = validItems.Max(item => item.Image.PixelSize.Width);
+            int maxHeight = validItems.Max(item => item.Image.PixelSize.Height);
+            int totalWidth = Math.Max(1, columns * maxWidth + (columns - 1) * margin);
+            int totalHeight = Math.Max(1, rows * maxHeight + (rows - 1) * margin);
 
-            cancellationToken.ThrowIfCancellationRequested();
-            var drawingVisual = new DrawingVisual();
-            using (DrawingContext drawingContext = drawingVisual.RenderOpen())
+            ImageExportUtils.ValidateDimensions(totalWidth, totalHeight);
+
+            using var canvas = new Image<Bgra32>(totalWidth, totalHeight);
+            for (int i = 0; i < validItems.Count; i++)
             {
-                for (int i = 0; i < validItems.Count; i++)
-                {
-                    cancellationToken.ThrowIfCancellationRequested();
-                    int row = i / columns;
-                    int col = i % columns;
-                    double x = col * (maxWidth + margin);
-                    double y = row * (maxHeight + margin);
-                    double width = validItems[i].Image.PixelWidth;
-                    double height = validItems[i].Image.PixelHeight;
-                    double drawX = x + (maxWidth - width) / 2;
-                    double drawY = y + (maxHeight - height) / 2;
-                    drawingContext.DrawImage(validItems[i].Image, new Rect(drawX, drawY, width, height));
-                }
+                cancellationToken.ThrowIfCancellationRequested();
+                using var ms = new MemoryStream();
+                validItems[i].Image.Save(ms);
+                ms.Position = 0;
+                using var tile = SixLabors.ImageSharp.Image.Load<Bgra32>(ms);
+
+                int row = i / columns;
+                int col = i % columns;
+                int x = col * (maxWidth + margin) + (maxWidth - tile.Width) / 2;
+                int y = row * (maxHeight + margin) + (maxHeight - tile.Height) / 2;
+                canvas.Mutate(ctx => ctx.DrawImage(tile, new ImagePoint(x, y), 1f));
             }
 
-            var bitmap = new RenderTargetBitmap(totalWidth, totalHeight, 96, 96, PixelFormats.Pbgra32);
-            bitmap.Render(drawingVisual);
-            bitmap.Freeze();
-            return bitmap;
+            using var outMs = new MemoryStream();
+            canvas.SaveAsPng(outMs);
+            outMs.Position = 0;
+            return new Bitmap(outMs);
         }
 
-        public async Task ExportImageAsync(BitmapSource image, Window owner)
+        public async Task ExportImageAsync(Bitmap image, Window owner)
         {
             if (image == null) return;
+            var top = TopLevel.GetTopLevel(owner ?? _activeWindow ?? App.MainWindowInstance);
+            if (top?.StorageProvider == null) return;
 
-            var saveFileDialog = new SaveFileDialog
+            var file = await top.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
             {
-                Filter = "PNG Image|*.png",
-                FileName = "MergedImage.png"
-            };
+                Title = "Export Merged Image",
+                SuggestedFileName = "MergedImage.png",
+                FileTypeChoices = new[] { new FilePickerFileType("PNG Image") { Patterns = new[] { "*.png" } } }
+            });
 
-            if (saveFileDialog.ShowDialog() == true)
+            if (file == null) return;
+            string path = file.Path.LocalPath;
+
+            try
             {
-                try
-                {
-                    await ImageExportUtils.SaveBitmapAsPngAsync(image, saveFileDialog.FileName);
-                    
-                    var logService = _serviceProvider.GetRequiredService<LogService>();
-                    var customMessageBox = _serviceProvider.GetRequiredService<CustomMessageBoxService>();
-                    
-                    customMessageBox.ShowSuccess("Success", "Image exported successfully!", owner);
-                    logService.LogInteractiveSuccess("Image exported successfully to", saveFileDialog.FileName, Path.GetFileName(saveFileDialog.FileName));
-                }
-                catch (Exception ex)
-                {
-                    var customMessageBox = _serviceProvider.GetRequiredService<CustomMessageBoxService>();
-                    customMessageBox.ShowError("Error", $"Failed to export image: {ex.Message}", owner);
-                }
+                await ImageExportUtils.SaveBitmapAsPngAsync(image, path);
+                var customMessageBox = _serviceProvider.GetRequiredService<CustomMessageBoxService>();
+                await customMessageBox.ShowSuccessAsync("Success", "Image exported successfully!", owner);
+                _logService.LogInteractiveSuccess("Image exported successfully to", path, Path.GetFileName(path));
+            }
+            catch (Exception ex)
+            {
+                var customMessageBox = _serviceProvider.GetRequiredService<CustomMessageBoxService>();
+                await customMessageBox.ShowErrorAsync("Error", $"Failed to export image: {ex.Message}", owner);
             }
         }
 
         public void ShowWindow()
         {
-            Application.Current.Dispatcher.InvokeAsync(() => {
-                if (_activeWindow != null && _activeWindow.IsLoaded)
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (_activeWindow != null && _activeWindow.IsVisible)
                 {
-                    // Ensure the window is visible and focused
-                    _activeWindow.Show();
-                    
                     if (_activeWindow.WindowState == WindowState.Minimized)
                         _activeWindow.WindowState = WindowState.Normal;
-
                     _activeWindow.Activate();
-                    _activeWindow.Focus();
                     return;
                 }
 
-                // If window doesn't exist or was destroyed, create a fresh one
                 _activeWindow = _serviceProvider.GetRequiredService<ImageMergerWindow>();
-                _activeWindow.Owner = Application.Current.MainWindow;
-                _activeWindow.Show();
+                _activeWindow.Closed += (_, _) => _activeWindow = null;
+                var owner = App.MainWindowInstance;
+                if (owner != null) _activeWindow.Show(owner);
+                else _activeWindow.Show();
                 _activeWindow.Activate();
             });
         }
 
-        public void Clear()
-        {
-            Items.Clear();
-        }
+        public void Clear() => Items.Clear();
     }
 }

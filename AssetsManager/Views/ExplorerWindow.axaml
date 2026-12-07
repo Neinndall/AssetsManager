@@ -1,0 +1,189 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:icons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+             xmlns:explorer="clr-namespace:AssetsManager.Views.Controls.Explorer"
+             xmlns:models="clr-namespace:AssetsManager.Views.Models.Explorer"
+             x:Class="AssetsManager.Views.ExplorerWindow">
+
+  <!-- Edge-to-Edge IDE Layout: Top Interactive Breadcrumb Bar + Nested Resizable Split -->
+  <Grid RowDefinitions="Auto,*">
+    <!-- ROW 0: FULL-WIDTH INTERACTIVE BREADCRUMB TRAIL (visible only when enabled and a node is selected) -->
+    <Border x:Name="BreadcrumbHeaderBar"
+            Grid.Row="0"
+            Background="#0B0F17"
+            BorderBrush="#1C2433"
+            BorderThickness="0,0,0,1"
+            Height="30"
+            Padding="10,0"
+            IsVisible="False">
+      <Grid ColumnDefinitions="Auto,*,Auto">
+        <icons:MaterialIcon Grid.Column="0" Kind="Folder" Width="14" Height="14" Foreground="#FBBF24" Margin="2,0,8,0" VerticalAlignment="Center" />
+
+        <ScrollViewer Grid.Column="1" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled">
+          <StackPanel x:Name="BreadcrumbSegmentsPanel" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center" />
+        </ScrollViewer>
+
+        <Button Grid.Column="2" Classes="ghost" Padding="5,3" Margin="8,0,0,0" Click="CopyBreadcrumbPath_Click" ToolTip.Tip="Copy current path">
+          <icons:MaterialIcon Kind="ContentCopy" Width="12" Height="12" Foreground="#64748B" />
+        </Button>
+      </Grid>
+    </Border>
+
+    <!-- ROW 1: OUTER SPLIT (Tree | Right Workspace) so Tree splitter ALWAYS resizes freely -->
+    <Grid Grid.Row="1">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="0.40*" MinWidth="260" />
+        <ColumnDefinition Width="4" />
+        <ColumnDefinition Width="0.60*" MinWidth="320" />
+      </Grid.ColumnDefinitions>
+
+      <!-- PANE 1: VIRTUAL WAD / FILE EXPLORER TREE -->
+      <Border Grid.Column="0" Background="#0E131B">
+        <explorer:FileExplorerControl x:Name="FileExplorer" />
+      </Border>
+
+      <GridSplitter Grid.Column="1" Classes="hairline" ResizeDirection="Columns" />
+
+      <!-- RIGHT WORKSPACE (60%): Switches cleanly between Gallery (on folder) and Previewer (on file) -->
+      <Grid x:Name="RightWorkspaceGrid" Grid.Column="2" Background="#0E131B">
+        <!-- PREVIEWER (Pinned Tabs + Dual View) -->
+        <explorer:FilePreviewerControl x:Name="FilePreviewer" />
+
+        <!-- THUMBNAIL GALLERY / GRID VIEW (Overlays right pane when Grid Mode is ON and a folder is active) -->
+        <Border x:Name="GridGalleryPane" Background="#0E131B" IsVisible="False">
+          <Grid RowDefinitions="Auto,Auto,*">
+            <!-- Gallery Header -->
+            <Border Grid.Row="0" Background="#0D121B" BorderBrush="#1C2433" BorderThickness="0,0,0,1" Padding="10,6">
+              <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto">
+                <Button x:Name="BtnGalleryUp" Grid.Column="0" Classes="ghost" Padding="4" Margin="0,0,4,0" Click="GalleryUp_Click" ToolTip.Tip="Parent folder">
+                  <icons:MaterialIcon Kind="ArrowUp" Width="14" Height="14" Foreground="#94A3B8" />
+                </Button>
+                <icons:MaterialIcon Grid.Column="1" Kind="ViewGridOutline" Width="14" Height="14" Foreground="#38BDF8" Margin="0,0,7,0" VerticalAlignment="Center" />
+                <TextBlock x:Name="TxtGalleryFolder" Grid.Column="2" Text="Gallery" FontSize="11.5" FontWeight="SemiBold" Foreground="#E2E8F0" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                <Border Grid.Column="3" Background="#172030" CornerRadius="8" Padding="6,1" Margin="8,0,6,0" VerticalAlignment="Center">
+                  <TextBlock x:Name="TxtGalleryCount" Text="0" FontSize="10" FontWeight="SemiBold" Foreground="#94A3B8" />
+                </Border>
+                <Button Grid.Column="4" Classes="ghost" Padding="4" Click="CloseGallery_Click" ToolTip.Tip="Disable Grid View">
+                  <icons:MaterialIcon Kind="Close" Width="13" Height="13" Foreground="#64748B" />
+                </Button>
+              </Grid>
+            </Border>
+
+            <!-- File Type Filter Strip (All | Images | Data | Audio | Models) -->
+            <Border Grid.Row="1" Background="#0C1019" BorderBrush="#1C2433" BorderThickness="0,0,0,1" Padding="10,5">
+              <ScrollViewer HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled">
+                <StackPanel Orientation="Horizontal" Spacing="4">
+                  <Button x:Name="BtnFilterAll" Classes="pill active" Tag="All" Padding="9,3" CornerRadius="4" FontSize="10.5" Content="All" Click="GalleryFilter_Click" />
+                  <Button x:Name="BtnFilterImages" Classes="pill" Tag="Images" Padding="9,3" CornerRadius="4" FontSize="10.5" Content="Images" Click="GalleryFilter_Click" />
+                  <Button x:Name="BtnFilterData" Classes="pill" Tag="Data" Padding="9,3" CornerRadius="4" FontSize="10.5" Content="Data" Click="GalleryFilter_Click" />
+                  <Button x:Name="BtnFilterAudio" Classes="pill" Tag="Audio" Padding="9,3" CornerRadius="4" FontSize="10.5" Content="Audio" Click="GalleryFilter_Click" />
+                  <Button x:Name="BtnFilterModels" Classes="pill" Tag="Models" Padding="9,3" CornerRadius="4" FontSize="10.5" Content="3D" Click="GalleryFilter_Click" />
+                </StackPanel>
+              </ScrollViewer>
+            </Border>
+
+            <!-- Content Browser Style Thumbnail Cards + Floating Multi-Select Action Bar -->
+            <Grid Grid.Row="2">
+              <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="12">
+                <ItemsControl x:Name="GalleryItemsControl">
+                  <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                      <WrapPanel Orientation="Horizontal" />
+                    </ItemsPanelTemplate>
+                  </ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="models:FileGridViewModel">
+                      <Border Classes="gallery-tile" Width="116" Margin="0,0,10,10" ClipToBounds="True" PointerPressed="GalleryItem_PointerPressed">
+                        <Grid>
+                          <StackPanel>
+                            <!-- Full-bleed preview surface -->
+                            <Border Height="82" ClipToBounds="True">
+                              <Border.Background>
+                                <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+                                  <GradientStop Color="#141C2B" Offset="0" />
+                                  <GradientStop Color="#0D121D" Offset="1" />
+                                </LinearGradientBrush>
+                              </Border.Background>
+                              <Grid>
+                                <icons:MaterialIcon Kind="{Binding Node.NodeIconKind}"
+                                                    Foreground="{Binding Node.NodeIconColor}"
+                                                    Width="34"
+                                                    Height="34"
+                                                    HorizontalAlignment="Center"
+                                                    VerticalAlignment="Center" />
+                                <Image Source="{Binding ImagePreview}"
+                                       RenderOptions.BitmapInterpolationMode="HighQuality"
+                                       Stretch="Uniform"
+                                       Margin="4" />
+                                <Border VerticalAlignment="Top"
+                                        HorizontalAlignment="Right"
+                                        Margin="5"
+                                        Padding="5,1"
+                                        CornerRadius="4"
+                                        Background="#B3090C11"
+                                        IsVisible="{Binding Node.Extension, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                                  <TextBlock Text="{Binding Node.Extension}" FontSize="8.5" FontWeight="Bold" Foreground="#94A3B8" />
+                                </Border>
+                              </Grid>
+                            </Border>
+                            <!-- Clean caption strip -->
+                            <Border BorderBrush="#1C2433" BorderThickness="0,1,0,0" Padding="7,6">
+                              <TextBlock Text="{Binding Node.Name}"
+                                         FontSize="11"
+                                         FontWeight="Medium"
+                                         Foreground="#E2E8F0"
+                                         TextTrimming="CharacterEllipsis"
+                                         HorizontalAlignment="Center"
+                                         ToolTip.Tip="{Binding Node.Name}" />
+                            </Border>
+                          </StackPanel>
+
+                          <!-- Multi-select overlay border & check badge -->
+                          <Border BorderBrush="#38BDF8" BorderThickness="1.8" CornerRadius="8" IsVisible="{Binding IsMultiSelected}" IsHitTestVisible="False" />
+                          <Border VerticalAlignment="Top" HorizontalAlignment="Left" Margin="5" Background="#0D1929" BorderBrush="#38BDF8" BorderThickness="1" CornerRadius="10" Width="18" Height="18" IsVisible="{Binding IsMultiSelected}" IsHitTestVisible="False">
+                            <icons:MaterialIcon Kind="Check" Width="11" Height="11" Foreground="#38BDF8" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                          </Border>
+                        </Grid>
+                      </Border>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </ScrollViewer>
+
+              <!-- Floating Multi-Selection Action Bar -->
+              <Border x:Name="GalleryActionBar"
+                      VerticalAlignment="Bottom"
+                      HorizontalAlignment="Center"
+                      Margin="0,0,0,18"
+                      Background="#111827"
+                      BorderBrush="#38BDF8"
+                      BorderThickness="1.2"
+                      CornerRadius="20"
+                      Padding="12,5"
+                      IsVisible="False">
+                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                  <icons:MaterialIcon Kind="CheckCircleOutline" Width="14" Height="14" Foreground="#38BDF8" VerticalAlignment="Center" />
+                  <TextBlock x:Name="TxtGallerySelectedCount" Text="0 selected" FontSize="11.5" FontWeight="SemiBold" Foreground="#F1F5F9" VerticalAlignment="Center" Margin="0,0,4,0" />
+                  <Border Width="1" Height="14" Background="#243044" Margin="2,0" />
+                  <Button Classes="ghost" Padding="5" Click="GalleryExtractRaw_Click" ToolTip.Tip="Extract Raw Assets">
+                    <icons:MaterialIcon Kind="FileDownloadOutline" Width="16" Height="16" Foreground="#818CF8" />
+                  </Button>
+                  <Button Classes="ghost" Padding="5" Click="GallerySaveSmart_Click" ToolTip.Tip="Save Smart (Convert)">
+                    <icons:MaterialIcon Kind="ContentSaveOutline" Width="16" Height="16" Foreground="#34D399" />
+                  </Button>
+                  <Button Classes="ghost" Padding="5" Click="GalleryAddMerger_Click" ToolTip.Tip="Add Selected to Image Merger">
+                    <icons:MaterialIcon Kind="ViewGridPlusOutline" Width="16" Height="16" Foreground="#A78BFA" />
+                  </Button>
+                  <Border Width="1" Height="14" Background="#243044" Margin="2,0" />
+                  <Button Classes="ghost" Padding="5" Click="GalleryClearSelection_Click" ToolTip.Tip="Clear Selection">
+                    <icons:MaterialIcon Kind="Close" Width="14" Height="14" Foreground="#94A3B8" />
+                  </Button>
+                </StackPanel>
+              </Border>
+            </Grid>
+          </Grid>
+        </Border>
+      </Grid>
+    </Grid>
+  </Grid>
+</UserControl>

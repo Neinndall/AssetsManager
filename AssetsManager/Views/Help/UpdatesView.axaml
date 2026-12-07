@@ -1,0 +1,99 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:icons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+             x:Class="AssetsManager.Views.Help.UpdatesView">
+
+  <StackPanel Spacing="18" HorizontalAlignment="Stretch">
+    <!-- SECTION HEADER -->
+    <Border BorderBrush="#1C2433" BorderThickness="0,0,0,1" Padding="0,0,0,10">
+      <StackPanel Orientation="Horizontal" Spacing="10">
+        <icons:MaterialIcon Kind="Update" Width="18" Height="18" Foreground="#38BDF8" VerticalAlignment="Center" />
+        <StackPanel VerticalAlignment="Center">
+          <TextBlock Text="APPLICATION UPDATES" FontSize="12" FontWeight="Bold" Foreground="#F1F5F9" />
+          <TextBlock Text="Acquire latest software packages, QA builds and critical performance patches" FontSize="10.5" Foreground="#64748B" />
+        </StackPanel>
+      </StackPanel>
+    </Border>
+
+    <!-- DEVELOPMENT CENTER SPLIT HERO -->
+    <Grid ColumnDefinitions="*,Auto">
+      <Border Grid.Column="0" Classes="panel" Padding="20" Margin="0,0,12,0">
+        <Grid ColumnDefinitions="Auto,*">
+          <Border Grid.Column="0" Background="#171F2E" BorderBrush="#2A364B" BorderThickness="1" CornerRadius="10" Width="46" Height="46" Margin="0,0,16,0" VerticalAlignment="Center">
+            <icons:MaterialIcon Kind="Github" Width="24" Height="24" Foreground="#F1F5F9" HorizontalAlignment="Center" VerticalAlignment="Center" />
+          </Border>
+          <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="3">
+            <TextBlock Text="Development Center" FontSize="16" FontWeight="SemiBold" Foreground="#F1F5F9" />
+            <TextBlock Text="Explore the QA branch commit history timeline and download development builds directly from GitHub." FontSize="12" Foreground="#94A3B8" TextWrapping="Wrap" />
+          </StackPanel>
+        </Grid>
+      </Border>
+
+      <Button Grid.Column="1"
+              Classes="util-card"
+              Click="BtnOpenUpdateCenter_Click"
+              Width="168"
+              Padding="16,14"
+              VerticalAlignment="Stretch"
+              HorizontalContentAlignment="Center"
+              VerticalContentAlignment="Center">
+        <StackPanel Spacing="4" HorizontalAlignment="Center" VerticalAlignment="Center">
+          <icons:MaterialIcon Kind="RocketLaunchOutline" Width="22" Height="22" Foreground="#38BDF8" HorizontalAlignment="Center" />
+          <TextBlock Text="Open Center" FontSize="13" FontWeight="SemiBold" Foreground="#F1F5F9" HorizontalAlignment="Center" />
+          <TextBlock Text="Commit history" FontSize="11" Foreground="#94A3B8" HorizontalAlignment="Center" />
+        </StackPanel>
+      </Button>
+    </Grid>
+
+    <!-- STABLE RELEASE CHECKER CARD -->
+    <Border Classes="panel" Padding="20">
+      <Grid ColumnDefinitions="Auto,*,Auto">
+        <Border Grid.Column="0" Background="#0E2438" BorderBrush="#1C3D5A" BorderThickness="1" CornerRadius="10" Width="42" Height="42" Margin="0,0,14,0" VerticalAlignment="Center">
+          <icons:MaterialIcon Kind="CloudDownloadOutline" Width="20" Height="20" Foreground="#38BDF8" HorizontalAlignment="Center" VerticalAlignment="Center" />
+        </Border>
+        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <TextBlock Text="Installed Release:" FontSize="12.5" Foreground="#94A3B8" />
+            <TextBlock x:Name="TxtCurrentVersion" Text="v4.1.0" FontSize="12.5" FontWeight="Bold" Foreground="#F1F5F9" />
+          </StackPanel>
+          <TextBlock x:Name="TxtStatusMessage" Text="Check GitHub Releases to download and install the latest stable package." FontSize="11.5" Foreground="#64748B" TextWrapping="Wrap" />
+        </StackPanel>
+        <Button x:Name="BtnCheckUpdates" Grid.Column="2" Classes="accent" Click="BtnCheckUpdates_Click" VerticalAlignment="Center" Margin="14,0,0,0">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <icons:MaterialIcon Kind="Refresh" Width="15" Height="15" Foreground="#FFFFFF" />
+            <TextBlock Text="Check for Updates" VerticalAlignment="Center" />
+          </StackPanel>
+        </Button>
+      </Grid>
+    </Border>
+
+    <!-- UPDATE POLICY -->
+    <TextBlock Text="UPDATE POLICY" Classes="section-title" Margin="2,4,0,-6" />
+
+    <UniformGrid Columns="2">
+      <Border Classes="panel" Padding="18" Margin="0,0,6,0">
+        <StackPanel Spacing="8">
+          <StackPanel Orientation="Horizontal" Spacing="10">
+            <Border Background="#0E2438" BorderBrush="#1C3D5A" BorderThickness="1" CornerRadius="8" Width="34" Height="34">
+              <icons:MaterialIcon Kind="History" Width="17" Height="17" Foreground="#38BDF8" HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Border>
+            <TextBlock Text="Regular Releases" FontSize="13" FontWeight="SemiBold" Foreground="#F1F5F9" VerticalAlignment="Center" />
+          </StackPanel>
+          <TextBlock Text="We deploy frequent updates delivering performance optimizations, new features, and security patches." FontSize="12" Foreground="#94A3B8" TextWrapping="Wrap" LineHeight="19" />
+        </StackPanel>
+      </Border>
+
+      <Border Classes="panel" Padding="18" Margin="6,0,0,0">
+        <StackPanel Spacing="8">
+          <StackPanel Orientation="Horizontal" Spacing="10">
+            <Border Background="#241D0E" BorderBrush="#4D3B12" BorderThickness="1" CornerRadius="8" Width="34" Height="34">
+              <icons:MaterialIcon Kind="BellOutline" Width="17" Height="17" Foreground="#F59E0B" HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Border>
+            <TextBlock Text="Automatic Notifications" FontSize="13" FontWeight="SemiBold" Foreground="#F1F5F9" VerticalAlignment="Center" />
+          </StackPanel>
+          <TextBlock Text="Silent background checks ensure you are always notified of the latest version immediately upon launch." FontSize="12" Foreground="#94A3B8" TextWrapping="Wrap" LineHeight="19" />
+        </StackPanel>
+      </Border>
+    </UniformGrid>
+  </StackPanel>
+</UserControl>

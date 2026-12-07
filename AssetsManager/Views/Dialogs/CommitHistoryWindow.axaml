@@ -1,0 +1,214 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:icons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+        xmlns:models="clr-namespace:AssetsManager.Views.Models.Dialogs"
+        xmlns:utils="clr-namespace:AssetsManager.Utils"
+        x:Class="AssetsManager.Views.Dialogs.CommitHistoryWindow"
+        Title="Commit History"
+        Icon="avares://AssetsManager/Resources/Img/logo.ico"
+        Width="880"
+        Height="660"
+        MinWidth="780"
+        MinHeight="540"
+        WindowStartupLocation="CenterOwner"
+        Background="#090C11">
+  <Grid RowDefinitions="Auto,*,Auto">
+    <!-- TOP BAR: REVISION DASHBOARD -->
+    <Border Grid.Row="0" Background="#0E131B" BorderBrush="#1C2433" BorderThickness="0,0,0,1" Padding="24,18">
+      <Grid ColumnDefinitions="Auto,*,Auto">
+        <Border Grid.Column="0" Background="#0E2438" BorderBrush="#1C3D5A" BorderThickness="1" CornerRadius="10" Width="46" Height="46" Margin="0,0,16,0">
+          <icons:MaterialIcon Kind="SourceBranch" Width="24" Height="24" Foreground="#38BDF8" HorizontalAlignment="Center" VerticalAlignment="Center" />
+        </Border>
+
+        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="4">
+          <StackPanel Orientation="Horizontal" Spacing="10">
+            <TextBlock Text="QA BRANCH" FontSize="15" FontWeight="Bold" Foreground="#F1F5F9" VerticalAlignment="Center" />
+            <Border Background="#0D2820" BorderBrush="#1A4D3E" BorderThickness="1" CornerRadius="5" Padding="8,2" VerticalAlignment="Center">
+              <TextBlock Text="LIVE TRACKING" FontSize="9.5" FontWeight="Bold" Foreground="#34D399" />
+            </Border>
+          </StackPanel>
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <TextBlock Text="Current Version:" FontSize="11.5" Foreground="#64748B" />
+            <TextBlock Text="{Binding CurrentVersion}" FontSize="11.5" FontWeight="SemiBold" Foreground="#E2E8F0" />
+            <TextBlock Text="·" FontSize="11.5" Foreground="#334155" />
+            <TextBlock Text="Total Commits:" FontSize="11.5" Foreground="#64748B" />
+            <TextBlock Text="{Binding Commits.Count}" FontSize="11.5" FontWeight="SemiBold" Foreground="#38BDF8" />
+          </StackPanel>
+        </StackPanel>
+
+        <Button Grid.Column="2" Classes="subtle" Click="BtnRefresh_Click" VerticalAlignment="Center" Padding="14,7">
+          <StackPanel Orientation="Horizontal" Spacing="7">
+            <icons:MaterialIcon Kind="Refresh" Width="16" Height="16" Foreground="#38BDF8" />
+            <TextBlock Text="Refresh" FontWeight="SemiBold" VerticalAlignment="Center" />
+          </StackPanel>
+        </Button>
+      </Grid>
+    </Border>
+
+    <!-- MAIN CONTENT: TIMELINE -->
+    <Grid Grid.Row="1">
+      <!-- Loading -->
+      <StackPanel IsVisible="{Binding IsLoading}" VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="10">
+        <ProgressBar IsIndeterminate="True" Width="220" />
+        <TextBlock Text="Synchronizing QA builds from GitHub..." FontSize="12.5" Foreground="#94A3B8" HorizontalAlignment="Center" />
+      </StackPanel>
+
+      <!-- Commits Timeline -->
+      <ScrollViewer IsVisible="{Binding !IsLoading}" VerticalScrollBarVisibility="Auto">
+        <Grid Margin="24,20,24,24">
+          <!-- Vertical Timeline Line -->
+          <Border HorizontalAlignment="Left" Width="2" Background="#1C2433" Margin="13,28,0,0" />
+
+          <ItemsControl ItemsSource="{Binding GroupedCommits}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="models:CommitGroup">
+                <StackPanel Margin="0,0,0,18">
+                  <!-- Date Header -->
+                  <Grid ColumnDefinitions="28,*" Margin="0,0,0,12">
+                    <icons:MaterialIcon Grid.Column="0" Kind="SourceCommit" Width="18" Height="18" Foreground="#64748B" HorizontalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Text="{Binding DateHeader}" FontSize="12" FontWeight="Bold" Foreground="#94A3B8" VerticalAlignment="Center" Margin="8,0,0,0" />
+                  </Grid>
+
+                  <!-- Commits -->
+                  <ItemsControl ItemsSource="{Binding Commits}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="models:GitHubCommit">
+                        <Grid ColumnDefinitions="28,*,Auto" Margin="0,0,0,16">
+                          <!-- Connection Dot -->
+                          <Border Grid.Column="0"
+                                  Width="9" Height="9"
+                                  CornerRadius="5"
+                                  Background="#38BDF8"
+                                  HorizontalAlignment="Center"
+                                  VerticalAlignment="Top"
+                                  Margin="0,12,0,0" />
+
+                          <!-- Commit Card -->
+                          <Border Grid.Column="1" Classes="panel" Padding="14,11" Margin="8,0,14,0">
+                            <StackPanel Spacing="6">
+                              <!-- Summary + Expand (...) -->
+                              <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock Grid.Column="0"
+                                           Text="{Binding MessageSummary}"
+                                           FontSize="13"
+                                           FontWeight="SemiBold"
+                                           Foreground="#F1F5F9"
+                                           TextWrapping="Wrap" />
+                                <ToggleButton x:Name="BtnExpand"
+                                              Grid.Column="1"
+                                              IsVisible="{Binding HasDescription}"
+                                              Margin="10,0,0,0"
+                                              Padding="6,1"
+                                              MinHeight="20"
+                                              VerticalAlignment="Top"
+                                              Background="#171F2E"
+                                              BorderBrush="#2A364B"
+                                              BorderThickness="1"
+                                              CornerRadius="4"
+                                              Cursor="Hand"
+                                              ToolTip.Tip="Toggle commit details">
+                                  <icons:MaterialIcon Kind="DotsHorizontal" Width="14" Height="14" Foreground="#94A3B8" />
+                                </ToggleButton>
+                              </Grid>
+
+                              <!-- Collapsible Commit Body -->
+                              <Border IsVisible="{Binding #BtnExpand.IsChecked}"
+                                      Classes="well"
+                                      Padding="10,8"
+                                      Margin="0,2,0,2">
+                                <TextBlock Text="{Binding MessageBody}"
+                                           FontFamily="Cascadia Code, Consolas, monospace"
+                                           FontSize="11.5"
+                                           Foreground="#94A3B8"
+                                           TextWrapping="Wrap"
+                                           LineHeight="18" />
+                              </Border>
+
+                              <!-- Author Metadata Row -->
+                              <StackPanel Orientation="Horizontal" Spacing="8">
+                                <Border Width="18" Height="18" CornerRadius="9" Background="#171F2E" ClipToBounds="True" VerticalAlignment="Center">
+                                  <Grid>
+                                    <icons:MaterialIcon Kind="Account" Width="11" Height="11" Foreground="#64748B" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    <Image utils:RemoteImageLoader.SourceUrl="{Binding AuthorAvatarUrl}" Stretch="UniformToFill" />
+                                  </Grid>
+                                </Border>
+                                <TextBlock Text="{Binding AuthorName}" FontSize="11.5" FontWeight="SemiBold" Foreground="#CBD5E1" VerticalAlignment="Center" />
+                                <TextBlock Text="committed" FontSize="11" Foreground="#64748B" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding TimeAgoText}" FontSize="11" FontWeight="SemiBold" Foreground="#94A3B8" VerticalAlignment="Center" />
+
+                                <Border Background="#0B0F17" BorderBrush="#1C2433" BorderThickness="1" CornerRadius="4" Padding="6,1" VerticalAlignment="Center">
+                                  <TextBlock Text="{Binding ShortSha}" FontFamily="Cascadia Code, Consolas, monospace" FontSize="10" FontWeight="Bold" Foreground="#38BDF8" />
+                                </Border>
+
+                                <Border IsVisible="{Binding IsLatest}" Background="#0284C7" CornerRadius="4" Padding="6,1" VerticalAlignment="Center">
+                                  <TextBlock Text="LATEST" FontSize="9" FontWeight="Bold" Foreground="#FFFFFF" />
+                                </Border>
+                              </StackPanel>
+                            </StackPanel>
+                          </Border>
+
+                          <!-- Right Action Column -->
+                          <Grid Grid.Column="2" VerticalAlignment="Top" Margin="0,4,0,0">
+                            <!-- Direct Install -->
+                            <Button Classes="accent"
+                                    IsVisible="{Binding HasDirectAsset}"
+                                    Tag="{Binding}"
+                                    Click="BtnDownload_Click"
+                                    Padding="12,6">
+                              <StackPanel Orientation="Horizontal" Spacing="6">
+                                <icons:MaterialIcon Kind="CloudDownloadOutline" Width="15" Height="15" Foreground="#FFFFFF" />
+                                <TextBlock Text="Install" FontSize="11.5" FontWeight="SemiBold" VerticalAlignment="Center" />
+                              </StackPanel>
+                            </Button>
+
+                            <!-- Inherited Build -->
+                            <Button Classes="subtle"
+                                    IsVisible="{Binding HasInheritedBuild}"
+                                    Tag="{Binding}"
+                                    Click="BtnDownload_Click"
+                                    ToolTip.Tip="Install inherited build artifact"
+                                    Padding="11,6">
+                              <StackPanel Orientation="Horizontal" Spacing="6">
+                                <icons:MaterialIcon Kind="PackageVariantClosed" Width="14" Height="14" Foreground="#38BDF8" />
+                                <TextBlock Text="{Binding ParentBuildSha}" FontFamily="Cascadia Code, Consolas, monospace" FontSize="11" FontWeight="Bold" Foreground="#38BDF8" VerticalAlignment="Center" />
+                              </StackPanel>
+                            </Button>
+
+                            <!-- No Build -->
+                            <Border IsVisible="{Binding IsOrphaned}"
+                                    Background="#0E1420"
+                                    BorderBrush="#1C2433"
+                                    BorderThickness="1"
+                                    CornerRadius="6"
+                                    Padding="11,6"
+                                    Opacity="0.6">
+                              <StackPanel Orientation="Horizontal" Spacing="6">
+                                <icons:MaterialIcon Kind="CloudOffOutline" Width="14" Height="14" Foreground="#64748B" />
+                                <TextBlock Text="No Build" FontSize="11" FontWeight="SemiBold" Foreground="#64748B" VerticalAlignment="Center" />
+                              </StackPanel>
+                            </Border>
+                          </Grid>
+                        </Grid>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </StackPanel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </Grid>
+      </ScrollViewer>
+    </Grid>
+
+    <!-- FOOTER STATUS BAR -->
+    <Border Grid.Row="2" Background="#0E131B" BorderBrush="#1C2433" BorderThickness="0,1,0,0" Padding="24,10">
+      <Grid ColumnDefinitions="*,Auto">
+        <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+          <icons:MaterialIcon Kind="Github" Width="15" Height="15" Foreground="#64748B" />
+          <TextBlock Text="{Binding StatusMessage}" FontSize="11.5" Foreground="#94A3B8" VerticalAlignment="Center" />
+        </StackPanel>
+        <Button Grid.Column="1" Classes="subtle" Content="Close" Click="BtnClose_Click" Padding="16,5" />
+      </Grid>
+    </Border>
+  </Grid>
+</Window>

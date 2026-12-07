@@ -1,0 +1,323 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:icons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+             xmlns:models="clr-namespace:AssetsManager.Views.Models.Versions"
+             x:Class="AssetsManager.Views.Controls.Monitor.ManageVersionsControl">
+
+  <UserControl.Resources>
+    <!-- Compact single-line selection box template for Target Installation -->
+    <DataTemplate x:Key="TargetInstallSelectionTemplate">
+      <Grid ColumnDefinitions="Auto,*" VerticalAlignment="Center" IsVisible="{Binding DisplayName, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+        <icons:MaterialIcon Grid.Column="0"
+                            Kind="FolderCogOutline"
+                            Width="14"
+                            Height="14"
+                            Foreground="#34D399"
+                            Margin="0,0,8,0"
+                            VerticalAlignment="Center" />
+        <TextBlock Grid.Column="1"
+                   Text="{Binding DisplayName}"
+                   FontWeight="SemiBold"
+                   FontSize="12"
+                   Foreground="#F1F5F9"
+                   TextTrimming="CharacterEllipsis"
+                   VerticalAlignment="Center" />
+      </Grid>
+    </DataTemplate>
+
+    <!-- Rich dropdown item template for Target Installation -->
+    <DataTemplate x:Key="TargetInstallItemTemplate">
+      <Grid ColumnDefinitions="Auto,*,Auto" Margin="2,2">
+        <icons:MaterialIcon Grid.Column="0"
+                            Kind="DesktopClassic"
+                            Width="16"
+                            Height="16"
+                            Foreground="#38BDF8"
+                            Margin="0,0,10,0"
+                            IsVisible="{Binding IsMain}"
+                            VerticalAlignment="Center" />
+        <icons:MaterialIcon Grid.Column="0"
+                            Kind="FolderZipOutline"
+                            Width="16"
+                            Height="16"
+                            Foreground="#64748B"
+                            Margin="0,0,10,0"
+                            IsVisible="{Binding !IsMain}"
+                            VerticalAlignment="Center" />
+
+        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
+          <TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold" FontSize="11.5" Foreground="#F1F5F9" TextTrimming="CharacterEllipsis" />
+          <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+            <TextBlock Text="{Binding Version}" FontSize="10" Foreground="#94A3B8" VerticalAlignment="Center" />
+            <Border Background="#0284C7" CornerRadius="4" Padding="4,1" IsVisible="{Binding IsMain}" VerticalAlignment="Center">
+              <TextBlock Text="MAIN" FontSize="8" FontWeight="Bold" Foreground="#FFFFFF" />
+            </Border>
+            <Border Background="#161E2C" BorderBrush="#263348" BorderThickness="1" CornerRadius="4" Padding="4,1" IsVisible="{Binding !IsMain}" VerticalAlignment="Center">
+              <TextBlock Text="BACKUP" FontSize="8" FontWeight="Bold" Foreground="#94A3B8" />
+            </Border>
+          </StackPanel>
+        </StackPanel>
+
+        <StackPanel Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="12,0,2,0">
+          <TextBlock Text="{Binding CreationDate, StringFormat={}{0:dd/MM/yyyy}}" FontSize="9.5" Foreground="#94A3B8" HorizontalAlignment="Right" />
+          <TextBlock Text="{Binding CreationDate, StringFormat={}{0:HH:mm}}" FontSize="9" Foreground="#64748B" HorizontalAlignment="Right" />
+        </StackPanel>
+      </Grid>
+    </DataTemplate>
+  </UserControl.Resources>
+
+  <Grid RowDefinitions="Auto,Auto,Auto,*">
+    <!-- 1. DOWNLOAD CONFIGURATION CARD -->
+    <Border Grid.Row="0" Classes="panel" Padding="16,11" Margin="0,0,0,10">
+      <StackPanel Spacing="9">
+        <!-- Row A: Download Locales -->
+        <Grid ColumnDefinitions="Auto,*">
+          <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center" Margin="0,0,16,0">
+            <Border Background="#241D0E" BorderBrush="#4D3B12" BorderThickness="1" CornerRadius="9" Width="38" Height="38">
+              <icons:MaterialIcon Kind="Translate" Width="19" Height="19" Foreground="#F59E0B" HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Border>
+            <StackPanel VerticalAlignment="Center" Spacing="1">
+              <TextBlock Text="Download Locales" FontSize="13" FontWeight="SemiBold" Foreground="#F1F5F9" />
+              <TextBlock Text="Select game languages to include" FontSize="11" Foreground="#94A3B8" />
+            </StackPanel>
+          </StackPanel>
+
+          <ItemsControl Grid.Column="1" ItemsSource="{Binding AvailableLocales}" HorizontalAlignment="Right" VerticalAlignment="Center">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <WrapPanel Orientation="Horizontal" MaxWidth="560" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <ToggleButton Classes="chip"
+                              IsChecked="{Binding IsSelected, Mode=TwoWay}"
+                              ToolTip.Tip="{Binding DisplayName}"
+                              Margin="4,2,0,2">
+                  <TextBlock Text="{Binding Code}" VerticalAlignment="Center" />
+                </ToggleButton>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </Grid>
+
+        <Border Height="1" Background="#1C2433" Opacity="0.7" />
+
+        <!-- Row B: Manifest Date Filter -->
+        <Grid ColumnDefinitions="*,Auto">
+          <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+            <Border Background="#1B1836" BorderBrush="#342E6B" BorderThickness="1" CornerRadius="9" Width="38" Height="38">
+              <icons:MaterialIcon Kind="CalendarClock" Width="19" Height="19" Foreground="#818CF8" HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Border>
+            <StackPanel VerticalAlignment="Center" Spacing="1">
+              <TextBlock Text="Filter Manifest" FontSize="13" FontWeight="SemiBold" Foreground="#F1F5F9" />
+              <TextBlock Text="Select a Game Client release day or fetch all manifests" FontSize="11" Foreground="#94A3B8" />
+            </StackPanel>
+          </StackPanel>
+
+          <ComboBox Grid.Column="1"
+                    Width="220"
+                    MaxDropDownHeight="260"
+                    ItemsSource="{Binding ManifestDateOptions}"
+                    DisplayMemberBinding="{Binding DisplayName}"
+                    SelectedItem="{Binding SelectedManifestDate, Mode=TwoWay}"
+                    VerticalAlignment="Center" />
+        </Grid>
+
+        <Border Height="1" Background="#1C2433" Opacity="0.7" />
+
+        <!-- Row C: Target Installation -->
+        <Grid ColumnDefinitions="*,Auto">
+          <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+            <Border Background="#0D2820" BorderBrush="#1A4D3E" BorderThickness="1" CornerRadius="9" Width="38" Height="38">
+              <icons:MaterialIcon Kind="FolderCog" Width="19" Height="19" Foreground="#34D399" HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Border>
+            <StackPanel VerticalAlignment="Center" Spacing="1">
+              <TextBlock Text="Target Installation" FontSize="13" FontWeight="SemiBold" Foreground="#F1F5F9" />
+              <TextBlock Text="{Binding SelectedTargetInstallation.TargetSummary, FallbackValue='Target: League of Legends PBE (MAIN)'}" FontSize="11" Foreground="#94A3B8" />
+            </StackPanel>
+          </StackPanel>
+
+          <ComboBox Grid.Column="1"
+                    Width="250"
+                    MaxDropDownHeight="260"
+                    ItemsSource="{Binding TargetInstallations}"
+                    SelectedItem="{Binding SelectedTargetInstallation, Mode=TwoWay}"
+                    SelectionBoxItemTemplate="{StaticResource TargetInstallSelectionTemplate}"
+                    ItemTemplate="{StaticResource TargetInstallItemTemplate}"
+                    PlaceholderText="Select target installation..."
+                    VerticalAlignment="Center" />
+        </Grid>
+      </StackPanel>
+    </Border>
+
+    <!-- 2. UNIFIED ACTION CARDS (4 Cohesive Cards) -->
+    <Grid Grid.Row="1" ColumnDefinitions="*,10,*,10,*,10,*" Margin="0,0,0,10">
+      <Button Grid.Column="0" Classes="util-card" Height="72" Padding="10,8" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" Click="FetchVersions_Click">
+        <StackPanel VerticalAlignment="Center" Spacing="3">
+          <icons:MaterialIcon Kind="Refresh" Width="19" Height="19" Foreground="#38BDF8" HorizontalAlignment="Center" />
+          <TextBlock Text="Fetch Versions" FontSize="12" FontWeight="SemiBold" Foreground="#F1F5F9" HorizontalAlignment="Center" />
+          <TextBlock Text="Refresh manifests" FontSize="10" Foreground="#64748B" HorizontalAlignment="Center" />
+        </StackPanel>
+      </Button>
+
+      <Button Grid.Column="2" Classes="util-card" Height="72" Padding="10,8" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" Click="GetLeagueClient_Click">
+        <StackPanel VerticalAlignment="Center" Spacing="3">
+          <icons:MaterialIcon Kind="DesktopClassic" Width="19" Height="19" Foreground="#818CF8" HorizontalAlignment="Center" />
+          <TextBlock Text="Install Client" FontSize="12" FontWeight="SemiBold" Foreground="#F1F5F9" HorizontalAlignment="Center" />
+          <TextBlock Text="Download LCU version" FontSize="10" Foreground="#64748B" HorizontalAlignment="Center" />
+        </StackPanel>
+      </Button>
+
+      <Button Grid.Column="4" Classes="util-card" Height="72" Padding="10,8" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" Click="GetLoLGameClient_Click">
+        <StackPanel VerticalAlignment="Center" Spacing="3">
+          <icons:MaterialIcon Kind="GamepadVariantOutline" Width="19" Height="19" Foreground="#34D399" HorizontalAlignment="Center" />
+          <TextBlock Text="Install Game" FontSize="12" FontWeight="SemiBold" Foreground="#F1F5F9" HorizontalAlignment="Center" />
+          <TextBlock Text="Download Game version" FontSize="10" Foreground="#64748B" HorizontalAlignment="Center" />
+        </StackPanel>
+      </Button>
+
+      <Button Grid.Column="6" Classes="util-card" Height="72" Padding="10,8" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" Click="DeleteSelectedVersions_Click">
+        <StackPanel VerticalAlignment="Center" Spacing="3">
+          <icons:MaterialIcon Kind="TrashCanOutline" Width="19" Height="19" Foreground="#F87171" HorizontalAlignment="Center" />
+          <TextBlock Text="Delete Selected" FontSize="12" FontWeight="SemiBold" Foreground="#F87171" HorizontalAlignment="Center" />
+          <TextBlock Text="Remove from disk" FontSize="10" Foreground="#64748B" HorizontalAlignment="Center" />
+        </StackPanel>
+      </Button>
+    </Grid>
+
+    <!-- 3. SEGMENTED TABS & PAGINATION HEADER -->
+    <Grid Grid.Row="2" ColumnDefinitions="Auto,*,Auto" Margin="0,0,0,10">
+      <Border Grid.Column="0" Background="#090C11" BorderBrush="#1C2433" BorderThickness="1" CornerRadius="8" Padding="3" VerticalAlignment="Center">
+        <StackPanel Orientation="Horizontal" Spacing="3">
+          <Button x:Name="BtnTabClient" Classes="pill active" Padding="14,6" CornerRadius="6" Click="TabClient_Click">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <icons:MaterialIcon Kind="DesktopClassic" Width="14" Height="14" />
+              <TextBlock Text="League Client" FontSize="11.5" VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
+          <Button x:Name="BtnTabGame" Classes="pill" Padding="14,6" CornerRadius="6" Click="TabGame_Click">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <icons:MaterialIcon Kind="GamepadVariantOutline" Width="14" Height="14" />
+              <TextBlock Text="Game Client" FontSize="11.5" VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
+        </StackPanel>
+      </Border>
+
+      <!-- Pagination Controls -->
+      <StackPanel x:Name="PaginationPanel" Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" IsVisible="False">
+        <Button x:Name="BtnPrevPage" Classes="subtle" Padding="8,5" Click="PrevPage_Click">
+          <icons:MaterialIcon Kind="ChevronLeft" Width="15" Height="15" />
+        </Button>
+        <TextBlock x:Name="TxtPageInfo" FontSize="11.5" Foreground="#94A3B8" VerticalAlignment="Center" Margin="4,0" />
+        <Button x:Name="BtnNextPage" Classes="subtle" Padding="8,5" Click="NextPage_Click">
+          <icons:MaterialIcon Kind="ChevronRight" Width="15" Height="15" />
+        </Button>
+      </StackPanel>
+    </Grid>
+
+    <!-- 4. VERSION LISTS -->
+    <Grid Grid.Row="3">
+      <!-- League Client List -->
+      <Grid x:Name="PanelLeagueClient" IsVisible="True">
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+          <ItemsControl ItemsSource="{Binding LeagueClientPaginator.PagedItems}" Margin="0,0,8,8">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="models:VersionFileInfo">
+                <Grid Margin="0,0,0,6" Cursor="Hand" PointerPressed="VersionCard_PointerPressed">
+                  <Border Classes="panel" Padding="0" />
+                  <Border Background="#132236" CornerRadius="8" IsVisible="{Binding IsSelected}" IsHitTestVisible="False" />
+                  <Border BorderBrush="#38BDF8" BorderThickness="2.5,0,0,0" CornerRadius="8" IsVisible="{Binding !IsSelected}" IsHitTestVisible="False" />
+                  <Grid ColumnDefinitions="Auto,*,Auto" Margin="4,0,0,0">
+                    <Border Grid.Column="0" Background="#0D1929" BorderBrush="#1C3454" BorderThickness="1" CornerRadius="8" Width="34" Height="34" Margin="10,8,12,8" VerticalAlignment="Center">
+                      <icons:MaterialIcon Kind="DesktopClassic" Width="17" Height="17" Foreground="#38BDF8" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2" Margin="0,7">
+                      <StackPanel Orientation="Horizontal" Spacing="8">
+                        <TextBlock Text="{Binding FileName}" FontSize="12.5" FontWeight="SemiBold" Foreground="#F1F5F9" VerticalAlignment="Center" />
+                        <Border IsVisible="{Binding IsNew}" Background="#0D2820" BorderBrush="#1A4D3E" BorderThickness="1" CornerRadius="4" Padding="6,1" VerticalAlignment="Center">
+                          <TextBlock Text="NEW" FontSize="9" FontWeight="Bold" Foreground="#34D399" />
+                        </Border>
+                      </StackPanel>
+                      <StackPanel Orientation="Horizontal" Spacing="5">
+                        <icons:MaterialIcon Kind="CalendarClock" Width="11" Height="11" Foreground="#64748B" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding Date, StringFormat='Published: {0}'}" FontSize="10.5" Foreground="#94A3B8" VerticalAlignment="Center" />
+                      </StackPanel>
+                    </StackPanel>
+                    <icons:MaterialIcon Grid.Column="2"
+                                        Kind="CheckCircle"
+                                        Width="20"
+                                        Height="20"
+                                        Foreground="#38BDF8"
+                                        Margin="12,0,16,0"
+                                        IsVisible="{Binding IsSelected}"
+                                        VerticalAlignment="Center" />
+                  </Grid>
+                  <!-- Overlay Selection Border (follows all 4 rounded corners cleanly) -->
+                  <Border BorderBrush="#38BDF8" BorderThickness="1.5" CornerRadius="8" IsVisible="{Binding IsSelected}" IsHitTestVisible="False" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+
+        <StackPanel x:Name="EmptyClientState" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8" IsVisible="False" IsHitTestVisible="False">
+          <icons:MaterialIcon Kind="DesktopClassic" Width="40" Height="40" Foreground="#2A364B" HorizontalAlignment="Center" />
+          <TextBlock Text="No League Client manifests loaded" FontSize="14" FontWeight="SemiBold" Foreground="#94A3B8" HorizontalAlignment="Center" />
+          <TextBlock Text="Click Fetch Versions above to pull the latest LCU manifests from Riot." FontSize="12" Foreground="#64748B" HorizontalAlignment="Center" />
+        </StackPanel>
+      </Grid>
+
+      <!-- Game Client List -->
+      <Grid x:Name="PanelGameClient" IsVisible="False">
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+          <ItemsControl ItemsSource="{Binding LoLGameClientPaginator.PagedItems}" Margin="0,0,8,8">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="models:VersionFileInfo">
+                <Grid Margin="0,0,0,6" Cursor="Hand" PointerPressed="VersionCard_PointerPressed">
+                  <Border Classes="panel" Padding="0" />
+                  <Border Background="#0D251E" CornerRadius="8" IsVisible="{Binding IsSelected}" IsHitTestVisible="False" />
+                  <Border BorderBrush="#34D399" BorderThickness="2.5,0,0,0" CornerRadius="8" IsVisible="{Binding !IsSelected}" IsHitTestVisible="False" />
+                  <Grid ColumnDefinitions="Auto,*,Auto" Margin="4,0,0,0">
+                    <Border Grid.Column="0" Background="#0D2820" BorderBrush="#1A4D3E" BorderThickness="1" CornerRadius="8" Width="34" Height="34" Margin="10,8,12,8" VerticalAlignment="Center">
+                      <icons:MaterialIcon Kind="GamepadVariantOutline" Width="17" Height="17" Foreground="#34D399" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2" Margin="0,7">
+                      <StackPanel Orientation="Horizontal" Spacing="8">
+                        <TextBlock Text="{Binding FileName}" FontSize="12.5" FontWeight="SemiBold" Foreground="#F1F5F9" VerticalAlignment="Center" />
+                        <Border IsVisible="{Binding IsNew}" Background="#0D2820" BorderBrush="#1A4D3E" BorderThickness="1" CornerRadius="4" Padding="6,1" VerticalAlignment="Center">
+                          <TextBlock Text="NEW" FontSize="9" FontWeight="Bold" Foreground="#34D399" />
+                        </Border>
+                      </StackPanel>
+                      <StackPanel Orientation="Horizontal" Spacing="5">
+                        <icons:MaterialIcon Kind="CalendarClock" Width="11" Height="11" Foreground="#64748B" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding Date, StringFormat='Published: {0}'}" FontSize="10.5" Foreground="#94A3B8" VerticalAlignment="Center" />
+                      </StackPanel>
+                    </StackPanel>
+                    <icons:MaterialIcon Grid.Column="2"
+                                        Kind="CheckCircle"
+                                        Width="20"
+                                        Height="20"
+                                        Foreground="#34D399"
+                                        Margin="12,0,16,0"
+                                        IsVisible="{Binding IsSelected}"
+                                        VerticalAlignment="Center" />
+                  </Grid>
+                  <!-- Overlay Selection Border (follows all 4 rounded corners cleanly) -->
+                  <Border BorderBrush="#34D399" BorderThickness="1.5" CornerRadius="8" IsVisible="{Binding IsSelected}" IsHitTestVisible="False" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+
+        <StackPanel x:Name="EmptyGameState" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8" IsVisible="False" IsHitTestVisible="False">
+          <icons:MaterialIcon Kind="GamepadVariantOutline" Width="40" Height="40" Foreground="#2A364B" HorizontalAlignment="Center" />
+          <TextBlock Text="No Game Client manifests loaded" FontSize="14" FontWeight="SemiBold" Foreground="#94A3B8" HorizontalAlignment="Center" />
+          <TextBlock Text="Click Fetch Versions above to pull the latest LoL Game manifests from Riot." FontSize="12" Foreground="#64748B" HorizontalAlignment="Center" />
+        </StackPanel>
+      </Grid>
+    </Grid>
+  </Grid>
+</UserControl>

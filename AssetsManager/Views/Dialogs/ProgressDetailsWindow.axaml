@@ -1,0 +1,85 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:icons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+        x:Class="AssetsManager.Views.Dialogs.ProgressDetailsWindow"
+        Title="Operation Progress"
+        Width="480"
+        SizeToContent="Height"
+        CanResize="False"
+        WindowStartupLocation="CenterOwner"
+        Background="#090C11">
+
+  <Border Background="#0E131B"
+          BorderBrush="#1C2433"
+          BorderThickness="1">
+    <Grid RowDefinitions="Auto,*,Auto">
+      <!-- Header -->
+      <Border Grid.Row="0"
+              Background="#0B0F15"
+              BorderBrush="#1C2433"
+              BorderThickness="0,0,0,1"
+              Padding="18,14">
+        <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+          <icons:MaterialIcon x:Name="HeaderIconControl"
+                              Kind="ProgressClock"
+                              Width="20"
+                              Height="20"
+                              Foreground="#38BDF8"
+                              VerticalAlignment="Center" />
+          <TextBlock x:Name="HeaderTitleText"
+                     Text="Operation Progress"
+                     FontSize="14"
+                     FontWeight="SemiBold"
+                     Foreground="#F1F5F9"
+                     VerticalAlignment="Center" />
+        </StackPanel>
+      </Border>
+
+      <!-- Progress Body -->
+      <StackPanel Grid.Row="1" Spacing="12" Margin="20,18">
+        <Grid ColumnDefinitions="*,Auto">
+          <TextBlock Grid.Column="0"
+                     Text="{Binding CurrentFileName}"
+                     FontSize="12.5"
+                     FontWeight="Medium"
+                     Foreground="#F1F5F9"
+                     TextTrimming="CharacterEllipsis" />
+          <TextBlock Grid.Column="1"
+                     Text="{Binding ItemProgressText}"
+                     FontSize="12"
+                     FontWeight="SemiBold"
+                     Foreground="#38BDF8"
+                     Margin="12,0,0,0" />
+        </Grid>
+
+        <ProgressBar Minimum="0"
+                     Maximum="100"
+                     Value="{Binding ProgressValue}"
+                     IsIndeterminate="{Binding IsIndeterminate}"
+                     Height="8" />
+
+        <TextBlock Text="{Binding SubProgressText}"
+                   IsVisible="{Binding ShowChunks}"
+                   FontSize="11.5"
+                   Foreground="#94A3B8" />
+
+        <TextBlock Text="{Binding EstimatedTimeText}"
+                   FontSize="11.5"
+                   Foreground="#64748B" />
+      </StackPanel>
+
+      <!-- Footer -->
+      <Border Grid.Row="2"
+              Background="#0B0F15"
+              BorderBrush="#1C2433"
+              BorderThickness="0,1,0,0"
+              Padding="18,12">
+        <Button x:Name="CancelButton"
+                Classes="danger"
+                Content="Cancel Operation"
+                HorizontalAlignment="Right"
+                Click="CancelButton_Click" />
+      </Border>
+    </Grid>
+  </Border>
+</Window>

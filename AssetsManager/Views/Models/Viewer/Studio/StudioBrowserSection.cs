@@ -1,7 +1,7 @@
 using System;
 using System.Collections.ObjectModel;
+using System.Collections;
 using System.ComponentModel;
-using System.Windows.Data;
 
 namespace AssetsManager.Views.Models.Viewer
 {
@@ -103,8 +103,8 @@ namespace AssetsManager.Views.Models.Viewer
             get => _isExpanded;
             set { _isExpanded = value; PropertyChanged?.Invoke(this, new(nameof(IsExpanded))); }
         }
-        private ICollectionView _items = new ListCollectionView(Array.Empty<object>());
-        public ICollectionView Items
+        private IEnumerable _items = Array.Empty<object>();
+        public IEnumerable Items
         {
             get => _items;
             set { _items = value; PropertyChanged?.Invoke(this, new(nameof(Items))); }

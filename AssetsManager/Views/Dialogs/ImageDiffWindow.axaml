@@ -1,0 +1,374 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:icons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+        x:Class="AssetsManager.Views.Dialogs.ImageDiffWindow"
+        Title="Image Comparison"
+        Icon="avares://AssetsManager/Resources/Img/logo.ico"
+        Width="1240"
+        Height="820"
+        MinWidth="860"
+        MinHeight="560"
+        WindowStartupLocation="CenterOwner"
+        Background="#090C11">
+
+  <Window.Resources>
+    <DrawingBrush x:Key="CheckerboardBrush" TileMode="Tile" SourceRect="0,0,20,20" DestinationRect="0,0,20,20">
+      <DrawingBrush.Drawing>
+        <DrawingGroup>
+          <GeometryDrawing Brush="#242936">
+            <GeometryDrawing.Geometry>
+              <RectangleGeometry Rect="0,0,20,20" />
+            </GeometryDrawing.Geometry>
+          </GeometryDrawing>
+          <GeometryDrawing Brush="#343B4D">
+            <GeometryDrawing.Geometry>
+              <GeometryGroup>
+                <RectangleGeometry Rect="0,0,10,10" />
+                <RectangleGeometry Rect="10,10,10,10" />
+              </GeometryGroup>
+            </GeometryDrawing.Geometry>
+          </GeometryDrawing>
+        </DrawingGroup>
+      </DrawingBrush.Drawing>
+    </DrawingBrush>
+  </Window.Resources>
+
+  <Grid RowDefinitions="Auto,*,Auto,Auto">
+    <!-- 1. PROFESSIONAL TOOLBAR AREA -->
+    <Border Grid.Row="0" Background="#0D121B" BorderBrush="#1C2433" BorderThickness="0,0,0,1" Padding="20,9">
+      <Grid ColumnDefinitions="Auto,*,Auto">
+        <!-- Left: Metadata -->
+        <StackPanel Grid.Column="0" VerticalAlignment="Center" Spacing="1">
+          <TextBlock Text="IMAGE ANALYSIS" FontSize="10.5" FontWeight="Bold" Foreground="#38BDF8" />
+          <TextBlock Text="Pixel &amp; Texture Validation" FontSize="10.5" Foreground="#94A3B8" />
+        </StackPanel>
+
+        <!-- Right: Unified Tools Capsule -->
+        <Border Grid.Column="2" Background="#090C11" BorderBrush="#1C2433" BorderThickness="1" CornerRadius="8" Padding="10,3" VerticalAlignment="Center">
+          <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+            <!-- BATCH FILES SECTION -->
+            <StackPanel x:Name="BatchFilesPanel" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center" IsVisible="False">
+              <TextBlock Text="FILES" FontSize="9.5" FontWeight="Bold" Foreground="#64748B" VerticalAlignment="Center" Margin="2,0,4,0" />
+              <Button Classes="ghost" Padding="5" Click="BtnPrevFile_Click" ToolTip.Tip="Previous File in Batch (Alt+Left)">
+                <icons:MaterialIcon Kind="ChevronLeft" Width="16" Height="16" Foreground="#CBD5E1" />
+              </Button>
+              <TextBlock x:Name="TxtBatchCounter" Text="1 / 1" FontSize="10.5" FontWeight="Bold" Foreground="#38BDF8" VerticalAlignment="Center" Margin="2,0" />
+              <Button Classes="ghost" Padding="5" Click="BtnNextFile_Click" ToolTip.Tip="Next File in Batch (Alt+Right)">
+                <icons:MaterialIcon Kind="ChevronRight" Width="16" Height="16" Foreground="#CBD5E1" />
+              </Button>
+              <Border Width="1" Height="18" Background="#1C2433" Margin="8,0" />
+            </StackPanel>
+
+            <!-- MODES SECTION -->
+            <TextBlock Text="MODES" FontSize="9.5" FontWeight="Bold" Foreground="#64748B" VerticalAlignment="Center" Margin="2,0,4,0" />
+            <Button x:Name="BtnModeSideBySide" Classes="pill active" Padding="7,5" Click="ModeSideBySide_Click" ToolTip.Tip="Side by Side View">
+              <icons:MaterialIcon Kind="DockWindow" Width="15" Height="15" />
+            </Button>
+            <Button x:Name="BtnModeSlider" Classes="pill" Padding="7,5" Click="ModeSlider_Click" ToolTip.Tip="Slider Wipe Overlay Mode">
+              <icons:MaterialIcon Kind="Compare" Width="15" Height="15" />
+            </Button>
+            <Button x:Name="BtnModeOnion" Classes="pill" Padding="7,5" Click="ModeOnion_Click" ToolTip.Tip="Onion Skin Transparency Mode">
+              <icons:MaterialIcon Kind="Opacity" Width="15" Height="15" />
+            </Button>
+            <Button x:Name="BtnModeTimeline" Classes="pill" Padding="7,5" Click="ModeTimeline_Click" ToolTip.Tip="Timeline Frame Sequence">
+              <icons:MaterialIcon Kind="TimelineClockOutline" Width="15" Height="15" />
+            </Button>
+
+            <Border Width="1" Height="18" Background="#1C2433" Margin="8,0" />
+
+            <!-- VIEW BACKGROUND SECTION -->
+            <TextBlock Text="VIEW" FontSize="9.5" FontWeight="Bold" Foreground="#64748B" VerticalAlignment="Center" Margin="0,0,4,0" />
+            <Button x:Name="BtnBgDark" Classes="pill active" Padding="7,5" Click="BgDark_Click" ToolTip.Tip="Dark Background">
+              <icons:MaterialIcon Kind="Brightness2" Width="15" Height="15" />
+            </Button>
+            <Button x:Name="BtnBgGrid" Classes="pill" Padding="7,5" Click="BgGrid_Click" ToolTip.Tip="Transparency Checkerboard">
+              <icons:MaterialIcon Kind="Grid" Width="15" Height="15" />
+            </Button>
+            <Button x:Name="BtnBgLight" Classes="pill" Padding="7,5" Click="BgLight_Click" ToolTip.Tip="Light Background">
+              <icons:MaterialIcon Kind="Brightness5" Width="15" Height="15" />
+            </Button>
+
+            <!-- CONTEXTUAL ADJUST SECTION (Slider / Onion Skin) -->
+            <StackPanel x:Name="AdjustSection" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" IsVisible="False">
+              <Border Width="1" Height="18" Background="#1C2433" Margin="6,0" />
+              <TextBlock Text="ADJUST" FontSize="9.5" FontWeight="Bold" Foreground="#64748B" VerticalAlignment="Center" />
+              <Slider x:Name="OverlaySlider" Width="105" Minimum="0" Maximum="100" Value="50" VerticalAlignment="Center" ValueChanged="OverlaySlider_ValueChanged" />
+              <TextBlock x:Name="TxtOverlayPct" Text="50%" FontSize="10.5" FontWeight="Bold" Foreground="#38BDF8" Width="34" TextAlignment="Right" VerticalAlignment="Center" />
+            </StackPanel>
+
+            <Border Width="1" Height="18" Background="#1C2433" Margin="8,0" />
+
+            <!-- ZOOM CONTROLS -->
+            <Button Classes="ghost" Padding="5" Click="ZoomOut_Click" ToolTip.Tip="Zoom Out (Ctrl+-)">
+              <icons:MaterialIcon Kind="MagnifyMinusOutline" Width="15" Height="15" Foreground="#94A3B8" />
+            </Button>
+            <TextBlock x:Name="TxtZoom" Text="100%" FontSize="10.5" FontWeight="Bold" Foreground="#38BDF8" VerticalAlignment="Center" Width="40" TextAlignment="Center" />
+            <Button Classes="ghost" Padding="5" Click="ZoomIn_Click" ToolTip.Tip="Zoom In (Ctrl++)">
+              <icons:MaterialIcon Kind="MagnifyPlusOutline" Width="15" Height="15" Foreground="#94A3B8" />
+            </Button>
+            <Button Classes="ghost" Padding="5" Click="ResetZoom_Click" ToolTip.Tip="Reset Zoom (Ctrl+0)">
+              <icons:MaterialIcon Kind="FitToScreenOutline" Width="15" Height="15" Foreground="#94A3B8" />
+            </Button>
+          </StackPanel>
+        </Border>
+      </Grid>
+    </Border>
+
+    <!-- 2. MAIN CONTENT AREA -->
+    <Grid Grid.Row="1" Margin="16,12,16,10" DoubleTapped="Viewport_DoubleTapped">
+      <!-- SIDE-BY-SIDE MODE -->
+      <Grid x:Name="SideBySidePanel" ColumnDefinitions="*,10,*">
+        <!-- OLD VERSION CARD -->
+        <Border Grid.Column="0" Background="#0E131B" BorderBrush="#1C2433" BorderThickness="1" CornerRadius="10" ClipToBounds="True">
+          <Grid RowDefinitions="Auto,*">
+            <Border Grid.Row="0" Background="#111722" BorderBrush="#1C2433" BorderThickness="0,0,0,1" Padding="12,9">
+              <Grid ColumnDefinitions="Auto,*,Auto">
+                <Border Grid.Column="0" Background="#1AF59E0B" BorderBrush="#33F59E0B" BorderThickness="1" CornerRadius="7" Width="30" Height="30" Margin="0,0,10,0">
+                  <icons:MaterialIcon Kind="History" Width="16" Height="16" Foreground="#F59E0B" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
+                  <TextBlock Text="OLD VERSION" FontSize="9.5" FontWeight="Bold" Foreground="#F59E0B" />
+                  <TextBlock x:Name="OldFileNameLabel" FontSize="11.5" FontWeight="SemiBold" Foreground="#F1F5F9" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+                <TextBlock x:Name="TxtOldDim" Grid.Column="2" Text="—" FontSize="10.5" FontWeight="SemiBold" Foreground="#64748B" VerticalAlignment="Center" />
+              </Grid>
+            </Border>
+
+            <Border x:Name="OldImageBorder" Grid.Row="1" Background="#0A0E14" Padding="14" ClipToBounds="True"
+                    PointerWheelChanged="Viewport_PointerWheelChanged"
+                    PointerPressed="Viewport_PointerPressed"
+                    PointerMoved="Viewport_PointerMoved"
+                    PointerReleased="Viewport_PointerReleased">
+              <Image x:Name="ImgOld" Stretch="Uniform" RenderOptions.BitmapInterpolationMode="HighQuality" HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Border>
+          </Grid>
+        </Border>
+
+        <GridSplitter Grid.Column="1" Background="Transparent" ResizeDirection="Columns" />
+
+        <!-- NEW VERSION CARD -->
+        <Border Grid.Column="2" Background="#0E131B" BorderBrush="#1C2433" BorderThickness="1" CornerRadius="10" ClipToBounds="True">
+          <Grid RowDefinitions="Auto,*">
+            <Border Grid.Row="0" Background="#111722" BorderBrush="#1C2433" BorderThickness="0,0,0,1" Padding="12,9">
+              <Grid ColumnDefinitions="Auto,*,Auto">
+                <Border Grid.Column="0" Background="#1A10B981" BorderBrush="#3310B981" BorderThickness="1" CornerRadius="7" Width="30" Height="30" Margin="0,0,10,0">
+                  <icons:MaterialIcon Kind="FlashOutline" Width="16" Height="16" Foreground="#34D399" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
+                  <TextBlock Text="NEW VERSION" FontSize="9.5" FontWeight="Bold" Foreground="#34D399" />
+                  <TextBlock x:Name="NewFileNameLabel" FontSize="11.5" FontWeight="SemiBold" Foreground="#F1F5F9" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+                <TextBlock x:Name="TxtNewDim" Grid.Column="2" Text="—" FontSize="10.5" FontWeight="SemiBold" Foreground="#64748B" VerticalAlignment="Center" />
+              </Grid>
+            </Border>
+
+            <Border x:Name="NewImageBorder" Grid.Row="1" Background="#0A0E14" Padding="14" ClipToBounds="True"
+                    PointerWheelChanged="Viewport_PointerWheelChanged"
+                    PointerPressed="Viewport_PointerPressed"
+                    PointerMoved="Viewport_PointerMoved"
+                    PointerReleased="Viewport_PointerReleased">
+              <Image x:Name="ImgNew" Stretch="Uniform" RenderOptions.BitmapInterpolationMode="HighQuality" HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Border>
+          </Grid>
+        </Border>
+      </Grid>
+
+      <!-- OVERLAY PANEL (Slider Wipe / Onion Skin / Timeline) -->
+      <Border x:Name="OverlayPanel" Background="#0E131B" BorderBrush="#1C2433" BorderThickness="1" CornerRadius="10" ClipToBounds="True" IsVisible="False">
+        <Grid RowDefinitions="Auto,*">
+          <Border Grid.Row="0" Background="#111722" BorderBrush="#1C2433" BorderThickness="0,0,0,1" Padding="12,9">
+            <Grid ColumnDefinitions="Auto,*,Auto">
+              <Border Grid.Column="0" Background="#1A3B82F6" BorderBrush="#333B82F6" BorderThickness="1" CornerRadius="7" Width="30" Height="30" Margin="0,0,10,0">
+                <icons:MaterialIcon Kind="LayersOutline" Width="16" Height="16" Foreground="#38BDF8" HorizontalAlignment="Center" VerticalAlignment="Center" />
+              </Border>
+              <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                  <TextBlock Text="OVERLAY MODE" FontSize="9.5" FontWeight="Bold" Foreground="#38BDF8" />
+                  <TextBlock x:Name="OverlayFileNameLabel" FontSize="10" Foreground="#94A3B8" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+                <TextBlock x:Name="OverlayInfoLabel" Text="Slider Overlay View" FontSize="11.5" FontWeight="SemiBold" Foreground="#F1F5F9" />
+              </StackPanel>
+              <Border x:Name="OverlaySizeBadge" Grid.Column="2" VerticalAlignment="Center" Background="#1AF59E0B" BorderBrush="#F59E0B" BorderThickness="1" CornerRadius="6" Padding="8,3" IsVisible="False"
+                      ToolTip.Tip="OLD and NEW textures have different dimensions">
+                <TextBlock x:Name="OverlaySizeBadgeText" FontSize="10" FontWeight="Bold" Foreground="#F59E0B" />
+              </Border>
+            </Grid>
+          </Border>
+
+          <Border x:Name="OverlayImageBorder" Grid.Row="1" Background="#0A0E14" Padding="16" ClipToBounds="True"
+                  PointerWheelChanged="Viewport_PointerWheelChanged"
+                  PointerPressed="OverlayBorder_PointerPressed"
+                  PointerMoved="OverlayBorder_PointerMoved"
+                  PointerReleased="OverlayBorder_PointerReleased">
+            <Grid>
+              <Grid x:Name="OverlayStage" HorizontalAlignment="Center" VerticalAlignment="Center" SizeChanged="OverlayStage_SizeChanged">
+                <Image x:Name="OldImageOverlay" Stretch="Uniform" RenderOptions.BitmapInterpolationMode="HighQuality" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                <Image x:Name="NewImageOverlay" Stretch="Uniform" RenderOptions.BitmapInterpolationMode="HighQuality" HorizontalAlignment="Center" VerticalAlignment="Center" />
+
+                <!-- Slider / Wipe Separator Line -->
+                <Border x:Name="SliderSeparatorLine"
+                        Width="2"
+                        Background="#38BDF8"
+                        HorizontalAlignment="Left"
+                        VerticalAlignment="Stretch"
+                        IsHitTestVisible="False"
+                        IsVisible="False" />
+              </Grid>
+
+              <!-- Timeline OLD / NEW Corner Badges -->
+              <Border x:Name="OldBadge" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="6" Background="#CC0D121B" BorderBrush="#F59E0B" BorderThickness="1" CornerRadius="6" Padding="10,4" IsVisible="False" IsHitTestVisible="False">
+                <TextBlock Text="OLD" FontSize="11" FontWeight="Bold" Foreground="#F59E0B" />
+              </Border>
+              <Border x:Name="NewBadge" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="6" Background="#CC0D121B" BorderBrush="#34D399" BorderThickness="1" CornerRadius="6" Padding="10,4" IsVisible="False" IsHitTestVisible="False">
+                <TextBlock Text="NEW" FontSize="11" FontWeight="Bold" Foreground="#34D399" />
+              </Border>
+            </Grid>
+          </Border>
+        </Grid>
+      </Border>
+    </Grid>
+
+    <!-- 3. TIMELINE TRANSPORT BAR (Frame Sequence Studio) -->
+    <Border x:Name="TimelineBar" Grid.Row="2" Background="#0E131B" BorderBrush="#1C2433" BorderThickness="1" CornerRadius="10" Padding="14,10" Margin="16,0,16,10" IsVisible="False">
+      <StackPanel Spacing="9">
+        <!-- Row 0: Transport & Scrubber -->
+        <Grid ColumnDefinitions="Auto,*,Auto">
+          <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+            <Button Classes="ghost" Padding="6" Click="TimelinePlayPause_Click" ToolTip.Tip="Play / Pause Sequence (Space)">
+              <icons:MaterialIcon x:Name="TimelinePlayIcon" Kind="Play" Width="17" Height="17" Foreground="#38BDF8" />
+            </Button>
+            <Button Classes="ghost" Padding="6" Click="TimelineStop_Click" ToolTip.Tip="Stop and Reset to Start">
+              <icons:MaterialIcon Kind="Stop" Width="17" Height="17" Foreground="#CBD5E1" />
+            </Button>
+            <Button Classes="ghost" Padding="6" Click="TimelineLoop_Click" ToolTip.Tip="Toggle Loop Playback">
+              <icons:MaterialIcon x:Name="TimelineLoopIcon" Kind="Repeat" Width="17" Height="17" Foreground="#38BDF8" />
+            </Button>
+            <Border Width="1" Height="18" Background="#1C2433" Margin="8,0" />
+            <TextBlock Text="TIMELINE" FontSize="9.5" FontWeight="Bold" Foreground="#64748B" VerticalAlignment="Center" Margin="0,0,10,0" />
+          </StackPanel>
+
+          <Slider x:Name="TimelineSlider" Grid.Column="1" Minimum="0" Maximum="100" Value="0" VerticalAlignment="Center" ValueChanged="TimelineSlider_ValueChanged" />
+
+          <TextBlock x:Name="TimelineTimeCode" Grid.Column="2" Text="00:00.0 / 00:04.0" FontFamily="Consolas, monospace" FontSize="11" FontWeight="SemiBold" Foreground="#38BDF8" Width="125" TextAlignment="Right" VerticalAlignment="Center" Margin="10,0,0,0" />
+        </Grid>
+
+        <Border Height="1" Background="#1C2433" />
+
+        <!-- Row 1: Effect, Sequence, Hold, Cycles & MP4 Export -->
+        <Grid ColumnDefinitions="*,Auto">
+          <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+            <TextBlock Text="EFFECT" FontSize="9.5" FontWeight="Bold" Foreground="#64748B" VerticalAlignment="Center" />
+            <Border Background="#090C11" BorderBrush="#1C2433" BorderThickness="1" CornerRadius="6" Padding="2">
+              <StackPanel Orientation="Horizontal" Spacing="2">
+                <Button x:Name="BtnEffectWipe" Classes="pill active" Padding="10,3" FontSize="10" Content="WIPE" Click="EffectWipe_Click" />
+                <Button x:Name="BtnEffectFade" Classes="pill" Padding="10,3" FontSize="10" Content="FADE" Click="EffectFade_Click" />
+                <Button x:Name="BtnEffectCut" Classes="pill" Padding="10,3" FontSize="10" Content="CUT" Click="EffectCut_Click" />
+              </StackPanel>
+            </Border>
+
+            <TextBlock Text="SEQUENCE" FontSize="9.5" FontWeight="Bold" Foreground="#64748B" VerticalAlignment="Center" Margin="6,0,0,0" />
+            <ComboBox x:Name="TimelineSequenceCombo" Width="118" FontSize="11" SelectedIndex="0" SelectionChanged="TimelineSetting_Changed">
+              <ComboBoxItem Content="Once (A → B)" Tag="Forward" />
+              <ComboBoxItem Content="Round trip" Tag="RoundTrip" />
+            </ComboBox>
+
+            <TextBlock Text="HOLD" FontSize="9.5" FontWeight="Bold" Foreground="#64748B" VerticalAlignment="Center" Margin="4,0,0,0" />
+            <ComboBox x:Name="TimelineDurationCombo" Width="68" FontSize="11" SelectedIndex="2" SelectionChanged="TimelineSetting_Changed">
+              <ComboBoxItem Content="1s" Tag="1" />
+              <ComboBoxItem Content="1.5s" Tag="1.5" />
+              <ComboBoxItem Content="2s" Tag="2" />
+              <ComboBoxItem Content="3s" Tag="3" />
+              <ComboBoxItem Content="4s" Tag="4" />
+            </ComboBox>
+
+            <TextBlock Text="CYCLES" FontSize="9.5" FontWeight="Bold" Foreground="#64748B" VerticalAlignment="Center" Margin="4,0,0,0" />
+            <ComboBox x:Name="TimelineCyclesCombo" Width="62" FontSize="11" SelectedIndex="0" SelectionChanged="TimelineSetting_Changed">
+              <ComboBoxItem Content="1x" Tag="1" />
+              <ComboBoxItem Content="2x" Tag="2" />
+              <ComboBoxItem Content="3x" Tag="3" />
+              <ComboBoxItem Content="4x" Tag="4" />
+            </ComboBox>
+          </StackPanel>
+
+          <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+            <StackPanel x:Name="ExportProgressPanel" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" IsVisible="False">
+              <ProgressBar x:Name="ExportProgressBar" Width="110" Height="6" Minimum="0" Maximum="100" Value="0" VerticalAlignment="Center" />
+              <TextBlock x:Name="ExportProgressText" Text="0 / 0" FontFamily="Consolas, monospace" FontSize="10" Foreground="#94A3B8" VerticalAlignment="Center" />
+              <Button Classes="ghost" Padding="4" Click="CancelExport_Click" ToolTip.Tip="Cancel Export">
+                <icons:MaterialIcon Kind="Close" Width="14" Height="14" Foreground="#F87171" />
+              </Button>
+            </StackPanel>
+
+            <Button x:Name="BtnExportOptions" Classes="ghost" Padding="6" ToolTip.Tip="Export Settings (Format, FPS, Size, Upscale, Crop)">
+              <Button.Flyout>
+                <Flyout Placement="TopEdgeAlignedRight">
+                  <Border Width="264" Background="#111722" BorderBrush="#243044" BorderThickness="1" CornerRadius="8" Padding="14">
+                    <StackPanel Spacing="10">
+                      <TextBlock Text="EXPORT SETTINGS" FontSize="10" FontWeight="Bold" Foreground="#94A3B8" />
+
+                      <StackPanel Spacing="4">
+                        <TextBlock Text="Format" FontSize="10.5" Foreground="#64748B" />
+                        <Border Background="#090C11" BorderBrush="#1C2433" BorderThickness="1" CornerRadius="6" Padding="2">
+                          <Grid ColumnDefinitions="*,*">
+                            <Button x:Name="BtnExportFormatMp4" Grid.Column="0" Classes="pill active" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="8,5" FontSize="10" Content="MP4 VIDEO" Click="ExportFormatMp4_Click" />
+                            <Button x:Name="BtnExportFormatGif" Grid.Column="1" Classes="pill" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="8,5" FontSize="10" Content="GIF" Click="ExportFormatGif_Click" />
+                          </Grid>
+                        </Border>
+                      </StackPanel>
+
+                      <Grid ColumnDefinitions="*,10,*">
+                        <StackPanel Grid.Column="0" Spacing="4">
+                          <TextBlock Text="FPS" FontSize="10.5" Foreground="#64748B" />
+                          <ComboBox x:Name="ExportFpsCombo" HorizontalAlignment="Stretch" FontSize="11" SelectedIndex="2">
+                            <ComboBoxItem Content="12" Tag="12" />
+                            <ComboBoxItem Content="24" Tag="24" />
+                            <ComboBoxItem Content="30" Tag="30" />
+                            <ComboBoxItem Content="60" Tag="60" />
+                          </ComboBox>
+                        </StackPanel>
+                        <StackPanel Grid.Column="2" Spacing="4">
+                          <TextBlock Text="Target Size" FontSize="10.5" Foreground="#64748B" />
+                          <ComboBox x:Name="ExportSizeCombo" HorizontalAlignment="Stretch" FontSize="11" SelectedIndex="1">
+                            <ComboBoxItem Content="720" Tag="720" />
+                            <ComboBoxItem Content="1024" Tag="1024" />
+                            <ComboBoxItem Content="2048" Tag="2048" />
+                            <ComboBoxItem Content="Original" Tag="0" />
+                          </ComboBox>
+                        </StackPanel>
+                      </Grid>
+
+                      <CheckBox x:Name="UpscaleSmallCheckBox" IsChecked="True" FontSize="11" Foreground="#E2E8F0" Content="Upscale small textures (crisp)"
+                                ToolTip.Tip="Uses crisp nearest-neighbor scaling so small icons/emotes export sharply at Target Size" />
+                      <CheckBox x:Name="CropToZoomCheckBox" IsChecked="False" FontSize="11" Foreground="#E2E8F0" Content="Crop to current zoom"
+                                ToolTip.Tip="Exports only the currently zoomed/panned region in the viewport" />
+                    </StackPanel>
+                  </Border>
+                </Flyout>
+              </Button.Flyout>
+              <icons:MaterialIcon Kind="TuneVariant" Width="16" Height="16" Foreground="#CBD5E1" />
+            </Button>
+
+            <Button x:Name="BtnExportMp4" Classes="accent" Padding="12,5" Click="ExportMp4_Click" ToolTip.Tip="Export Timeline Sequence">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <icons:MaterialIcon x:Name="IconExportSequence" Kind="MovieOpenOutline" Width="14" Height="14" Foreground="#FFFFFF" />
+                <TextBlock x:Name="TxtExportSequence" Text="EXPORT MP4" FontSize="10.5" FontWeight="Bold" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+          </StackPanel>
+        </Grid>
+      </StackPanel>
+    </Border>
+
+    <!-- 4. SLIM STATUS BAR -->
+    <Border Grid.Row="3" Background="#0B0F15" BorderBrush="#1C2433" BorderThickness="0,1,0,0" Padding="20,5">
+      <Grid ColumnDefinitions="*,Auto">
+        <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="16" VerticalAlignment="Center">
+          <TextBlock Text="Wheel: Zoom · Drag: Pan · Double-Click: Reset" FontSize="10" Foreground="#94A3B8" />
+          <TextBlock Text="Space: Play/Pause Timeline" FontSize="10" Foreground="#64748B" />
+          <TextBlock Text="Alt + Left/Right: Prev/Next File" FontSize="10" Foreground="#64748B" />
+        </StackPanel>
+        <TextBlock x:Name="TxtStatusDims" Grid.Column="1" Text="Image Comparison" FontSize="10" Foreground="#64748B" />
+      </Grid>
+    </Border>
+  </Grid>
+</Window>

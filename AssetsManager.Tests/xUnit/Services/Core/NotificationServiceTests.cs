@@ -103,7 +103,7 @@ namespace AssetsManager.Tests.xUnit.Services.Core
 
             model.Dispose();
 
-            Assert.Null(model.FilteredNotifications.Filter);
+            Assert.Empty(model.FilteredNotifications);
         }
 
         [Fact]

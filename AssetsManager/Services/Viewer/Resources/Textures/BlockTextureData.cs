@@ -3,7 +3,7 @@ using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Windows.Media.Imaging;
+using Avalonia.Media.Imaging;
 using AssetsManager.Utils;
 
 namespace AssetsManager.Services.Viewer.Resources.Textures;
@@ -68,7 +68,7 @@ internal sealed class BlockTextureData
         finally { stream.Position = start; }
     }
 
-    internal IReadOnlyList<BitmapSource> Decode()
+    internal IReadOnlyList<Bitmap> Decode()
     {
         // Rebuild only the retained levels for the hardware fallback, never the discarded large mips.
         using var stream = new MemoryStream(12 + Levels.Sum(level => level.Data.Length));

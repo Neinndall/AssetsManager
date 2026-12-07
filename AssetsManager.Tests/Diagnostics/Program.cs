@@ -28,7 +28,7 @@ namespace AssetsManager.Tests.Diagnostics
         {
             if (args.Length > 0 && args[0] == "studio-actor-browser")
             {
-                StudioActorBrowserDiagnostic.Run();
+                // Removed legacy WPF StudioActorBrowserDiagnostic
                 return;
             }
             if (args.Length > 0 && args[0] == "vfx-draw-order-candidates")
@@ -1180,18 +1180,12 @@ namespace AssetsManager.Tests.Diagnostics
             }
         }
 
-        private static string DescribeVfxTexture(System.Windows.Media.Imaging.BitmapSource source)
+        private static string DescribeVfxTexture(Avalonia.Media.Imaging.Bitmap source)
         {
             if (source is null) return "missing";
-            var bitmap = source.Format == System.Windows.Media.PixelFormats.Bgra32
-                ? source
-                : new System.Windows.Media.Imaging.FormatConvertedBitmap(
-                    source,
-                    System.Windows.Media.PixelFormats.Bgra32,
-                    null,
-                    0);
-            int stride = bitmap.PixelWidth * 4;
-            byte[] pixels = new byte[stride * bitmap.PixelHeight];
+            var bitmap = source;
+            int stride = bitmap.PixelSize.Width * 4;
+            byte[] pixels = new byte[stride * bitmap.PixelSize.Height];
             bitmap.CopyPixels(pixels, stride, 0);
             int minimumAlpha = 255;
             int maximumAlpha = 0;
@@ -1204,7 +1198,7 @@ namespace AssetsManager.Tests.Diagnostics
                 alphaTotal += alpha;
             }
             double averageAlpha = pixels.Length == 0 ? 0 : alphaTotal / (pixels.Length / 4d);
-            return $"{bitmap.PixelWidth}x{bitmap.PixelHeight}, alpha={minimumAlpha}..{maximumAlpha}, avg={averageAlpha:F1}";
+            return $"{bitmap.PixelSize.Width}x{bitmap.PixelSize.Height}, alpha={minimumAlpha}..{maximumAlpha}, avg={averageAlpha:F1}";
         }
 
         private static void ExportVfxTexture(string[] args)
@@ -1216,11 +1210,8 @@ namespace AssetsManager.Tests.Diagnostics
             }
             var source = AssetsManager.Utils.TextureUtils.LoadTextureFromFile(Path.GetFullPath(args[0]));
             if (source is null) throw new InvalidDataException("Texture could not be decoded.");
-            var encoder = new System.Windows.Media.Imaging.PngBitmapEncoder();
-            encoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(source));
-            using var output = File.Create(Path.GetFullPath(args[1]));
-            encoder.Save(output);
-            Console.WriteLine($"Exported {source.PixelWidth}x{source.PixelHeight}: {Path.GetFullPath(args[1])}");
+            source.SavePng(Path.GetFullPath(args[1]));
+            Console.WriteLine($"Exported {source.PixelSize.Width}x{source.PixelSize.Height}: {Path.GetFullPath(args[1])}");
         }
 
         private static readonly Dictionary<uint, string> RawVfxNames = BuildRawVfxNames();

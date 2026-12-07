@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using System.Windows.Media.Imaging;
+using Avalonia.Media.Imaging;
 using AssetsManager.Services.Viewer.Runtime;
 using AssetsManager.Services.Viewer.Semantics;
 using AssetsManager.Views.Models.Viewer;
@@ -156,7 +156,7 @@ namespace AssetsManager.Tests.xUnit.Services.Viewer.Map
                 null,
                 null,
                 null,
-                new Dictionary<string, BitmapSource>(),
+                new Dictionary<string, Bitmap>(),
                 graph);
             var characterGroup = new MapCharacterRuntimeGroup(
                 characterAsset,

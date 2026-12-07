@@ -1,0 +1,143 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:icons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+        xmlns:dialogs="using:AssetsManager.Views.Dialogs"
+        x:Class="AssetsManager.Views.Dialogs.ConverterWindow"
+        Title="Universal Converter"
+        Icon="avares://AssetsManager/Resources/Img/logo.ico"
+        Width="780"
+        Height="580"
+        MinWidth="640"
+        MinHeight="480"
+        WindowStartupLocation="CenterOwner"
+        DragDrop.AllowDrop="True"
+        Background="#0E131B">
+
+  <Grid RowDefinitions="*,Auto,Auto">
+    <!-- 1. MAIN CONTENT AREA (Empty Drop Zone OR Populated Queue) -->
+    <Grid Grid.Row="0" Margin="20,18,20,14">
+      <!-- Empty State: Full Interactive Drop Zone -->
+      <Border x:Name="EmptyDropZone"
+              Background="#0B0F17"
+              BorderBrush="#243044"
+              BorderThickness="1.5"
+              CornerRadius="12"
+              Cursor="Hand"
+              PointerPressed="DropZone_PointerPressed">
+        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="10">
+          <Border Background="#111927" BorderBrush="#1C2433" BorderThickness="1" CornerRadius="14" Width="62" Height="62" HorizontalAlignment="Center">
+            <icons:MaterialIcon Kind="FileImportOutline" Width="30" Height="30" Foreground="#38BDF8" HorizontalAlignment="Center" VerticalAlignment="Center" />
+          </Border>
+          <TextBlock Text="Drag and drop files here or click to browse" FontSize="15" FontWeight="SemiBold" Foreground="#F1F5F9" HorizontalAlignment="Center" />
+          <TextBlock Text="Supports: .dds, .tex, .png, .webp, .wem, .ogg, .wav, .mp3, .flac, .webm" FontSize="11.5" Foreground="#64748B" HorizontalAlignment="Center" />
+        </StackPanel>
+      </Border>
+
+      <!-- Populated State: Queued Files List -->
+      <Border x:Name="QueuePanel" Classes="panel" Padding="0" IsVisible="False" ClipToBounds="True">
+        <Grid RowDefinitions="Auto,*">
+          <Border Grid.Row="0" Background="#0D121B" BorderBrush="#1C2433" BorderThickness="0,0,0,1" Padding="14,8">
+            <Grid ColumnDefinitions="Auto,*,Auto">
+              <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                <icons:MaterialIcon Kind="FormatListBulleted" Width="15" Height="15" Foreground="#38BDF8" VerticalAlignment="Center" />
+                <TextBlock x:Name="TxtQueueCount" Text="0 files queued" FontSize="11.5" FontWeight="SemiBold" Foreground="#E2E8F0" VerticalAlignment="Center" />
+              </StackPanel>
+              <Button Grid.Column="2" Classes="subtle" Padding="10,4" Click="AddFiles_Click">
+                <StackPanel Orientation="Horizontal" Spacing="5">
+                  <icons:MaterialIcon Kind="Plus" Width="14" Height="14" Foreground="#38BDF8" />
+                  <TextBlock Text="Add Files" FontSize="11" VerticalAlignment="Center" />
+                </StackPanel>
+              </Button>
+            </Grid>
+          </Border>
+
+          <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+            <ItemsControl x:Name="FilesListControl">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="dialogs:ConverterQueueItem">
+                  <Border BorderBrush="#182130" BorderThickness="0,0,0,1" Padding="14,9">
+                    <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+                      <Border Grid.Column="0" Background="#111827" BorderBrush="#1C2433" BorderThickness="1" CornerRadius="7" Width="34" Height="34" Margin="0,0,12,0">
+                        <icons:MaterialIcon Kind="{Binding IconKind}" Foreground="{Binding IconBrush}" Width="18" Height="18" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                      </Border>
+
+                      <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
+                        <TextBlock Text="{Binding FileName}" FontSize="12.5" FontWeight="SemiBold" Foreground="#F1F5F9" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding FilePath}" FontSize="10.5" Foreground="#64748B" TextTrimming="CharacterEllipsis" />
+                      </StackPanel>
+
+                      <Border Grid.Column="2" Background="#0D1522" BorderBrush="#1C2433" BorderThickness="1" CornerRadius="5" Padding="8,2.5" Margin="12,0" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding Status}" FontSize="10.5" FontWeight="Bold" Foreground="{Binding StatusBrush}" ToolTip.Tip="{Binding ErrorMessage}" />
+                      </Border>
+
+                      <Button Grid.Column="3" Classes="ghost" Padding="5" Tag="{Binding}" Click="RemoveItem_Click" ToolTip.Tip="Remove">
+                        <icons:MaterialIcon Kind="TrashCanOutline" Width="15" Height="15" Foreground="#F87171" />
+                      </Button>
+                    </Grid>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+        </Grid>
+      </Border>
+    </Grid>
+
+    <!-- 2. CONDITIONAL OUTPUT FORMAT SELECTORS (Image / Audio / Video) -->
+    <Border x:Name="FormatSelectorsBar" Grid.Row="1" Background="#0B0F17" BorderBrush="#1C2433" BorderThickness="0,1,0,0" Padding="20,10" IsVisible="False">
+      <WrapPanel HorizontalAlignment="Center" Orientation="Horizontal">
+        <!-- Image Output -->
+        <StackPanel x:Name="ImageFormatGroup" Orientation="Horizontal" Spacing="8" Margin="10,3" IsVisible="False" VerticalAlignment="Center">
+          <TextBlock Text="IMAGE OUTPUT" FontSize="10" FontWeight="Bold" Foreground="#64748B" VerticalAlignment="Center" />
+          <Border Background="#090C11" BorderBrush="#1C2433" BorderThickness="1" CornerRadius="6" Padding="2">
+            <StackPanel Orientation="Horizontal" Spacing="2">
+              <Button x:Name="BtnImgPng" Classes="pill active" Tag="Png" Padding="10,3" CornerRadius="4" FontSize="11" Content="PNG" Click="ImageFormat_Click" />
+              <Button x:Name="BtnImgJpg" Classes="pill" Tag="Jpeg" Padding="10,3" CornerRadius="4" FontSize="11" Content="JPG" Click="ImageFormat_Click" />
+            </StackPanel>
+          </Border>
+        </StackPanel>
+
+        <!-- Audio Output -->
+        <StackPanel x:Name="AudioFormatGroup" Orientation="Horizontal" Spacing="8" Margin="10,3" IsVisible="False" VerticalAlignment="Center">
+          <TextBlock Text="AUDIO OUTPUT" FontSize="10" FontWeight="Bold" Foreground="#64748B" VerticalAlignment="Center" />
+          <Border Background="#090C11" BorderBrush="#1C2433" BorderThickness="1" CornerRadius="6" Padding="2">
+            <StackPanel Orientation="Horizontal" Spacing="2">
+              <Button x:Name="BtnAudOgg" Classes="pill active" Tag="Ogg" Padding="10,3" CornerRadius="4" FontSize="11" Content="OGG" Click="AudioFormat_Click" />
+              <Button x:Name="BtnAudWav" Classes="pill" Tag="Wav" Padding="10,3" CornerRadius="4" FontSize="11" Content="WAV" Click="AudioFormat_Click" />
+              <Button x:Name="BtnAudMp3" Classes="pill" Tag="Mp3" Padding="10,3" CornerRadius="4" FontSize="11" Content="MP3" Click="AudioFormat_Click" />
+              <Button x:Name="BtnAudFlac" Classes="pill" Tag="Flac" Padding="10,3" CornerRadius="4" FontSize="11" Content="FLAC" Click="AudioFormat_Click" />
+            </StackPanel>
+          </Border>
+        </StackPanel>
+
+        <!-- Video Output -->
+        <StackPanel x:Name="VideoFormatGroup" Orientation="Horizontal" Spacing="8" Margin="10,3" IsVisible="False" VerticalAlignment="Center">
+          <TextBlock Text="VIDEO OUTPUT" FontSize="10" FontWeight="Bold" Foreground="#64748B" VerticalAlignment="Center" />
+          <Border Background="#090C11" BorderBrush="#1C2433" BorderThickness="1" CornerRadius="6" Padding="2" ToolTip.Tip="MP4 uses Windows Media Foundation codecs and does not preserve transparency">
+            <Button Classes="pill active" Padding="10,3" CornerRadius="4" FontSize="11" Content="MP4" />
+          </Border>
+        </StackPanel>
+      </WrapPanel>
+    </Border>
+
+    <!-- 3. FOOTER -->
+    <Border Grid.Row="2" Background="#0D121B" BorderBrush="#1C2433" BorderThickness="0,1,0,0" Padding="20,12">
+      <Grid ColumnDefinitions="*,Auto">
+        <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+          <icons:MaterialIcon Kind="InformationOutline" Width="15" Height="15" Foreground="#64748B" VerticalAlignment="Center" />
+          <TextBlock Text="Files are converted using their respective image, audio, or video engine." FontSize="11.5" Foreground="#94A3B8" VerticalAlignment="Center" />
+        </StackPanel>
+
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+          <Button x:Name="BtnClearAll" Classes="subtle" Padding="14,7" Content="Clear All" IsEnabled="False" Click="ClearAll_Click" />
+          <Button x:Name="BtnConvert" Classes="accent" Padding="16,7" IsEnabled="False" Click="ConvertAll_Click">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <icons:MaterialIcon Kind="AutoFix" Width="15" Height="15" Foreground="#FFFFFF" />
+              <TextBlock x:Name="TxtConvertLabel" Text="Convert All" FontSize="12" VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
+        </StackPanel>
+      </Grid>
+    </Border>
+  </Grid>
+</Window>

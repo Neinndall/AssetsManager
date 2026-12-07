@@ -5,7 +5,7 @@ using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
-using System.Windows.Media;
+using Avalonia.Media;
 using AssetsManager.Utils;
 using AssetsManager.Utils.Framework;
 using AssetsManager.Views.Helpers;
@@ -101,13 +101,13 @@ namespace AssetsManager.Views.Models.Explorer
             }
         }
 
-        private readonly Func<FileSystemNodeModel, CancellationToken, Task<ImageSource>> _imageLoader;
+        private readonly Func<FileSystemNodeModel, CancellationToken, Task<IImage>> _imageLoader;
         private readonly Action<Exception> _logError;
         private readonly CancellationToken _cancellationToken;
         private bool _isImageLoading = false;
 
-        private ImageSource _imagePreview;
-        public ImageSource ImagePreview
+        private IImage _imagePreview;
+        public IImage ImagePreview
         {
             get
             {
@@ -148,7 +148,7 @@ namespace AssetsManager.Views.Models.Explorer
             }
         }
 
-        public FileGridViewModel(FileSystemNodeModel node, Func<FileSystemNodeModel, CancellationToken, Task<ImageSource>> imageLoader = null, CancellationToken cancellationToken = default, Action<Exception> logError = null)
+        public FileGridViewModel(FileSystemNodeModel node, Func<FileSystemNodeModel, CancellationToken, Task<IImage>> imageLoader = null, CancellationToken cancellationToken = default, Action<Exception> logError = null)
         {
             Node = node;
             _imageLoader = imageLoader;
@@ -157,7 +157,7 @@ namespace AssetsManager.Views.Models.Explorer
 
             if (Node != null)
             {
-                PropertyChangedEventManager.AddHandler(Node, Node_PropertyChanged, nameof(FileSystemNodeModel.IsMultiSelected));
+                Node.PropertyChanged += Node_PropertyChanged;
             }
         }
 
@@ -179,7 +179,7 @@ namespace AssetsManager.Views.Models.Explorer
         {
             if (Node != null)
             {
-                PropertyChangedEventManager.RemoveHandler(Node, Node_PropertyChanged, nameof(FileSystemNodeModel.IsMultiSelected));
+                Node.PropertyChanged -= Node_PropertyChanged;
             }
 
             _imagePreview = null;

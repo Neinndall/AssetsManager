@@ -1,5 +1,5 @@
 using System.Linq;
-using System.Windows.Input;
+using Avalonia.Input;
 using AssetsManager.Views.Models.Versions;
 using Xunit;
 
@@ -18,8 +18,8 @@ public sealed class VersionSelectionTests
         var files = Enumerable.Range(0, 5).Select(index => new VersionFileInfo { FileName = index.ToString() }).ToList();
         (isGame ? model.AllLoLGameClientVersions : model.AllLeagueClientVersions).AddRange(files);
 
-        model.SelectVersion(files, files[anchor], isGame, ModifierKeys.None);
-        model.SelectVersion(files, files[target], isGame, ModifierKeys.Shift);
+        model.SelectVersion(files, files[anchor], isGame, KeyModifiers.None);
+        model.SelectVersion(files, files[target], isGame, KeyModifiers.Shift);
 
         Assert.Equal(new[] { "1", "2", "3" }, files.Where(file => file.IsSelected).Select(file => file.FileName));
     }
@@ -30,12 +30,12 @@ public sealed class VersionSelectionTests
         var model = new ManageVersions(null, null);
         var files = Enumerable.Range(0, 5).Select(index => new VersionFileInfo { FileName = index.ToString() }).ToList();
         model.AllLeagueClientVersions.AddRange(files);
-        model.SelectVersion(files, files[0], false, ModifierKeys.None);
-        model.SelectVersion(files, files[2], false, ModifierKeys.Control);
-        model.SelectVersion(files, files[4], false, ModifierKeys.Control | ModifierKeys.Shift);
+        model.SelectVersion(files, files[0], false, KeyModifiers.None);
+        model.SelectVersion(files, files[2], false, KeyModifiers.Control);
+        model.SelectVersion(files, files[4], false, KeyModifiers.Control | KeyModifiers.Shift);
         Assert.Equal(new[] { "0", "2", "3", "4" }, files.Where(file => file.IsSelected).Select(file => file.FileName));
 
-        model.SelectVersion(files, files[3], false, ModifierKeys.Shift);
+        model.SelectVersion(files, files[3], false, KeyModifiers.Shift);
         Assert.Equal(new[] { "2", "3" }, files.Where(file => file.IsSelected).Select(file => file.FileName));
     }
 
@@ -47,11 +47,11 @@ public sealed class VersionSelectionTests
         model.AllLeagueClientVersions.AddRange(files);
         var firstPage = files.Take(3).ToList();
         var secondPage = files.Skip(3).ToList();
-        model.SelectVersion(firstPage, files[0], false, ModifierKeys.None);
+        model.SelectVersion(firstPage, files[0], false, KeyModifiers.None);
 
-        model.SelectVersion(secondPage, files[4], false, ModifierKeys.Shift);
+        model.SelectVersion(secondPage, files[4], false, KeyModifiers.Shift);
         Assert.Equal(new[] { "4" }, files.Where(file => file.IsSelected).Select(file => file.FileName));
-        model.SelectVersion(secondPage, files[5], false, ModifierKeys.Shift);
+        model.SelectVersion(secondPage, files[5], false, KeyModifiers.Shift);
         Assert.Equal(new[] { "4", "5" }, files.Where(file => file.IsSelected).Select(file => file.FileName));
     }
 
@@ -63,10 +63,10 @@ public sealed class VersionSelectionTests
         var game = Enumerable.Range(0, 4).Select(index => new VersionFileInfo { FileName = "game" + index }).ToList();
         model.AllLeagueClientVersions.AddRange(client);
         model.AllLoLGameClientVersions.AddRange(game);
-        model.SelectVersion(client, client[1], false, ModifierKeys.None);
-        model.SelectVersion(game, game[0], true, ModifierKeys.Control);
+        model.SelectVersion(client, client[1], false, KeyModifiers.None);
+        model.SelectVersion(game, game[0], true, KeyModifiers.Control);
 
-        model.SelectVersion(client, client[3], false, ModifierKeys.Shift);
+        model.SelectVersion(client, client[3], false, KeyModifiers.Shift);
         Assert.Equal(new[] { "client1", "client2", "client3" }, client.Where(file => file.IsSelected).Select(file => file.FileName));
         Assert.DoesNotContain(game, file => file.IsSelected);
     }
@@ -79,10 +79,10 @@ public sealed class VersionSelectionTests
         var game = new VersionFileInfo();
         model.AllLeagueClientVersions.Add(client);
         model.AllLoLGameClientVersions.Add(game);
-        model.SelectVersion(model.AllLeagueClientVersions, client, false, ModifierKeys.None);
-        model.SelectVersion(model.AllLoLGameClientVersions, game, true, ModifierKeys.Control);
+        model.SelectVersion(model.AllLeagueClientVersions, client, false, KeyModifiers.None);
+        model.SelectVersion(model.AllLoLGameClientVersions, game, true, KeyModifiers.Control);
 
-        model.SelectVersion(model.AllLeagueClientVersions, client, false, ModifierKeys.None);
+        model.SelectVersion(model.AllLeagueClientVersions, client, false, KeyModifiers.None);
 
         Assert.False(client.IsSelected);
         Assert.False(game.IsSelected);
@@ -94,11 +94,11 @@ public sealed class VersionSelectionTests
         var model = new ManageVersions(null, null);
         var files = new[] { new VersionFileInfo(), new VersionFileInfo() };
         model.AllLeagueClientVersions.AddRange(files);
-        model.SelectVersion(files, files[0], false, ModifierKeys.None);
-        model.SelectVersion(files, files[1], false, ModifierKeys.Control);
+        model.SelectVersion(files, files[0], false, KeyModifiers.None);
+        model.SelectVersion(files, files[1], false, KeyModifiers.Control);
         Assert.All(files, file => Assert.True(file.IsSelected));
 
-        model.SelectVersion(files, files[1], false, ModifierKeys.Control);
+        model.SelectVersion(files, files[1], false, KeyModifiers.Control);
         Assert.True(files[0].IsSelected);
         Assert.False(files[1].IsSelected);
     }

@@ -1,7 +1,7 @@
 using System;
 using System.IO;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
+using Avalonia.Media;
+using Avalonia.Media.Imaging;
 using AssetsManager.Utils;
 
 namespace AssetsManager.Tests.Diagnostics.Viewer
@@ -31,16 +31,16 @@ namespace AssetsManager.Tests.Diagnostics.Viewer
                 return;
             }
 
-            BitmapSource source = TextureUtils.LoadTextureFromFile(path);
+            Bitmap source = TextureUtils.LoadTextureFromFile(path);
             if (source == null)
             {
                 Console.WriteLine("  UNREADABLE");
                 return;
             }
 
-            var bitmap = new FormatConvertedBitmap(source, PixelFormats.Bgra32, null, 0);
-            int width = bitmap.PixelWidth;
-            int height = bitmap.PixelHeight;
+            var bitmap = source;
+            int width = bitmap.PixelSize.Width;
+            int height = bitmap.PixelSize.Height;
             int stride = width * 4;
             byte[] pixels = new byte[height * stride];
             bitmap.CopyPixels(pixels, stride, 0);
@@ -60,7 +60,7 @@ namespace AssetsManager.Tests.Diagnostics.Viewer
             }
 
             double pixelCount = width * (double)height;
-            Console.WriteLine($"  Size={width}x{height} Format={source.Format} Bits={source.Format.BitsPerPixel}");
+            Console.WriteLine($"  Size={width}x{height} Format={source.Format} Bits={32}");
             Console.WriteLine(
                 $"  B={Describe(sums[0], minimum[0], maximum[0], pixelCount)} " +
                 $"G={Describe(sums[1], minimum[1], maximum[1], pixelCount)} " +
@@ -72,9 +72,7 @@ namespace AssetsManager.Tests.Diagnostics.Viewer
                 $"assetsmanager-texture-{Guid.NewGuid():N}.png");
             using (var output = File.Create(previewPath))
             {
-                var encoder = new PngBitmapEncoder();
-                encoder.Frames.Add(BitmapFrame.Create(bitmap));
-                encoder.Save(output);
+                bitmap.Save(output);
             }
 
             Console.WriteLine($"  Preview={previewPath}");

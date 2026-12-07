@@ -2,11 +2,11 @@ using System;
 using System.ComponentModel;
 using System.IO;
 using System.Runtime.CompilerServices;
-using System.Windows.Media;
-using AssetsManager.Services.Explorer;
+using Avalonia.Media;
+using Material.Icons;
 using AssetsManager.Services.Formatting;
 using AssetsManager.Utils;
-using AssetsManager.Views.Converters;
+using AssetsManager.Views.Models.Explorer;
 using AssetsManager.Views.Models.Wad;
 
 namespace AssetsManager.Views.Models.Dialogs.Controls
@@ -24,8 +24,13 @@ namespace AssetsManager.Views.Models.Dialogs.Controls
     /// </summary>
     public class WadResultItemModel : INotifyPropertyChanged
     {
-        private static readonly ChunkDiffTypeToBrushConverter _diffTypeToBrush = new();
-        private static readonly Brush QueuedBrush = new SolidColorBrush(Color.FromArgb(0x99, 0x00, 0x00, 0x00));
+        private static readonly IBrush BrushSuccess = new SolidColorBrush(Color.Parse("#10B981"));
+        private static readonly IBrush BrushFailed = new SolidColorBrush(Color.Parse("#EF4444"));
+        private static readonly IBrush BrushQueued = new SolidColorBrush(Color.Parse("#1E293B"));
+        private static readonly IBrush BrushNew = new SolidColorBrush(Color.Parse("#34D399"));
+        private static readonly IBrush BrushModified = new SolidColorBrush(Color.Parse("#38BDF8"));
+        private static readonly IBrush BrushRemoved = new SolidColorBrush(Color.Parse("#F87171"));
+        private static readonly IBrush BrushRenamed = new SolidColorBrush(Color.Parse("#F59E0B"));
 
         private ExtractResultItem _result;
         private bool _isMultiSelected;
@@ -64,7 +69,9 @@ namespace AssetsManager.Views.Models.Dialogs.Controls
 
         public WadExportMode Mode => _result?.Mode ?? _defaultMode;
 
-        public string ExtensionDisplay => Path.GetExtension(Diff.FileName).TrimStart('.').ToUpper();
+        public string ExtensionDisplay => Path.GetExtension(Diff.FileName).TrimStart('.').ToUpperInvariant();
+        public MaterialIconKind IconKind => NodeIconResolver.ResolveByExtension(Path.GetExtension(Diff.FileName)).Kind;
+        public IBrush IconColor => NodeIconResolver.ResolveByExtension(Path.GetExtension(Diff.FileName)).Color;
 
         public bool IsSuccess => Status == NewAssetExportStatus.Success;
         public bool IsFailed => Status == NewAssetExportStatus.Failed;
@@ -78,42 +85,36 @@ namespace AssetsManager.Views.Models.Dialogs.Controls
             !SupportedFileTypes.IsAudioBank(Diff.FileName) &&
             !string.Equals(Path.GetExtension(Diff.FileName), ".wem", StringComparison.OrdinalIgnoreCase);
 
-        public string StatusLabel
+        public string StatusLabel => Status switch
+        {
+            NewAssetExportStatus.Success => "EXPORTED",
+            NewAssetExportStatus.Failed => "FAILED",
+            _ when Diff.Type == ChunkDiffType.New => "QUEUED",
+            _ => Diff.Type.ToString().ToUpperInvariant()
+        };
+
+        public IBrush StatusBrush
         {
             get
             {
-                return Status switch
+                if (Status == NewAssetExportStatus.Success) return BrushSuccess;
+                if (Status == NewAssetExportStatus.Failed) return BrushFailed;
+                if (Diff.Type == ChunkDiffType.New) return BrushQueued;
+
+                return Diff.Type switch
                 {
-                    NewAssetExportStatus.Success => "EXPORTED",
-                    NewAssetExportStatus.Failed => "FAILED",
-                    _ when Diff.Type == ChunkDiffType.New => "QUEUED",
-                    _ => Diff.Type.ToString().ToUpper()
+                    ChunkDiffType.New => BrushNew,
+                    ChunkDiffType.Modified => BrushModified,
+                    ChunkDiffType.Removed => BrushRemoved,
+                    ChunkDiffType.Renamed => BrushRenamed,
+                    _ => BrushQueued
                 };
-            }
-        }
-
-        public Brush StatusBrush
-        {
-            get
-            {
-                if (Status == NewAssetExportStatus.Success)
-                {
-                    return Brushes.Green;
-                }
-
-                if (Status == NewAssetExportStatus.Failed)
-                    return Brushes.Red;
-
-                if (Diff.Type == ChunkDiffType.New)
-                    return QueuedBrush;
-
-                return (Brush)_diffTypeToBrush.Convert(Diff.Type, typeof(Brush), null, System.Globalization.CultureInfo.InvariantCulture);
             }
         }
 
         public string ModeText => Mode == WadExportMode.Smart ? "Smart" : "Original";
 
-        public ImageSource ImagePreview
+        public IImage ImagePreview
         {
             get => Diff.ImagePreview;
             set => Diff.ImagePreview = value;

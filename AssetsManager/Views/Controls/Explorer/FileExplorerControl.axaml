@@ -1,0 +1,234 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:icons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+             xmlns:models="clr-namespace:AssetsManager.Views.Models.Explorer"
+             x:Class="AssetsManager.Views.Controls.Explorer.FileExplorerControl">
+
+  <Grid RowDefinitions="Auto,Auto,Auto,Auto,*">
+    <!-- ROW 0: MINIMALIST PAKFORGE-STYLE EXPLORER HEADER + SOURCE SWITCHER -->
+    <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="12,10,10,6">
+      <TextBlock Grid.Column="0"
+                 Text="EXPLORER"
+                 FontSize="10.5"
+                 FontWeight="Bold"
+                 Foreground="#64748B"
+                 VerticalAlignment="Center" />
+
+      <Border Grid.Column="1" Background="#090C11" BorderBrush="#1C2433" BorderThickness="1" CornerRadius="6" Padding="2">
+        <StackPanel Orientation="Horizontal" Spacing="2">
+          <Button x:Name="BtnModePbe" Classes="pill active" Padding="8,3" CornerRadius="4" FontSize="10.5" Content="PBE" Click="LoadPbe_Click" ToolTip.Tip="Load League of Legends PBE WADs" />
+          <Button x:Name="BtnModeLive" Classes="pill" Padding="8,3" CornerRadius="4" FontSize="10.5" Content="LIVE" Click="LoadLive_Click" ToolTip.Tip="Load League of Legends LIVE WADs" />
+          <Button x:Name="BtnModeLocal" Classes="pill" Padding="8,3" CornerRadius="4" FontSize="10.5" Content="Local" Click="LoadLocal_Click" ToolTip.Tip="Browse a local folder" />
+        </StackPanel>
+      </Border>
+    </Grid>
+
+    <!-- ROW 1: SEARCH & PATH JUMP INPUT -->
+    <Grid Grid.Row="1" Margin="10,0,10,6">
+      <TextBox x:Name="TxtSearch"
+               Padding="28,5,26,5"
+               FontSize="12"
+               Watermark="Filter assets, *metadata, or path..."
+               KeyDown="TxtSearch_KeyDown"
+               TextChanged="TxtSearch_TextChanged" />
+      <icons:MaterialIcon Kind="Magnify" Width="14" Height="14" Foreground="#64748B" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="9,0,0,0" IsHitTestVisible="False" />
+      <Button x:Name="BtnClearSearch"
+              Classes="ghost"
+              Padding="4"
+              HorizontalAlignment="Right"
+              VerticalAlignment="Center"
+              Margin="0,0,4,0"
+              IsVisible="False"
+              Click="ClearSearch_Click"
+              ToolTip.Tip="Clear Search">
+        <icons:MaterialIcon Kind="Close" Width="12" Height="12" Foreground="#94A3B8" />
+      </Button>
+    </Grid>
+
+    <!-- ROW 2: COMPLETE EXPLORER TOOLS STRIP -->
+    <Border Grid.Row="2" BorderBrush="#161E2C" BorderThickness="0,0,0,1" Padding="8,2,8,6" Margin="0,0,0,2">
+      <StackPanel Orientation="Horizontal" Spacing="2">
+        <Button Classes="ghost" Padding="6,4" Click="CollapseAll_Click" ToolTip.Tip="Collapse All Folders">
+          <icons:MaterialIcon Kind="ArrowCollapseAll" Width="15" Height="15" Foreground="#94A3B8" />
+        </Button>
+        <Button Classes="ghost" Padding="6,4" Click="LoadResults_Click" ToolTip.Tip="Load Archived Comparison Results (.json)">
+          <icons:MaterialIcon Kind="History" Width="15" Height="15" Foreground="#F59E0B" />
+        </Button>
+
+        <Border Width="1" Height="14" Background="#1C2433" Margin="3,0" VerticalAlignment="Center" />
+
+        <Button x:Name="BtnToggleGrid" Classes="ghost" Padding="6,4" Click="ToggleGridMode_Click" ToolTip.Tip="Toggle Thumbnail Gallery Panel">
+          <icons:MaterialIcon x:Name="IconGridToggle" Kind="ViewGridOutline" Width="15" Height="15" Foreground="#94A3B8" />
+        </Button>
+        <Button x:Name="BtnToggleBreadcrumb" Classes="ghost" Padding="6,4" Click="ToggleBreadcrumb_Click" ToolTip.Tip="Toggle Path Breadcrumb">
+          <icons:MaterialIcon x:Name="IconBreadcrumbToggle" Kind="CodeTags" Width="15" Height="15" Foreground="#38BDF8" />
+        </Button>
+        <Button x:Name="BtnToggleFavorites" Classes="ghost" Padding="6,4" Click="ToggleFavoritesVisible_Click" ToolTip.Tip="Toggle Favorites Panel">
+          <icons:MaterialIcon x:Name="IconFavoritesToggle" Kind="StarOutline" Width="15" Height="15" Foreground="#F59E0B" />
+        </Button>
+
+        <Border Width="1" Height="14" Background="#1C2433" Margin="3,0" VerticalAlignment="Center" />
+
+        <Button Classes="ghost" Padding="6,4" Click="OpenImageMerger_Click" ToolTip.Tip="Open Image Merger Tray">
+          <icons:MaterialIcon Kind="ViewGridPlus" Width="15" Height="15" Foreground="#34D399" />
+        </Button>
+        <Button Classes="ghost" Padding="6,4" Click="ReloadTree_Click" ToolTip.Tip="Reload Current Source">
+          <icons:MaterialIcon Kind="Refresh" Width="15" Height="15" Foreground="#38BDF8" />
+        </Button>
+      </StackPanel>
+    </Border>
+
+    <!-- ROW 3: PAKFORGE-STYLE COLLAPSIBLE PINNED FAVORITES -->
+    <Border x:Name="FavoritesSection"
+            Grid.Row="3"
+            Background="#0B0F17"
+            BorderBrush="#1C2433"
+            BorderThickness="0,0,0,1"
+            Margin="0,0,0,2"
+            IsVisible="False">
+      <StackPanel>
+        <Button Classes="ghost"
+                HorizontalAlignment="Stretch"
+                HorizontalContentAlignment="Stretch"
+                Padding="10,5"
+                CornerRadius="0"
+                Click="ToggleFavoritesSection_Click">
+          <Grid ColumnDefinitions="Auto,Auto,*,Auto">
+            <icons:MaterialIcon x:Name="IconFavChevron" Grid.Column="0" Kind="ChevronDown" Width="13" Height="13" Foreground="#64748B" Margin="0,0,4,0" VerticalAlignment="Center" />
+            <icons:MaterialIcon Grid.Column="1" Kind="Star" Width="12" Height="12" Foreground="#F59E0B" Margin="0,0,6,0" VerticalAlignment="Center" />
+            <TextBlock Grid.Column="2" Text="FAVORITES" FontSize="10" FontWeight="Bold" Foreground="#94A3B8" VerticalAlignment="Center" />
+            <Border Grid.Column="3" Background="#172030" CornerRadius="8" Padding="6,1" VerticalAlignment="Center">
+              <TextBlock x:Name="TxtFavCount" Text="0" FontSize="9.5" FontWeight="SemiBold" Foreground="#CBD5E1" />
+            </Border>
+          </Grid>
+        </Button>
+
+        <ScrollViewer x:Name="FavoritesScroll" MaxHeight="160" VerticalScrollBarVisibility="Auto">
+          <ItemsControl x:Name="FavoritesItems" Margin="4,0,4,5">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="models:FavoriteItemModel">
+                <Border Classes="fav-row" CornerRadius="4" Padding="6,4" Margin="0,1" PointerPressed="FavoriteItem_PointerPressed">
+                  <Grid ColumnDefinitions="Auto,*,Auto">
+                    <icons:MaterialIcon Grid.Column="0" Kind="Star" Width="12" Height="12" Foreground="#F59E0B" Margin="0,0,7,0" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Text="{Binding DisplayName}" FontSize="11.5" Foreground="#E2E8F0" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding VirtualPath}" VerticalAlignment="Center" />
+                    <Button Grid.Column="2" Classes="fav-remove" Padding="2" Tag="{Binding}" Click="RemoveFavorite_Click" ToolTip.Tip="Remove from Favorites">
+                      <icons:MaterialIcon Kind="Close" Width="11" Height="11" />
+                    </Button>
+                  </Grid>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+      </StackPanel>
+    </Border>
+
+    <!-- ROW 4: BORDERLESS VIRTUAL TREE VIEW + LOADING OVERLAY -->
+    <Grid Grid.Row="4">
+      <TreeView x:Name="FileTreeView"
+                Padding="4,2,4,8"
+                Background="Transparent"
+                BorderThickness="0"
+                SelectionChanged="FileTreeView_SelectionChanged">
+        <TreeView.Styles>
+          <Style Selector="TreeViewItem" x:DataType="models:FileSystemNodeModel">
+            <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />
+            <Setter Property="IsVisible" Value="{Binding IsVisible}" />
+          </Style>
+        </TreeView.Styles>
+        <TreeView.ItemTemplate>
+          <TreeDataTemplate DataType="models:FileSystemNodeModel" ItemsSource="{Binding Children}">
+            <Grid ColumnDefinitions="Auto,*" Margin="0,1,6,1" Background="Transparent" DoubleTapped="TreeNode_DoubleTapped">
+              <Grid.ContextMenu>
+                <ContextMenu>
+                  <MenuItem Header="Pin to Tabs" Click="CtxPinNode_Click">
+                    <MenuItem.Icon>
+                      <icons:MaterialIcon Kind="PinOutline" Width="14" Height="14" Foreground="#38BDF8" />
+                    </MenuItem.Icon>
+                  </MenuItem>
+                  <MenuItem Header="Add to Favorites" Click="CtxAddFavorite_Click">
+                    <MenuItem.Icon>
+                      <icons:MaterialIcon Kind="StarOutline" Width="14" Height="14" Foreground="#F59E0B" />
+                    </MenuItem.Icon>
+                  </MenuItem>
+                  <Separator />
+                  <MenuItem Header="Export (Smart)" Click="CtxExportSmart_Click">
+                    <MenuItem.Icon>
+                      <icons:MaterialIcon Kind="ContentSaveOutline" Width="14" Height="14" Foreground="#34D399" />
+                    </MenuItem.Icon>
+                  </MenuItem>
+                  <MenuItem Header="Export Original (RAW)" Click="CtxExportRaw_Click">
+                    <MenuItem.Icon>
+                      <icons:MaterialIcon Kind="PackageDown" Width="14" Height="14" Foreground="#818CF8" />
+                    </MenuItem.Icon>
+                  </MenuItem>
+                  <Separator />
+                  <MenuItem Header="Add to Image Merger" Click="CtxAddToMerger_Click">
+                    <MenuItem.Icon>
+                      <icons:MaterialIcon Kind="ImagePlusOutline" Width="14" Height="14" Foreground="#A78BFA" />
+                    </MenuItem.Icon>
+                  </MenuItem>
+                  <MenuItem Header="Watch in Asset Watcher" Click="CtxWatchAsset_Click">
+                    <MenuItem.Icon>
+                      <icons:MaterialIcon Kind="EyePlusOutline" Width="14" Height="14" Foreground="#38BDF8" />
+                    </MenuItem.Icon>
+                  </MenuItem>
+                  <Separator />
+                  <MenuItem Header="Copy Virtual Path" Click="CtxCopyPath_Click">
+                    <MenuItem.Icon>
+                      <icons:MaterialIcon Kind="ContentCopy" Width="14" Height="14" Foreground="#94A3B8" />
+                    </MenuItem.Icon>
+                  </MenuItem>
+                </ContextMenu>
+              </Grid.ContextMenu>
+
+              <icons:MaterialIcon Grid.Column="0"
+                                  Kind="{Binding NodeIconKind}"
+                                  Foreground="{Binding NodeIconColor}"
+                                  Width="15"
+                                  Height="15"
+                                  Margin="0,0,7,0"
+                                  VerticalAlignment="Center" />
+
+              <!-- Standard name (no search highlight) -->
+              <TextBlock Grid.Column="1"
+                         Text="{Binding Name}"
+                         FontSize="12"
+                         Foreground="#E2E8F0"
+                         TextTrimming="CharacterEllipsis"
+                         IsVisible="{Binding !HasMatch}"
+                         VerticalAlignment="Center" />
+
+              <!-- Highlighted search match -->
+              <TextBlock Grid.Column="1"
+                         FontSize="12"
+                         Foreground="#E2E8F0"
+                         TextTrimming="CharacterEllipsis"
+                         IsVisible="{Binding HasMatch}"
+                         VerticalAlignment="Center">
+                <Run Text="{Binding PreMatch}" />
+                <Run Text="{Binding Match}" Foreground="#38BDF8" FontWeight="Bold" />
+                <Run Text="{Binding PostMatch}" />
+              </TextBlock>
+            </Grid>
+          </TreeDataTemplate>
+        </TreeView.ItemTemplate>
+      </TreeView>
+
+      <!-- EMPTY / LOADING OVERLAY -->
+      <Border x:Name="LoadingOverlay" Background="#CC0E131B" IsVisible="False">
+        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="10" Width="220">
+          <icons:MaterialIcon Kind="PackageVariantClosed" Width="32" Height="32" Foreground="#38BDF8" HorizontalAlignment="Center" />
+          <TextBlock x:Name="TxtLoadingStatus" Text="Scanning WAD archives..." FontSize="12" Foreground="#E2E8F0" HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center" />
+          <ProgressBar IsIndeterminate="True" Height="4" />
+        </StackPanel>
+      </Border>
+
+      <StackPanel x:Name="EmptyTreeState" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8" IsVisible="False" IsHitTestVisible="False">
+        <icons:MaterialIcon Kind="FolderSearchOutline" Width="38" Height="38" Foreground="#2A364B" HorizontalAlignment="Center" />
+        <TextBlock Text="No source mounted" FontSize="13.5" FontWeight="SemiBold" Foreground="#94A3B8" HorizontalAlignment="Center" />
+        <TextBlock Text="Select PBE, LIVE or a Local folder above." FontSize="11.5" Foreground="#64748B" HorizontalAlignment="Center" />
+      </StackPanel>
+    </Grid>
+  </Grid>
+</UserControl>

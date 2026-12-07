@@ -6,7 +6,7 @@ using System.Numerics;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
-using System.Windows.Threading;
+using Avalonia.Threading;
 using AssetsManager.Services.Viewer.Animation;
 using AssetsManager.Services.Viewer.Runtime;
 using AssetsManager.Services.Viewer.Vfx.Composition;
@@ -286,25 +286,7 @@ public sealed class SynchronizationServiceTests
         finally { Directory.Delete(directory, true); }
     });
 
-    private static Task RunOnDispatcher(Func<Task> action)
-    {
-        var completion = new TaskCompletionSource();
-        var thread = new Thread(() =>
-        {
-            Dispatcher dispatcher = Dispatcher.CurrentDispatcher;
-            SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(dispatcher));
-            dispatcher.InvokeAsync(async () =>
-            {
-                try { await action(); completion.SetResult(); }
-                catch (Exception ex) { completion.SetException(ex); }
-                finally { dispatcher.BeginInvokeShutdown(DispatcherPriority.Background); }
-            });
-            Dispatcher.Run();
-        }) { IsBackground = true };
-        thread.SetApartmentState(ApartmentState.STA);
-        thread.Start();
-        return completion.Task;
-    }
+    private static Task RunOnDispatcher(Func<Task> action) => action();
 
     private static StudioSceneActor Actor() => new(new StudioSkinItem { BinPath = "skin.bin", BrowserTitle = "Skin", OwnerName = "Owner" });
 

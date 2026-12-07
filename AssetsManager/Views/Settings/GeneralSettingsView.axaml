@@ -1,0 +1,294 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:icons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+             x:Class="AssetsManager.Views.Settings.GeneralSettingsView">
+
+  <StackPanel Spacing="16" HorizontalAlignment="Stretch">
+
+    <!-- DATA SYNCHRONIZATION -->
+    <Border Classes="panel" Padding="20,16">
+      <StackPanel Spacing="16">
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <icons:MaterialIcon Kind="DatabaseOutline" Width="16" Height="16" Foreground="#38BDF8" />
+          <TextBlock Text="DATA SYNCHRONIZATION" Classes="section-title" VerticalAlignment="Center" />
+        </StackPanel>
+
+        <Grid ColumnDefinitions="*,Auto">
+          <StackPanel Grid.Column="0" VerticalAlignment="Center" Spacing="2">
+            <TextBlock Text="Sync hashes with CDTB" FontWeight="SemiBold" FontSize="13" Foreground="#F1F5F9" />
+            <TextBlock Text="Automatically acquire the latest hashes from CommunityDragon" FontSize="11.5" Foreground="#64748B" />
+          </StackPanel>
+          <ToggleSwitch Grid.Column="1" OnContent="" OffContent="" IsChecked="{Binding Settings.SyncHashesWithCDTB, Mode=TwoWay}" />
+        </Grid>
+
+        <Border Height="1" Background="#161E2C" />
+
+        <Grid ColumnDefinitions="*,Auto">
+          <StackPanel Grid.Column="0" VerticalAlignment="Center" Spacing="2">
+            <TextBlock Text="Asset Watcher history archive" FontWeight="SemiBold" FontSize="13" Foreground="#F1F5F9" />
+            <TextBlock Text="Store historical changes detected by Asset Watcher service" FontSize="11.5" Foreground="#64748B" />
+          </StackPanel>
+          <ToggleSwitch Grid.Column="1" OnContent="" OffContent="" IsChecked="{Binding Settings.SaveJsonHistory, Mode=TwoWay}" />
+        </Grid>
+
+        <Border Height="1" Background="#161E2C" />
+
+        <Grid ColumnDefinitions="*,Auto">
+          <StackPanel Grid.Column="0" VerticalAlignment="Center" Spacing="2">
+            <TextBlock Text="Archive comparison results" FontWeight="SemiBold" FontSize="13" Foreground="#F1F5F9" />
+            <TextBlock Text="Maintain a technical record of all processed WAD differences" FontSize="11.5" Foreground="#64748B" />
+          </StackPanel>
+          <ToggleSwitch Grid.Column="1" OnContent="" OffContent="" IsChecked="{Binding Settings.SaveWadComparisonHistory, Mode=TwoWay}" />
+        </Grid>
+      </StackPanel>
+    </Border>
+
+    <!-- AUTOMATED MONITORING -->
+    <Border Classes="panel" Padding="20,16">
+      <StackPanel Spacing="16">
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <icons:MaterialIcon Kind="Sync" Width="16" Height="16" Foreground="#38BDF8" />
+          <TextBlock Text="AUTOMATED MONITORING" Classes="section-title" VerticalAlignment="Center" />
+        </StackPanel>
+
+        <StackPanel Spacing="10">
+          <Grid ColumnDefinitions="*,Auto">
+            <StackPanel Grid.Column="0" VerticalAlignment="Center" Spacing="2">
+              <TextBlock Text="Background application updates" FontWeight="SemiBold" FontSize="13" Foreground="#F1F5F9" />
+              <TextBlock Text="Automatically check for new application versions in the background" FontSize="11.5" Foreground="#64748B" />
+            </StackPanel>
+            <ToggleSwitch x:Name="SwBackgroundUpdates" Grid.Column="1" OnContent="" OffContent="" IsChecked="{Binding Settings.BackgroundUpdates, Mode=TwoWay}" />
+          </Grid>
+
+          <Border Classes="well" Padding="14,10" IsVisible="{Binding #SwBackgroundUpdates.IsChecked}">
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Text="POLLING INTERVAL (MINUTES)" FontSize="11" FontWeight="Bold" Foreground="#94A3B8" VerticalAlignment="Center" />
+              <ComboBox Grid.Column="1" Width="90" ItemsSource="{Binding UpdateFrequencies}" SelectedItem="{Binding Settings.UpdateCheckFrequency, Mode=TwoWay}" />
+            </Grid>
+          </Border>
+        </StackPanel>
+
+        <Border Height="1" Background="#161E2C" />
+
+        <Grid ColumnDefinitions="*,Auto">
+          <StackPanel Grid.Column="0" VerticalAlignment="Center" Spacing="2">
+            <TextBlock Text="Asset Watcher monitoring" FontWeight="SemiBold" FontSize="13" Foreground="#F1F5F9" />
+            <TextBlock Text="Real-time monitoring of local game assets and change detection after patches" FontSize="11.5" Foreground="#64748B" />
+          </StackPanel>
+          <ToggleSwitch Grid.Column="1" OnContent="" OffContent="" IsChecked="{Binding Settings.AssetWatcherUpdates, Mode=TwoWay}" />
+        </Grid>
+      </StackPanel>
+    </Border>
+
+    <!-- POST-COMPARISON ACTIONS -->
+    <Border Classes="panel" Padding="20,16">
+      <StackPanel Spacing="16">
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <icons:MaterialIcon Kind="FlashOutline" Width="16" Height="16" Foreground="#38BDF8" />
+          <TextBlock Text="POST-COMPARISON ACTIONS" Classes="section-title" VerticalAlignment="Center" />
+        </StackPanel>
+
+        <StackPanel Spacing="10">
+          <Grid ColumnDefinitions="*,Auto">
+            <StackPanel Grid.Column="0" VerticalAlignment="Center" Spacing="2">
+              <TextBlock Text="Auto-extract new assets" FontWeight="SemiBold" FontSize="13" Foreground="#F1F5F9" />
+              <TextBlock Text="Extract discovered assets automatically after comparison completes" FontSize="11.5" Foreground="#64748B" />
+            </StackPanel>
+            <ToggleSwitch x:Name="SwAutoExtract"
+                          Grid.Column="1"
+                          OnContent="" OffContent=""
+                          IsChecked="{Binding Settings.EnableExtraction, Mode=TwoWay}"
+                          IsEnabled="{Binding !#SwGenerateReport.IsChecked}" />
+          </Grid>
+
+          <Border Classes="well" Padding="14,10" IsVisible="{Binding #SwAutoExtract.IsChecked}">
+            <Grid ColumnDefinitions="*,Auto">
+              <StackPanel VerticalAlignment="Center" Spacing="2">
+                <TextBlock Text="ORGANIZE EXTRACTED ASSETS" FontSize="11" FontWeight="Bold" Foreground="#94A3B8" />
+                <TextBlock Text="Keep original directory structure during extraction" FontSize="11" Foreground="#64748B" />
+              </StackPanel>
+              <ToggleSwitch Grid.Column="1" OnContent="" OffContent="" IsChecked="{Binding Settings.OrganizeExtractedAssets, Mode=TwoWay}" />
+            </Grid>
+          </Border>
+        </StackPanel>
+
+        <Border Height="1" Background="#161E2C" />
+
+        <StackPanel Spacing="10">
+          <Grid ColumnDefinitions="*,Auto">
+            <StackPanel Grid.Column="0" VerticalAlignment="Center" Spacing="2">
+              <TextBlock Text="Generate asset report" FontWeight="SemiBold" FontSize="13" Foreground="#F1F5F9" />
+              <TextBlock Text="Create a technical assets.log file with comparison details" FontSize="11.5" Foreground="#64748B" />
+            </StackPanel>
+            <ToggleSwitch x:Name="SwGenerateReport"
+                          Grid.Column="1"
+                          OnContent="" OffContent=""
+                          IsChecked="{Binding Settings.ReportGeneration.Enabled, Mode=TwoWay}"
+                          IsEnabled="{Binding !#SwAutoExtract.IsChecked}" />
+          </Grid>
+
+          <Border Classes="well" Padding="14,10" IsVisible="{Binding #SwGenerateReport.IsChecked}">
+            <StackPanel Spacing="8">
+              <TextBlock Text="REPORT FILTERS" FontSize="11" FontWeight="Bold" Foreground="#94A3B8" />
+              <StackPanel Orientation="Horizontal" Spacing="18">
+                <CheckBox Content="NEW" IsChecked="{Binding Settings.ReportGeneration.FilterNew, Mode=TwoWay}" />
+                <CheckBox Content="MODIFIED" IsChecked="{Binding Settings.ReportGeneration.FilterModified, Mode=TwoWay}" />
+                <CheckBox Content="RENAMED" IsChecked="{Binding Settings.ReportGeneration.FilterRenamed, Mode=TwoWay}" />
+                <CheckBox Content="REMOVED" IsChecked="{Binding Settings.ReportGeneration.FilterRemoved, Mode=TwoWay}" />
+              </StackPanel>
+            </StackPanel>
+          </Border>
+        </StackPanel>
+      </StackPanel>
+    </Border>
+
+    <!-- PREFERRED PROTOCOLS -->
+    <Border Classes="panel" Padding="20,16">
+      <StackPanel Spacing="14">
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <icons:MaterialIcon Kind="FileExportOutline" Width="16" Height="16" Foreground="#38BDF8" />
+          <TextBlock Text="PREFERRED PROTOCOLS" Classes="section-title" VerticalAlignment="Center" />
+        </StackPanel>
+
+        <Grid ColumnDefinitions="*,Auto">
+          <StackPanel VerticalAlignment="Center" Spacing="2">
+            <TextBlock Text="Audio encoding target" FontWeight="SemiBold" FontSize="13" Foreground="#F1F5F9" />
+            <TextBlock Text="Format for audio in Explorer Save (Smart)" FontSize="11.5" Foreground="#64748B" />
+          </StackPanel>
+          <ComboBox Grid.Column="1" Width="130" ItemsSource="{Binding AudioFormatOptions}" SelectedItem="{Binding SelectedAudioFormat, Mode=TwoWay}" DisplayMemberBinding="{Binding Name}" />
+        </Grid>
+
+        <Grid ColumnDefinitions="*,Auto">
+          <StackPanel VerticalAlignment="Center" Spacing="2">
+            <TextBlock Text="Video encoding target" FontWeight="SemiBold" FontSize="13" Foreground="#F1F5F9" />
+            <TextBlock Text="Format for video in Explorer Save (Smart) — MP4 does not preserve transparency" FontSize="11.5" Foreground="#64748B" />
+          </StackPanel>
+          <ComboBox Grid.Column="1" Width="130" ItemsSource="{Binding VideoFormatOptions}" SelectedItem="{Binding SelectedVideoFormat, Mode=TwoWay}" DisplayMemberBinding="{Binding Name}" />
+        </Grid>
+
+        <Grid ColumnDefinitions="*,Auto">
+          <StackPanel VerticalAlignment="Center" Spacing="2">
+            <TextBlock Text="Texture export target" FontWeight="SemiBold" FontSize="13" Foreground="#F1F5F9" />
+            <TextBlock Text="Format for textures when auto-extracting new assets" FontSize="11.5" Foreground="#64748B" />
+          </StackPanel>
+          <ComboBox Grid.Column="1" Width="130" ItemsSource="{Binding ImageFormatOptions}" SelectedItem="{Binding SelectedImageFormat, Mode=TwoWay}" DisplayMemberBinding="{Binding Name}" />
+        </Grid>
+
+        <Grid ColumnDefinitions="*,Auto">
+          <StackPanel VerticalAlignment="Center" Spacing="2">
+            <TextBlock Text="Data export target" FontWeight="SemiBold" FontSize="13" Foreground="#F1F5F9" />
+            <TextBlock Text="Format for data when auto-extracting new assets" FontSize="11.5" Foreground="#64748B" />
+          </StackPanel>
+          <ComboBox Grid.Column="1" Width="130" ItemsSource="{Binding DataFormatOptions}" SelectedItem="{Binding SelectedDataFormat, Mode=TwoWay}" DisplayMemberBinding="{Binding Name}" />
+        </Grid>
+
+        <Grid ColumnDefinitions="*,Auto">
+          <StackPanel VerticalAlignment="Center" Spacing="2">
+            <TextBlock Text="Preferred game client" FontWeight="SemiBold" FontSize="13" Foreground="#F1F5F9" />
+            <TextBlock Text="Primary game client for initial exploration and automated backups" FontSize="11.5" Foreground="#64748B" />
+          </StackPanel>
+          <ComboBox Grid.Column="1" Width="130" ItemsSource="{Binding PreferredClientOptions}" SelectedItem="{Binding SelectedPreferredClient, Mode=TwoWay}" DisplayMemberBinding="{Binding Name}" />
+        </Grid>
+
+        <Grid ColumnDefinitions="*,Auto">
+          <StackPanel VerticalAlignment="Center" Spacing="2">
+            <TextBlock Text="Preferred directory folder" FontWeight="SemiBold" FontSize="13" Foreground="#F1F5F9" />
+            <TextBlock Text="Target folder to explore when entering directory mode" FontSize="11.5" Foreground="#64748B" />
+          </StackPanel>
+          <ComboBox Grid.Column="1" Width="130" ItemsSource="{Binding PreferredDirectoryOptions}" SelectedItem="{Binding SelectedPreferredDirectory, Mode=TwoWay}" DisplayMemberBinding="{Binding Name}" />
+        </Grid>
+      </StackPanel>
+    </Border>
+
+    <!-- VIEWER / 3D STUDIO SETTINGS -->
+    <Border Classes="panel" Padding="20,16">
+      <StackPanel Spacing="14">
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <icons:MaterialIcon Kind="CubeOutline" Width="16" Height="16" Foreground="#818CF8" />
+          <TextBlock Text="3D STUDIO VIEWER SETTINGS" Classes="section-title" VerticalAlignment="Center" />
+        </StackPanel>
+
+        <Grid ColumnDefinitions="*,Auto">
+          <StackPanel VerticalAlignment="Center" Spacing="2">
+            <TextBlock Text="Ground" FontWeight="SemiBold" FontSize="13" Foreground="#F1F5F9" />
+            <TextBlock Text="Use the ground across Viewer previews, including 3D Studio" FontSize="11.5" Foreground="#64748B" />
+          </StackPanel>
+          <ToggleSwitch Grid.Column="1" OnContent="" OffContent="" IsChecked="{Binding Settings.StudioParameters.GroundVisible, Mode=TwoWay}" />
+        </Grid>
+
+        <Grid ColumnDefinitions="*,Auto">
+          <StackPanel VerticalAlignment="Center" Spacing="2">
+            <TextBlock Text="Grid" FontWeight="SemiBold" FontSize="13" Foreground="#F1F5F9" />
+            <TextBlock Text="Use the editor grid across Viewer previews, including 3D Studio" FontSize="11.5" Foreground="#64748B" />
+          </StackPanel>
+          <ToggleSwitch Grid.Column="1" OnContent="" OffContent="" IsChecked="{Binding Settings.StudioParameters.GridVisible, Mode=TwoWay}" />
+        </Grid>
+
+        <Grid ColumnDefinitions="*,Auto">
+          <StackPanel VerticalAlignment="Center" Spacing="2">
+            <TextBlock Text="Sky" FontWeight="SemiBold" FontSize="13" Foreground="#F1F5F9" />
+            <TextBlock Text="Use the Studio sky across Viewer previews, including 3D Studio" FontSize="11.5" Foreground="#64748B" />
+          </StackPanel>
+          <ToggleSwitch Grid.Column="1" OnContent="" OffContent="" IsChecked="{Binding Settings.StudioParameters.SkyVisible, Mode=TwoWay}" />
+        </Grid>
+
+        <Grid ColumnDefinitions="*,Auto">
+          <StackPanel VerticalAlignment="Center" Spacing="2">
+            <TextBlock Text="Stage" FontWeight="SemiBold" FontSize="13" Foreground="#F1F5F9" />
+            <TextBlock Text="Show the preview stage when entering 3D Studio" FontSize="11.5" Foreground="#64748B" />
+          </StackPanel>
+          <ToggleSwitch Grid.Column="1" OnContent="" OffContent="" IsChecked="{Binding Settings.StudioParameters.StageVisible, Mode=TwoWay}" />
+        </Grid>
+
+        <Grid ColumnDefinitions="*,Auto">
+          <StackPanel VerticalAlignment="Center" Spacing="2">
+            <TextBlock Text="Transparent background on model load" FontWeight="SemiBold" FontSize="13" Foreground="#F1F5F9" />
+            <TextBlock Text="Use a transparent viewport background when loading a model" FontSize="11.5" Foreground="#64748B" />
+          </StackPanel>
+          <ToggleSwitch Grid.Column="1" OnContent="" OffContent="" IsChecked="{Binding Settings.StudioParameters.TransparentBackground, Mode=TwoWay}" />
+        </Grid>
+
+        <Border Height="1" Background="#161E2C" />
+
+        <Grid ColumnDefinitions="*,Auto">
+          <StackPanel VerticalAlignment="Center" Spacing="2">
+            <TextBlock Text="Anti-Aliasing" FontWeight="SemiBold" FontSize="13" Foreground="#F1F5F9" />
+            <TextBlock Text="Smooth preview edges with FXAA or SMAA" FontSize="11.5" Foreground="#64748B" />
+          </StackPanel>
+          <ComboBox Grid.Column="1" Width="130" ItemsSource="{Binding AntiAliasingOptions}" SelectedItem="{Binding Settings.StudioParameters.AntiAliasingSelection, Mode=TwoWay}" />
+        </Grid>
+
+        <Grid ColumnDefinitions="*,Auto">
+          <StackPanel VerticalAlignment="Center" Spacing="2">
+            <TextBlock Text="VFX Quality" FontWeight="SemiBold" FontSize="13" Foreground="#F1F5F9" />
+            <TextBlock Text="Set particle detail, simulation quality and particle shadows" FontSize="11.5" Foreground="#64748B" />
+          </StackPanel>
+          <ComboBox Grid.Column="1" Width="130" ItemsSource="{Binding VfxQualityOptions}" SelectedIndex="{Binding Settings.StudioParameters.EffectsQuality, Mode=TwoWay}" />
+        </Grid>
+
+        <Grid ColumnDefinitions="*,240">
+          <StackPanel VerticalAlignment="Center" Spacing="2">
+            <TextBlock Text="Ground Logo Size" FontWeight="SemiBold" FontSize="13" Foreground="#F1F5F9" />
+            <TextBlock Text="Adjust the logo size without changing its source resolution" FontSize="11.5" Foreground="#64748B" />
+          </StackPanel>
+          <Grid Grid.Column="1" ColumnDefinitions="*,48" VerticalAlignment="Center">
+            <Slider x:Name="GroundLogoSizeSlider" Minimum="0.25" Maximum="1.5" TickFrequency="0.05" Value="{Binding Settings.GroundLogoScale, Mode=TwoWay}" VerticalAlignment="Center" />
+            <TextBlock Grid.Column="1" Text="{Binding #GroundLogoSizeSlider.Value, StringFormat={}{0:P0}}" FontSize="11.5" FontWeight="SemiBold" Foreground="#38BDF8" HorizontalAlignment="Right" VerticalAlignment="Center" />
+          </Grid>
+        </Grid>
+
+        <Grid ColumnDefinitions="*,240">
+          <StackPanel VerticalAlignment="Center" Spacing="2">
+            <TextBlock Text="Ground Logo Opacity" FontWeight="SemiBold" FontSize="13" Foreground="#F1F5F9" />
+            <TextBlock Text="Adjust the logo transparency over the viewer ground" FontSize="11.5" Foreground="#64748B" />
+          </StackPanel>
+          <Grid Grid.Column="1" ColumnDefinitions="*,48" VerticalAlignment="Center">
+            <Slider x:Name="GroundLogoOpacitySlider" Minimum="0" Maximum="1" TickFrequency="0.05" Value="{Binding Settings.GroundLogoOpacity, Mode=TwoWay}" VerticalAlignment="Center" />
+            <TextBlock Grid.Column="1" Text="{Binding #GroundLogoOpacitySlider.Value, StringFormat={}{0:P0}}" FontSize="11.5" FontWeight="SemiBold" Foreground="#38BDF8" HorizontalAlignment="Right" VerticalAlignment="Center" />
+          </Grid>
+        </Grid>
+      </StackPanel>
+    </Border>
+
+  </StackPanel>
+</UserControl>

@@ -5,8 +5,9 @@ using System.ComponentModel;
 using System.Collections.ObjectModel;
 using System.Collections.Generic;
 using System.Collections.Specialized;
-using System.Windows.Media;
+using Avalonia.Media;
 using System.Threading.Tasks;
+using AssetsManager.Utils;
 using AssetsManager.Utils.Framework;
 using AssetsManager.Views.Models.Wad;
 using AssetsManager.Views.Helpers;
@@ -243,9 +244,13 @@ namespace AssetsManager.Views.Models.Explorer
                 {
                     _isExpanded = value;
                     OnPropertyChanged(nameof(IsExpanded));
+                    OnPropertyChanged(nameof(NodeIconKind));
                 }
             }
         }
+
+        public Material.Icons.MaterialIconKind NodeIconKind => NodeIconResolver.Resolve(this).Kind;
+        public Avalonia.Media.IBrush NodeIconColor => NodeIconResolver.Resolve(this).Color;
 
         private bool _isSelected;
         public bool IsSelected

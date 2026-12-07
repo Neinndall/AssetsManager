@@ -3,8 +3,8 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
-using System.Windows;
-using System.Windows.Media;
+using Avalonia.Media;
+using Avalonia.Threading;
 using LeagueToolkit.Core.Wad;
 using LeagueToolkit.Hashing;
 using AssetsManager.Utils;
@@ -101,19 +101,23 @@ namespace AssetsManager.Services.Monitor
 
         private static Task RunOnUiThreadAsync(Action action)
         {
-            if (Application.Current?.Dispatcher != null)
+            if (Dispatcher.UIThread.CheckAccess())
             {
-                return Application.Current.Dispatcher.InvokeAsync(action).Task;
+                action();
+                return Task.CompletedTask;
             }
 
-            action();
-            return Task.CompletedTask;
+            return Dispatcher.UIThread.InvokeAsync(action).GetTask();
         }
 
-        private static SolidColorBrush TryGetBrush(string resourceKey)
+        private static SolidColorBrush TryGetBrush(string resourceKey) => resourceKey switch
         {
-            return Application.Current?.TryFindResource(resourceKey) as SolidColorBrush;
-        }
+            "AccentGreen" => new SolidColorBrush(Color.Parse("#34D399")),
+            "AccentBlue" or "AccentBrush" => new SolidColorBrush(Color.Parse("#38BDF8")),
+            "AccentOrange" => new SolidColorBrush(Color.Parse("#F59E0B")),
+            "AccentRed" => new SolidColorBrush(Color.Parse("#F87171")),
+            _ => new SolidColorBrush(Color.Parse("#64748B"))
+        };
 
         public async Task<(bool anyUpdated, List<string> updatedAssetNames)> CheckAssetsAsync(IEnumerable<MonitoredAsset> assets, bool silent = false)
         {

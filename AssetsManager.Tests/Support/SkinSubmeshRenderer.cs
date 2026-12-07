@@ -4,7 +4,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Numerics;
-using System.Windows.Media.Imaging;
+using Avalonia.Media.Imaging;
 using AssetsManager.Services.Viewer.Rendering.Core;
 using AssetsManager.Services.Viewer.Rendering.GameShaders;
 using AssetsManager.Services.Viewer.Vfx.Resources;
@@ -50,7 +50,7 @@ namespace AssetsManager.Tests.Support
         // Each render lands a second after the last, so dynamic material fades settle on the state it draws.
         private float _clock;
         private MapCharacterAssetData _asset;
-        private Dictionary<string, BitmapSource> _bitmaps;
+        private Dictionary<string, Bitmap> _bitmaps;
 
         internal uint Size { get; }
 
@@ -102,8 +102,8 @@ namespace AssetsManager.Tests.Support
             {
                 ReleaseTextures();
                 _asset = asset;
-                _bitmaps = new Dictionary<string, BitmapSource>(StringComparer.OrdinalIgnoreCase);
-                foreach ((string path, BitmapSource bitmap) in asset.Textures ?? new Dictionary<string, BitmapSource>())
+                _bitmaps = new Dictionary<string, Bitmap>(StringComparer.OrdinalIgnoreCase);
+                foreach ((string path, Bitmap bitmap) in asset.Textures ?? new Dictionary<string, Bitmap>())
                     _bitmaps.TryAdd(path, bitmap);
             }
 
@@ -237,12 +237,9 @@ namespace AssetsManager.Tests.Support
                     bgra[to + 2] = Channel(pixels[from]);
                     bgra[to + 3] = 255;
                 }
-            var image = BitmapSource.Create(size, size, 96, 96, System.Windows.Media.PixelFormats.Bgra32, null, bgra, size * 4);
-            var encoder = new PngBitmapEncoder();
-            encoder.Frames.Add(BitmapFrame.Create(image));
+            var image = AvaloniaTestBitmapHelpers.CreateBgra32Bitmap(size, size, bgra, size * 4);
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-            using FileStream file = File.Create(path);
-            encoder.Save(file);
+            image.SavePng(path);
         }
 
         private uint? Texture(string path, List<string> missing)
@@ -251,7 +248,7 @@ namespace AssetsManager.Tests.Support
                 return null;
             if (_textures.TryGetValue(path, out uint cached))
                 return cached;
-            if (_bitmaps == null || !_bitmaps.TryGetValue(path, out BitmapSource bitmap) || bitmap == null)
+            if (_bitmaps == null || !_bitmaps.TryGetValue(path, out Bitmap bitmap) || bitmap == null)
             {
                 missing.Add(path);
                 return null;

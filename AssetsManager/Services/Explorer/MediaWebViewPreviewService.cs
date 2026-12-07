@@ -4,12 +4,12 @@ using System.Net;
 using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
-using System.Windows;
-using System.Windows.Controls;
+using Avalonia.Controls;
+using Avalonia.Threading;
 using AssetsManager.Services.Core;
 using AssetsManager.Utils;
+using AssetsManager.Views.Controls.Shared;
 using Microsoft.Web.WebView2.Core;
-using Microsoft.Web.WebView2.Wpf;
 
 namespace AssetsManager.Services.Explorer
 {
@@ -23,9 +23,10 @@ namespace AssetsManager.Services.Explorer
         private readonly string _audioPlayerTemplate;
         private readonly SemaphoreSlim _navigationLock = new(1, 1);
         private Task<CoreWebView2Environment> _environmentTask;
-        private Task<WebView2> _initializationTask;
+        private Task<WebView2Host> _initializationTask;
         private Grid _container;
-        private WebView2 _webView;
+        private WebView2Host _webView;
+        private bool _isAudioPlayerLoaded;
 
         public MediaWebViewPreviewService(
             LogService logService,
@@ -60,10 +61,7 @@ namespace AssetsManager.Services.Explorer
             bool shouldAutoplay,
             CancellationToken cancellationToken)
         {
-            if (_container == null)
-            {
-                return false;
-            }
+            if (_container == null) return false;
 
             string tempFilePath = null;
             try
@@ -71,6 +69,22 @@ namespace AssetsManager.Services.Explorer
                 cancellationToken.ThrowIfCancellationRequested();
                 tempFilePath = await _tempFileStore.CreateAsync(data, extension, cancellationToken);
                 cancellationToken.ThrowIfCancellationRequested();
+
+                bool isVideo = string.Equals(extension, ".webm", StringComparison.OrdinalIgnoreCase) ||
+                               string.Equals(extension, ".mp4", StringComparison.OrdinalIgnoreCase);
+                if (!isVideo && _isAudioPlayerLoaded && _webView?.CoreWebView2 != null)
+                {
+                    bool swapped = await TryHotSwapAudioAsync(tempFilePath, extension, displayName, shouldAutoplay, cancellationToken);
+                    if (swapped)
+                    {
+                        _tempFileStore.RetireActive();
+                        _tempFileStore.Activate(tempFilePath);
+                        tempFilePath = null;
+                        _tempFileStore.RetryPending();
+                        return true;
+                    }
+                }
+
                 string htmlContent = BuildDocument(tempFilePath, extension, displayName);
 
                 PrepareTransition();
@@ -79,6 +93,7 @@ namespace AssetsManager.Services.Explorer
 
                 if (navigationSucceeded)
                 {
+                    _isAudioPlayerLoaded = !isVideo;
                     _tempFileStore.Activate(tempFilePath);
                     tempFilePath = null;
                 }
@@ -106,6 +121,7 @@ namespace AssetsManager.Services.Explorer
         public void Deactivate()
         {
             DeactivateCallCount++;
+            _isAudioPlayerLoaded = false;
             PrepareTransition();
             if (_webView?.CoreWebView2 != null)
             {
@@ -114,6 +130,57 @@ namespace AssetsManager.Services.Explorer
             else
             {
                 _tempFileStore.RetryPending();
+            }
+        }
+
+        private async Task<bool> TryHotSwapAudioAsync(
+            string tempFilePath,
+            string extension,
+            string displayName,
+            bool shouldAutoplay,
+            CancellationToken cancellationToken)
+        {
+            bool lockAcquired = false;
+            try
+            {
+                await _navigationLock.WaitAsync(cancellationToken);
+                lockAcquired = true;
+
+                if (_webView?.CoreWebView2 == null || !_isAudioPlayerLoaded) return false;
+
+                string fileName = Uri.EscapeDataString(Path.GetFileName(tempFilePath));
+                string fileUrl = $"https://preview.assets/{fileName}";
+                string extLabel = (extension ?? string.Empty).TrimStart('.').ToUpperInvariant();
+                if (string.IsNullOrEmpty(extLabel)) extLabel = "AUDIO";
+
+                string jsUrl = System.Text.Json.JsonSerializer.Serialize(fileUrl);
+                string jsName = System.Text.Json.JsonSerializer.Serialize(displayName ?? string.Empty);
+                string jsExt = System.Text.Json.JsonSerializer.Serialize(extLabel);
+                string jsAutoplay = shouldAutoplay ? "true" : "false";
+
+                await Dispatcher.UIThread.InvokeAsync(async () =>
+                {
+                    if (_webView?.CoreWebView2 != null)
+                    {
+                        _webView.IsVisible = true;
+                        await _webView.CoreWebView2.ExecuteScriptAsync($"window.loadTrack && window.loadTrack({jsUrl}, {jsName}, {jsExt}, {jsAutoplay});");
+                    }
+                });
+
+                return true;
+            }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
+            catch
+            {
+                _isAudioPlayerLoaded = false;
+                return false;
+            }
+            finally
+            {
+                if (lockAcquired) _navigationLock.Release();
             }
         }
 
@@ -141,13 +208,13 @@ namespace AssetsManager.Services.Explorer
                 lockAcquired = true;
                 cancellationToken.ThrowIfCancellationRequested();
 
-                WebView2 webView = await GetOrCreateWebViewAsync();
+                WebView2Host webView = await GetOrCreateWebViewAsync();
                 cancellationToken.ThrowIfCancellationRequested();
                 if (_webView != webView || webView?.CoreWebView2 == null)
                 {
                     return false;
                 }
-                webView.Visibility = Visibility.Hidden;
+                webView.IsVisible = false;
 
                 CoreWebView2 coreWebView = webView.CoreWebView2;
                 ulong navigationId = 0;
@@ -185,7 +252,7 @@ namespace AssetsManager.Services.Explorer
                     }
 
                     _tempFileStore.RetryPending();
-                    webView.Visibility = Visibility.Visible;
+                    webView.IsVisible = true;
 
                     if (shouldAutoplay)
                     {
@@ -209,7 +276,7 @@ namespace AssetsManager.Services.Explorer
             }
         }
 
-        private Task<WebView2> GetOrCreateWebViewAsync()
+        private Task<WebView2Host> GetOrCreateWebViewAsync()
         {
             if (_initializationTask != null && (_initializationTask.IsFaulted || _initializationTask.IsCanceled))
             {
@@ -218,17 +285,17 @@ namespace AssetsManager.Services.Explorer
             return _initializationTask ??= InitializePersistentWebViewAsync();
         }
 
-        private async Task<WebView2> InitializePersistentWebViewAsync()
+        private async Task<WebView2Host> InitializePersistentWebViewAsync()
         {
             if (_container == null)
             {
                 throw new InvalidOperationException("WebView2 container is not initialized.");
             }
 
-            var webView = new WebView2
+            var webView = new WebView2Host
             {
-                DefaultBackgroundColor = System.Drawing.Color.Transparent,
-                Visibility = Visibility.Hidden
+                DefaultBackgroundColor = System.Drawing.Color.FromArgb(255, 9, 12, 17),
+                IsVisible = false
             };
 
             _webView = webView;
@@ -289,13 +356,15 @@ namespace AssetsManager.Services.Explorer
             string fileName = Path.GetFileName(tempFilePath);
             string fileUrl = $"https://preview.assets/{fileName}";
 
-            if (!string.Equals(extension, ".webm", StringComparison.OrdinalIgnoreCase))
+            if (!string.Equals(extension, ".webm", StringComparison.OrdinalIgnoreCase) &&
+                !string.Equals(extension, ".mp4", StringComparison.OrdinalIgnoreCase))
             {
                 return _audioPlayerTemplate.Replace("{{DISPLAY_NAME}}", WebUtility.HtmlEncode(displayName))
                                            .Replace("{{FILE_EXTENSION}}", extension.ToUpperInvariant().TrimStart('.'))
                                            .Replace("{{FILE_URL}}", fileUrl);
             }
 
+            string mime = string.Equals(extension, ".mp4", StringComparison.OrdinalIgnoreCase) ? "video/mp4" : "video/webm";
             return $@"
                     <!DOCTYPE html>
                     <html>
@@ -303,26 +372,24 @@ namespace AssetsManager.Services.Explorer
                         <meta charset='UTF-8'>
                         <style>
                             html, body {{
-                                background-color: transparent !important;
+                                background-color: #090C11 !important;
                                 margin: 0; padding: 0; height: 100vh;
                                 display: flex; justify-content: center; align-items: center; overflow: hidden;
                             }}
                             video {{
-                                max-width: 90%; max-height: 90%;
-                                border-radius: 12px;
-                                box-shadow: 0 4px 12px rgba(0,0,0,0.20);
+                                max-width: 92%; max-height: 92%;
+                                border-radius: 10px;
+                                box-shadow: 0 4px 16px rgba(0,0,0,0.45);
                                 background-color: #000;
                                 opacity: 0;
-                                transition: opacity 0.3s ease-out;
+                                transition: opacity 0.25s ease-out;
                             }}
-                            video.loaded {{
-                                opacity: 1;
-                            }}
+                            video.loaded {{ opacity: 1; }}
                         </style>
                     </head>
                     <body>
                         <video id='mediaElement' controls preload='auto' muted>
-                            <source src='{fileUrl}' type='video/webm'>
+                            <source src='{fileUrl}' type='{mime}'>
                         </video>
                         <script>
                             const mediaElement = document.getElementById('mediaElement');
@@ -330,15 +397,15 @@ namespace AssetsManager.Services.Explorer
                                 mediaElement.play().catch(e => console.log('Play error:', e));
                             }};
                             mediaElement.addEventListener('loadeddata', () => mediaElement.classList.add('loaded'));
-                            setTimeout(() => mediaElement.classList.add('loaded'), 1000);
+                            setTimeout(() => mediaElement.classList.add('loaded'), 800);
                         </script>
                     </body>
                     </html>";
         }
 
-        private void StartAutoplay(WebView2 webView, CancellationToken cancellationToken)
+        private void StartAutoplay(WebView2Host webView, CancellationToken cancellationToken)
         {
-            _ = webView.Dispatcher.InvokeAsync(async () =>
+            Dispatcher.UIThread.Post(async () =>
             {
                 try
                 {
@@ -358,7 +425,7 @@ namespace AssetsManager.Services.Explorer
         {
             if (_webView != null)
             {
-                _webView.Visibility = Visibility.Hidden;
+                _webView.IsVisible = false;
                 _webView.CoreWebView2?.Stop();
             }
 
@@ -372,8 +439,9 @@ namespace AssetsManager.Services.Explorer
 
         private void DisposePersistentWebView()
         {
+            _isAudioPlayerLoaded = false;
             _tempFileStore.RetireActive();
-            WebView2 webView = _webView;
+            WebView2Host webView = _webView;
             _webView = null;
             _initializationTask = null;
 

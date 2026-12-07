@@ -8,8 +8,8 @@ using System.IO.Hashing;
 using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
+using Avalonia.Media;
+using Avalonia.Media.Imaging;
 using AssetsManager.Services.Hashes;
 using AssetsManager.Services.Hashes.Guessers;
 using AssetsManager.Utils;
@@ -1825,25 +1825,25 @@ namespace AssetsManager.Tests.Diagnostics.Hashes
                     metadata = parsedMetadata;
 
                 using var stream = new MemoryStream(data.Array, data.Offset, data.Count, writable: false);
-                BitmapSource bitmap = TextureUtils.LoadViewerTexture(
+                Bitmap bitmap = TextureUtils.LoadViewerTexture(
                     stream,
                     "." + extension,
                     NearTwinSampleSize,
                     NearTwinSampleSize);
-                if (bitmap is null || bitmap.PixelWidth <= 0 || bitmap.PixelHeight <= 0)
+                if (bitmap is null || bitmap.PixelSize.Width <= 0 || bitmap.PixelSize.Height <= 0)
                 {
                     error = "texture decoder returned no pixels";
                     return false;
                 }
 
-                BitmapSource bgra = bitmap.Format == PixelFormats.Bgra32
+                Bitmap bgra = true
                     ? bitmap
-                    : new FormatConvertedBitmap(bitmap, PixelFormats.Bgra32, null, 0);
-                if (bgra.CanFreeze) bgra.Freeze();
-                int stride = checked(bgra.PixelWidth * 4);
-                byte[] pixels = new byte[checked(stride * bgra.PixelHeight)];
+                    : bitmap;
+                
+                int stride = checked(bgra.PixelSize.Width * 4);
+                byte[] pixels = new byte[checked(stride * bgra.PixelSize.Height)];
                 bgra.CopyPixels(pixels, stride, 0);
-                signature = BuildVisualSignature(pixels, bgra.PixelWidth, bgra.PixelHeight);
+                signature = BuildVisualSignature(pixels, bgra.PixelSize.Width, bgra.PixelSize.Height);
                 return true;
             }
             catch (Exception exception) when (exception is not OperationCanceledException)

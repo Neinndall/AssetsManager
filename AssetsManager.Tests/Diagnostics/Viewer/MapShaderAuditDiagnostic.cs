@@ -170,7 +170,7 @@ namespace AssetsManager.Tests.Diagnostics.Viewer
                 }
                 IReadOnlyDictionary<string, MapTextureImage> programTextures = await sceneLoader.LoadPreviewProgramTexturesAsync(scene);
                 Console.WriteLine("[MapShader] terrainTextures=" + string.Join(", ", terrain.TextureRequests.Select(request =>
-                    $"{request.Key}:{(programTextures.TryGetValue(request.Key, out MapTextureImage image) ? $"{image.BaseLevel.PixelWidth}px" : "missing")}")));
+                    $"{request.Key}:{(programTextures.TryGetValue(request.Key, out MapTextureImage image) ? $"{image.BaseLevel.PixelSize.Width}px" : "missing")}")));
             }
 
             // Inspect the retained shader definitions without uploading resources or creating a GL context.

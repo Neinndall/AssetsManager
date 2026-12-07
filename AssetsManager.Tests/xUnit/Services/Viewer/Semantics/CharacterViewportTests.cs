@@ -3,7 +3,7 @@ using AssetsManager.Services.Viewer.Loading;
 using System;
 using System.Linq;
 using System.Numerics;
-using System.Windows.Input;
+using Avalonia.Input;
 using AssetsManager.Services.Viewer.Animation;
 using AssetsManager.Services.Viewer.Rendering;
 using AssetsManager.Utils.Viewport;
@@ -108,10 +108,12 @@ namespace AssetsManager.Tests.xUnit.Services.Viewer.Semantics
             StudioSceneActorRuntime CreateRuntime() => new(loading, new VfxLoadingService.Bundle(), null,
                 new SceneModel(), null, new AnimationService(null), new VfxRenderSession(loadingService: loading), null, null);
             var runtimes = new[] { CreateRuntime(), CreateRuntime() };
-            void Select(StudioSceneActor actor, ModifierKeys modifiers = ModifierKeys.None)
+            void Select(StudioSceneActor actor, KeyModifiers modifiers = KeyModifiers.None)
             {
-                tab.SelectionAnchor = SelectionBehavior.SelectItems(tab.Actors, tab.SelectionAnchor, actor,
-                    modifiers, item => item.IsSelected, (item, selected) => item.IsSelected = selected);
+                if (!modifiers.HasFlag(KeyModifiers.Control))
+                    foreach (var a in tab.Actors) a.IsSelected = false;
+                if (actor != null) actor.IsSelected = true;
+                tab.SelectionAnchor = actor;
                 if (actor?.IsSelected == true) tab.FocusedActor = actor;
             }
             void Verify(double deltaSeconds, double firstYaw, double secondYaw, bool enabled = true)
@@ -138,7 +140,7 @@ namespace AssetsManager.Tests.xUnit.Services.Viewer.Semantics
                 Verify(.5d, 80d, 90d);
                 Select(second);
                 Verify(1d, 80d, 120d);
-                Select(first, ModifierKeys.Control);
+                Select(first, KeyModifiers.Control);
                 Verify(1d, 110d, 150d);
                 Verify(1d, 110d, 150d, enabled: false);
                 Select(null);

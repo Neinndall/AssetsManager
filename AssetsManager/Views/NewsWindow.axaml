@@ -1,0 +1,165 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:icons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+             xmlns:models="clr-namespace:AssetsManager.Views.Models.News"
+             xmlns:newsControls="clr-namespace:AssetsManager.Views.Controls.News"
+             xmlns:utils="clr-namespace:AssetsManager.Utils"
+             x:Class="AssetsManager.Views.NewsWindow">
+
+  <Grid>
+    <!-- FEED VIEW -->
+    <Grid RowDefinitions="Auto,Auto,*" IsVisible="{Binding IsFeedVisible}">
+      <!-- HERO HEADER -->
+      <Border Grid.Row="0" Classes="hero" Margin="4,0,4,12">
+        <Grid ColumnDefinitions="Auto,*,Auto">
+          <Border Grid.Column="0" Background="#28121B" BorderBrush="#5B1B30" BorderThickness="1" CornerRadius="10" Width="44" Height="44" Margin="0,0,14,0">
+            <icons:MaterialIcon Kind="NewspaperVariantOutline" Width="22" Height="22" Foreground="#F43F5E" HorizontalAlignment="Center" VerticalAlignment="Center" />
+          </Border>
+          <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <TextBlock Text="News Center" FontSize="20" FontWeight="SemiBold" Foreground="#F1F5F9" />
+              <Border Classes="metric-pill" VerticalAlignment="Center">
+                <TextBlock Text="{Binding TotalCount, StringFormat='{}{0} items'}" FontSize="10.5" FontWeight="SemiBold" Foreground="#38BDF8" />
+              </Border>
+            </StackPanel>
+            <TextBlock Text="Official Riot Games feeds, patch notes, dev updates and esports coverage." FontSize="12" Foreground="#94A3B8" />
+          </StackPanel>
+
+          <Button Grid.Column="2" Classes="accent" Click="Refresh_Click" VerticalAlignment="Center">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <icons:MaterialIcon Kind="Refresh" Width="15" Height="15" Foreground="#FFFFFF" />
+              <TextBlock Text="Refresh" VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
+        </Grid>
+      </Border>
+
+      <!-- FILTER TOOLBAR -->
+      <Border Grid.Row="1" Classes="panel" Padding="12,10" Margin="4,0,4,12">
+        <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+          <ComboBox x:Name="CategoryComboBox"
+                    Grid.Column="0"
+                    Width="165"
+                    ItemsSource="{Binding Categories}"
+                    SelectedItem="{Binding SelectedCategory, Mode=TwoWay}"
+                    DisplayMemberBinding="{Binding Name}"
+                    SelectionChanged="CategoryComboBox_SelectionChanged" />
+
+          <TextBox x:Name="SearchBox"
+                   Grid.Column="1"
+                   Margin="10,0"
+                   Watermark="Search title, description or tags..."
+                   TextChanged="SearchBox_TextChanged" />
+
+          <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" Margin="0,0,10,0" VerticalAlignment="Center">
+            <Button x:Name="FilterAllButton" Classes="pill active" Content="All" Tag="All" Click="TypeFilter_Click" />
+            <Button x:Name="FilterArticlesButton" Classes="pill" Content="Articles" Tag="Articles" Click="TypeFilter_Click" />
+            <Button x:Name="FilterVideosButton" Classes="pill" Content="Videos" Tag="Videos" Click="TypeFilter_Click" />
+          </StackPanel>
+
+          <Button x:Name="SortButton" Grid.Column="3" Classes="subtle" Click="Sort_Click" ToolTip.Tip="Sort: newest first" Padding="10,6">
+            <icons:MaterialIcon x:Name="SortIcon" Kind="SortDescending" Width="16" Height="16" Foreground="#94A3B8" />
+          </Button>
+        </Grid>
+      </Border>
+
+      <!-- FEED BODY -->
+      <Grid Grid.Row="2" Margin="4,0,4,0">
+        <!-- Loading State -->
+        <StackPanel IsVisible="{Binding IsBusy}" VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="10">
+          <ProgressBar IsIndeterminate="True" Width="220" />
+          <TextBlock Text="Fetching Riot News feed..." FontSize="12.5" Foreground="#94A3B8" HorizontalAlignment="Center" />
+        </StackPanel>
+
+        <!-- Error State -->
+        <Border IsVisible="{Binding HasError}" Classes="panel" Padding="24" VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="460">
+          <StackPanel Spacing="10" HorizontalAlignment="Center">
+            <icons:MaterialIcon Kind="AlertCircleOutline" Width="32" Height="32" Foreground="#F87171" HorizontalAlignment="Center" />
+            <TextBlock Text="Failed to load news feed" FontSize="14" FontWeight="SemiBold" Foreground="#F1F5F9" HorizontalAlignment="Center" />
+            <TextBlock Text="{Binding ErrorMessage}" FontSize="12" Foreground="#94A3B8" TextWrapping="Wrap" TextAlignment="Center" />
+            <Button Classes="accent" Content="Retry" Click="Retry_Click" HorizontalAlignment="Center" />
+          </StackPanel>
+        </Border>
+
+        <!-- Empty State -->
+        <StackPanel IsVisible="{Binding ShowEmptyState}" VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="6">
+          <icons:MaterialIcon Kind="NewspaperVariantOutline" Width="34" Height="34" Foreground="#334155" HorizontalAlignment="Center" />
+          <TextBlock Text="{Binding EmptyStateTitle}" FontSize="12.5" FontWeight="Bold" Foreground="#64748B" HorizontalAlignment="Center" />
+          <TextBlock Text="{Binding EmptyStateHint}" FontSize="12" Foreground="#475569" HorizontalAlignment="Center" />
+        </StackPanel>
+
+        <!-- Cards Grid -->
+        <ScrollViewer IsVisible="{Binding !IsBusy}" VerticalScrollBarVisibility="Auto">
+          <ItemsControl ItemsSource="{Binding Items}" Margin="0,0,8,16">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <UniformGrid Columns="2" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="models:NewsItemModel">
+                <Button Classes="bento-card"
+                        BorderBrush="{Binding CategoryBrush}"
+                        Tag="{Binding}"
+                        Click="ReadMore_Click"
+                        Margin="0,0,12,12"
+                        MinHeight="240">
+                  <Grid RowDefinitions="135,*">
+                    <!-- Thumbnail Banner -->
+                    <Border Grid.Row="0" Background="#0B0F15" ClipToBounds="True">
+                      <Grid>
+                        <Image utils:RemoteImageLoader.SourceUrl="{Binding ImageUrl}" Stretch="UniformToFill" />
+                        <Border Background="#CC090C11"
+                                CornerRadius="5"
+                                Padding="8,2"
+                                HorizontalAlignment="Left"
+                                VerticalAlignment="Top"
+                                Margin="10">
+                          <TextBlock Text="{Binding CategoryTitle}" FontSize="10" FontWeight="Bold" Foreground="{Binding CategoryBrush}" />
+                        </Border>
+                        <Border IsVisible="{Binding IsVideo}"
+                                Background="#CCF43F5E"
+                                CornerRadius="5"
+                                Padding="7,2"
+                                HorizontalAlignment="Right"
+                                VerticalAlignment="Top"
+                                Margin="10">
+                          <TextBlock Text="VIDEO" FontSize="9.5" FontWeight="Bold" Foreground="#FFFFFF" />
+                        </Border>
+                      </Grid>
+                    </Border>
+
+                    <!-- Card Details -->
+                    <StackPanel Grid.Row="1" Margin="14,12" Spacing="6">
+                      <TextBlock Text="{Binding PublishedAt, StringFormat='{}{0:dd MMM yyyy}'}"
+                                 FontSize="10.5"
+                                 Foreground="#64748B" />
+                      <TextBlock Text="{Binding Title}"
+                                 FontSize="14"
+                                 FontWeight="SemiBold"
+                                 Foreground="#F1F5F9"
+                                 TextWrapping="Wrap"
+                                 MaxLines="2"
+                                 TextTrimming="CharacterEllipsis" />
+                      <TextBlock Text="{Binding DescriptionDisplay}"
+                                 FontSize="12"
+                                 Foreground="#94A3B8"
+                                 TextWrapping="Wrap"
+                                 MaxLines="2"
+                                 TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                  </Grid>
+                </Button>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+      </Grid>
+    </Grid>
+
+    <!-- INLINE ARTICLE READER -->
+    <newsControls:NewsArticleReaderControl x:Name="NewsArticleReader"
+                                           IsVisible="{Binding IsDetailVisible}"
+                                           BackRequested="NewsArticleReader_BackRequested" />
+  </Grid>
+</UserControl>

@@ -146,14 +146,37 @@ namespace AssetsManager.Views.Models.Wad
         [JsonIgnore]
         public string BackupChunkPath { get; set; }
 
-        private System.Windows.Media.ImageSource _imagePreview;
+        private Avalonia.Media.IImage _imagePreview;
         [JsonIgnore]
-        public System.Windows.Media.ImageSource ImagePreview
+        public Avalonia.Media.IImage ImagePreview
         {
             get => _imagePreview;
             set { if (_imagePreview != value) { _imagePreview = value; OnPropertyChanged(); } }
         }
 
+        [JsonIgnore]
+        public bool IsRenamed => Type == ChunkDiffType.Renamed;
+
+        [JsonIgnore]
+        public bool IsNotRenamed => Type != ChunkDiffType.Renamed;
+
+        [JsonIgnore]
+        public Material.Icons.MaterialIconKind FileIconKind =>
+            AssetsManager.Utils.NodeIconResolver.ResolveByExtension(System.IO.Path.GetExtension(FileName)).Kind;
+
+        [JsonIgnore]
+        public Avalonia.Media.IBrush FileIconColor =>
+            AssetsManager.Utils.NodeIconResolver.ResolveByExtension(System.IO.Path.GetExtension(FileName)).Color;
+
+        [JsonIgnore]
+        public Avalonia.Media.IBrush TypeBrush => Type switch
+        {
+            ChunkDiffType.New => new Avalonia.Media.SolidColorBrush(Avalonia.Media.Color.Parse("#34D399")),
+            ChunkDiffType.Modified => new Avalonia.Media.SolidColorBrush(Avalonia.Media.Color.Parse("#38BDF8")),
+            ChunkDiffType.Removed => new Avalonia.Media.SolidColorBrush(Avalonia.Media.Color.Parse("#F87171")),
+            ChunkDiffType.Renamed => new Avalonia.Media.SolidColorBrush(Avalonia.Media.Color.Parse("#F59E0B")),
+            _ => new Avalonia.Media.SolidColorBrush(Avalonia.Media.Color.Parse("#94A3B8"))
+        };
     }
 
     public class WadComparisonData

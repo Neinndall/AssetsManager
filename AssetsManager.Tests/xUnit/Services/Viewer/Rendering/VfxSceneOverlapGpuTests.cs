@@ -2,9 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
-using System.Windows.Media.Media3D;
+using Avalonia.Media;
+using Avalonia.Media.Imaging;
+using AssetsManager.Utils.Viewport;
 using AssetsManager.Services.Viewer.Animation;
 using AssetsManager.Services.Viewer.Rendering;
 using AssetsManager.Services.Viewer.Resolvers;
@@ -66,10 +66,9 @@ public sealed class VfxSceneOverlapGpuTests
         var normals = Enumerable.Repeat(Vector3.UnitZ, 4).ToArray();
         var uv = Enumerable.Repeat(new Vector2(.5f), 4).ToArray();
         uint[] indices = { 0, 1, 2, 2, 1, 3 };
-        var bitmap = BitmapSource.Create(1, 1, 96, 96, PixelFormats.Bgra32, null,
-            new byte[] { 64, 160, 32, transparent ? (byte)128 : (byte)255 }, 4);
+        var bitmap = AvaloniaTestBitmapHelpers.CreateBgra32Bitmap(1, 1, new byte[] { 64, 160, 32, transparent ? (byte)128 : (byte)255 }, 4);
         bitmap.Freeze();
-        var textures = new Dictionary<string, BitmapSource> { ["surface"] = bitmap };
+        var textures = new Dictionary<string, Bitmap> { ["surface"] = bitmap };
         var material = ModelMaterialDefinition.TextureOnly("surface") with
         {
             BindingKind = ModelMaterialBindingKind.Authored,
@@ -85,7 +84,7 @@ public sealed class VfxSceneOverlapGpuTests
         {
             Positions = new Point3DCollection(positions.Select(p => new Point3D(p.X, p.Y, p.Z))),
             Normals = new Vector3DCollection(normals.Select(n => new Vector3D(n.X, n.Y, n.Z))),
-            TextureCoordinates = new System.Windows.Media.PointCollection(uv.Select(p => new System.Windows.Point(p.X, p.Y))),
+            TextureCoordinates = new AssetsManager.Utils.Viewport.PointCollection(uv.Select(p => new Avalonia.Point(p.X, p.Y))),
             TriangleIndices = new Int32Collection(indices.Select(i => (int)i))
         };
         model.Parts.Add(new ModelPart("surface", new GeometryModel3D { Geometry = geometry })

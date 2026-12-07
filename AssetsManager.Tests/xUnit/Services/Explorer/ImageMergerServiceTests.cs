@@ -1,7 +1,7 @@
 using System.Linq;
 using System.Threading.Tasks;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
+using Avalonia.Media;
+using Avalonia.Media.Imaging;
 using AssetsManager.Services.Explorer;
 using AssetsManager.Views.Models.Dialogs;
 using Xunit;
@@ -27,15 +27,7 @@ namespace AssetsManager.Tests.xUnit.Services.Explorer
         public async Task ConcurrentRenderRequestsCompleteWithoutObjectDisposedException()
         {
             var service = new ImageMergerService(null, null, null);
-            var bitmap = BitmapSource.Create(
-                4,
-                4,
-                96,
-                96,
-                PixelFormats.Bgra32,
-                null,
-                new byte[4 * 4 * 4],
-                4 * 4);
+            var bitmap = AvaloniaTestBitmapHelpers.CreateBgra32Bitmap(4, 4, new byte[4 * 4 * 4], 4 * 4);
             bitmap.Freeze();
 
             service.Items.Add(new ImageMergerItem
@@ -64,7 +56,7 @@ namespace AssetsManager.Tests.xUnit.Services.Explorer
             Assert.False(model.HasItems);
             Assert.False(model.CanExport);
 
-            var bitmap = BitmapSource.Create(2, 2, 96, 96, PixelFormats.Bgra32, null, new byte[16], 8);
+            var bitmap = AvaloniaTestBitmapHelpers.CreateBgra32Bitmap(2, 2, new byte[16], 8);
             bitmap.Freeze();
 
             service.Items.Add(new ImageMergerItem { Name = "a.png", Path = "a.png", Image = bitmap });

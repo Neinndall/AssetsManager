@@ -1,8 +1,7 @@
 using System;
 using System.Numerics;
-using System.Windows;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
+using Avalonia.Media.Imaging;
+using AssetsManager.Services.Viewer.Rendering.Core;
 using AssetsManager.Utils.Rendering;
 using AssetsManager.Views.Helpers;
 using Silk.NET.OpenGL;
@@ -31,9 +30,9 @@ namespace AssetsManager.Services.Viewer.Rendering
         private uint _groundVao;
         private uint _groundVbo;
         private uint _groundTexture;
-        private BitmapSource _groundTextureSource;
+        private Bitmap _groundTextureSource;
         private uint _logoTexture;
-        private BitmapSource _logoTextureSource;
+        private Bitmap _logoTextureSource;
         private Vector2 _logoUvSize = Vector2.One;
         private float _logoOpacity;
         private float _anisotropy = 1;
@@ -456,17 +455,9 @@ void main() {
             }
         }
 
-        private uint UploadTexture(BitmapSource source, bool premultiplyAlpha = false)
+        private uint UploadTexture(Bitmap source, bool premultiplyAlpha = false)
         {
-            BitmapSource bitmap = source;
-            if (bitmap.Format != PixelFormats.Bgra32)
-                bitmap = new FormatConvertedBitmap(bitmap, PixelFormats.Bgra32, null, 0);
-
-            int width = bitmap.PixelWidth;
-            int height = bitmap.PixelHeight;
-            int stride = checked(width * 4);
-            var pixels = new byte[checked(height * stride)];
-            bitmap.CopyPixels(new Int32Rect(0, 0, width, height), pixels, stride, 0);
+            var (width, height, pixels) = GlBitmapPixels.ToBgra32(source);
 
             uint texture = _gl.GenTexture();
             _gl.GetInteger(GLEnum.TextureBinding2D, out int previousTexture);

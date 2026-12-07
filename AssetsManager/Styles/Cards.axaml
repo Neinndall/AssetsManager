@@ -1,0 +1,158 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!-- Panel Card -->
+  <Style Selector="Border.panel">
+    <Setter Property="Background" Value="{StaticResource BgSurface}" />
+    <Setter Property="BorderBrush" Value="{StaticResource BorderHairline}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="8" />
+  </Style>
+
+  <!-- Interactive Notification Card (clean hover, no ListBox overhang) -->
+  <Style Selector="Border.notification-card">
+    <Setter Property="Background" Value="{StaticResource BgSurface}" />
+    <Setter Property="BorderBrush" Value="{StaticResource BorderHairline}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="Padding" Value="14,12" />
+    <Setter Property="Margin" Value="0,0,0,8" />
+  </Style>
+  <Style Selector="Border.notification-card:pointerover">
+    <Setter Property="Background" Value="#151D2B" />
+    <Setter Property="BorderBrush" Value="#2A364B" />
+  </Style>
+
+  <!-- Elevated Hero Card -->
+  <Style Selector="Border.hero">
+    <Setter Property="Background" Value="#0E1420" />
+    <Setter Property="BorderBrush" Value="{StaticResource BorderHairline}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="12" />
+    <Setter Property="Padding" Value="20,18" />
+  </Style>
+
+  <!-- Recessed Well -->
+  <Style Selector="Border.well">
+    <Setter Property="Background" Value="#0B0F17" />
+    <Setter Property="BorderBrush" Value="{StaticResource BorderHairline}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="6" />
+  </Style>
+
+  <!-- Metric / Status Pill -->
+  <Style Selector="Border.metric-pill">
+    <Setter Property="Background" Value="#0E1420" />
+    <Setter Property="BorderBrush" Value="{StaticResource BorderHairline}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="5" />
+    <Setter Property="Padding" Value="8,3" />
+  </Style>
+
+  <!-- Section Title -->
+  <Style Selector="TextBlock.section-title">
+    <Setter Property="FontSize" Value="11" />
+    <Setter Property="FontWeight" Value="Bold" />
+    <Setter Property="Foreground" Value="#64748B" />
+  </Style>
+
+  <!-- Bento Module & News Card (Overlay Border Pattern: mathematically rounded corners + colored glow on hover) -->
+  <Style Selector="Button.bento-card">
+    <Setter Property="Background" Value="#0E1420" />
+    <Setter Property="BorderBrush" Value="#1C2433" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="12" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="VerticalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    <Setter Property="VerticalContentAlignment" Value="Stretch" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Grid>
+          <!-- Base Surface -->
+          <Border x:Name="PART_Surface"
+                  Background="{TemplateBinding Background}"
+                  BorderBrush="#1C2433"
+                  BorderThickness="1"
+                  CornerRadius="12"
+                  ClipToBounds="True">
+            <ContentPresenter Content="{TemplateBinding Content}"
+                              ContentTemplate="{TemplateBinding ContentTemplate}"
+                              HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                              VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
+          </Border>
+          <!-- Bottom Colored Accent Curve (follows exact CornerRadius="12") -->
+          <Border x:Name="PART_BottomAccent"
+                  IsHitTestVisible="False"
+                  CornerRadius="12"
+                  BorderBrush="{TemplateBinding BorderBrush}"
+                  BorderThickness="0,0,0,2.5"
+                  Opacity="0.85" />
+          <!-- Full Hover Glow Overlay (zero layout shift) -->
+          <Border x:Name="PART_HoverOverlay"
+                  IsHitTestVisible="False"
+                  CornerRadius="12"
+                  BorderBrush="{TemplateBinding BorderBrush}"
+                  BorderThickness="1.5,1.5,1.5,3"
+                  Opacity="0" />
+        </Grid>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="Button.bento-card.accent-amber">
+    <Setter Property="BorderBrush" Value="#F59E0B" />
+  </Style>
+  <Style Selector="Button.bento-card.accent-cyan">
+    <Setter Property="BorderBrush" Value="#38BDF8" />
+  </Style>
+  <Style Selector="Button.bento-card.accent-slate">
+    <Setter Property="BorderBrush" Value="#64748B" />
+  </Style>
+  <Style Selector="Button.bento-card.accent-blue">
+    <Setter Property="BorderBrush" Value="#3B82F6" />
+  </Style>
+  <Style Selector="Button.bento-card.accent-violet">
+    <Setter Property="BorderBrush" Value="#818CF8" />
+  </Style>
+  <Style Selector="Button.bento-card.accent-gold">
+    <Setter Property="BorderBrush" Value="#EAB308" />
+  </Style>
+  <Style Selector="Button.bento-card.accent-rose">
+    <Setter Property="BorderBrush" Value="#F43F5E" />
+  </Style>
+  <Style Selector="Button.bento-card.accent-emerald">
+    <Setter Property="BorderBrush" Value="#10B981" />
+  </Style>
+  <Style Selector="Button.bento-card:pointerover /template/ Border#PART_Surface">
+    <Setter Property="Background" Value="#131B2B" />
+  </Style>
+  <Style Selector="Button.bento-card:pointerover /template/ Border#PART_HoverOverlay">
+    <Setter Property="Opacity" Value="1" />
+  </Style>
+  <Style Selector="Button.bento-card.accent-amber:pointerover /template/ Border#PART_HoverOverlay">
+    <Setter Property="BoxShadow" Value="0 0 14 0 #55F59E0B" />
+  </Style>
+  <Style Selector="Button.bento-card.accent-cyan:pointerover /template/ Border#PART_HoverOverlay">
+    <Setter Property="BoxShadow" Value="0 0 14 0 #5538BDF8" />
+  </Style>
+  <Style Selector="Button.bento-card.accent-slate:pointerover /template/ Border#PART_HoverOverlay">
+    <Setter Property="BorderBrush" Value="#94A3B8" />
+    <Setter Property="BoxShadow" Value="0 0 14 0 #4494A3B8" />
+  </Style>
+  <Style Selector="Button.bento-card.accent-blue:pointerover /template/ Border#PART_HoverOverlay">
+    <Setter Property="BoxShadow" Value="0 0 14 0 #553B82F6" />
+  </Style>
+  <Style Selector="Button.bento-card.accent-violet:pointerover /template/ Border#PART_HoverOverlay">
+    <Setter Property="BoxShadow" Value="0 0 14 0 #55818CF8" />
+  </Style>
+  <Style Selector="Button.bento-card.accent-gold:pointerover /template/ Border#PART_HoverOverlay">
+    <Setter Property="BoxShadow" Value="0 0 14 0 #55EAB308" />
+  </Style>
+  <Style Selector="Button.bento-card.accent-rose:pointerover /template/ Border#PART_HoverOverlay">
+    <Setter Property="BoxShadow" Value="0 0 14 0 #55F43F5E" />
+  </Style>
+  <Style Selector="Button.bento-card.accent-emerald:pointerover /template/ Border#PART_HoverOverlay">
+    <Setter Property="BoxShadow" Value="0 0 14 0 #5510B981" />
+  </Style>
+</Styles>

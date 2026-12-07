@@ -4,8 +4,8 @@ using System.IO;
 using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
+using Avalonia.Media;
+using Avalonia.Media.Imaging;
 using AssetsManager.Services.Viewer.Rendering.Core;
 using AssetsManager.Services.Viewer.Resources;
 using AssetsManager.Services.Viewer.Vfx.Resources;
@@ -168,12 +168,12 @@ public sealed class ViewerTextureReuseTests
         {
             string path = Path.Combine(root, "image.png");
             WritePng(path, 20);
-            BitmapSource first = ViewerTextureLoadingCache.LoadFile(path, viewer: true);
-            Assert.True(first.IsFrozen);
+            Bitmap first = ViewerTextureLoadingCache.LoadFile(path, viewer: true);
+            Assert.NotNull(first);
             Assert.Same(first, ViewerTextureLoadingCache.LoadFile(path, viewer: true));
             WritePng(path, 80);
             File.SetLastWriteTimeUtc(path, DateTime.UtcNow.AddMinutes(1));
-            BitmapSource changed = ViewerTextureLoadingCache.LoadFile(path, viewer: true);
+            Bitmap changed = ViewerTextureLoadingCache.LoadFile(path, viewer: true);
             Assert.NotSame(first, changed);
             byte[] pixels = new byte[4];
             changed.CopyPixels(pixels, 4, 0);
@@ -184,11 +184,8 @@ public sealed class ViewerTextureReuseTests
 
     private static void WritePng(string path, byte blue)
     {
-        var bitmap = BitmapSource.Create(1, 1, 96, 96, PixelFormats.Bgra32, null, new byte[] { blue, 0, 0, 255 }, 4);
-        var encoder = new PngBitmapEncoder();
-        encoder.Frames.Add(BitmapFrame.Create(bitmap));
-        using var file = File.Create(path);
-        encoder.Save(file);
+        var bitmap = AvaloniaTestBitmapHelpers.CreateBgra32Bitmap(1, 1, new byte[] { blue, 0, 0, 255 }, 4);
+        bitmap.SavePng(path);
     }
 
     [Fact]

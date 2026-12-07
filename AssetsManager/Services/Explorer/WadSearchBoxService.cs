@@ -9,8 +9,7 @@ using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
-using System.Windows;
-using System.Windows.Threading;
+using Avalonia.Threading;
 
 namespace AssetsManager.Services.Explorer
 {
@@ -164,10 +163,8 @@ namespace AssetsManager.Services.Explorer
                     return new TreeFilterProjection(toShow, matchIndices, visibleChildren);
                 }, cancellationToken);
 
-                await (Application.Current?.Dispatcher ?? Dispatcher.CurrentDispatcher)
-                    .InvokeAsync(() => ApplySearchVisibilityAsync(allNodes, searchResult, query, isMetadataSearch, cancellationToken))
-                    .Task
-                    .Unwrap();
+                await Dispatcher.UIThread
+                    .InvokeAsync(() => ApplySearchVisibilityAsync(allNodes, searchResult, query, isMetadataSearch, cancellationToken));
 
                 return null; // Always return null during search to enforce manual navigation
             }
@@ -297,7 +294,7 @@ namespace AssetsManager.Services.Explorer
                 // Time-slice UI updates
                 if (appSw.ElapsedMilliseconds > 16)
                 {
-                    await Dispatcher.Yield(DispatcherPriority.Background);
+                    await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
                     appSw.Restart();
                 }
             }
@@ -363,7 +360,7 @@ namespace AssetsManager.Services.Explorer
                 ResetNodeState(allNodes[i]);
                 if (sw.ElapsedMilliseconds > 16)
                 {
-                    await Dispatcher.Yield(DispatcherPriority.Background);
+                    await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
                     sw.Restart();
                 }
             }

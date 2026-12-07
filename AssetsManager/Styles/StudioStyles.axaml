@@ -1,0 +1,311 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:icons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia">
+
+  <!-- Transparent Icon Button (Studio toolbars & headers) -->
+  <Style Selector="Button.studio-icon">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{StaticResource TextSecondary}" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="6" />
+    <Setter Property="Padding" Value="4" />
+    <Setter Property="MinWidth" Value="0" />
+    <Setter Property="MinHeight" Value="0" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Button.studio-icon:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="#20FFFFFF" />
+    <Setter Property="Foreground" Value="{StaticResource TextPrimary}" />
+  </Style>
+  <Style Selector="Button.studio-icon:pressed /template/ ContentPresenter">
+    <Setter Property="Background" Value="#2EFFFFFF" />
+  </Style>
+  <Style Selector="Button.studio-icon:disabled">
+    <Setter Property="Opacity" Value="0.4" />
+  </Style>
+
+  <!-- Active highlight modifier for studio-icon (e.g. Chroma Library open, ChancePin active) -->
+  <Style Selector="Button.studio-icon.active">
+    <Setter Property="Background" Value="#2038BDF8" />
+    <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
+  </Style>
+  <Style Selector="Button.studio-icon.active /template/ ContentPresenter">
+    <Setter Property="Background" Value="#2038BDF8" />
+  </Style>
+
+  <!-- Transparent Icon ToggleButton (Studio toolbar & viewport toggles) -->
+  <Style Selector="ToggleButton.studio-icon">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{StaticResource TextSecondary}" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="6" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="MinWidth" Value="0" />
+    <Setter Property="MinHeight" Value="0" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
+  <Style Selector="ToggleButton.studio-icon:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="#20FFFFFF" />
+    <Setter Property="Foreground" Value="{StaticResource TextPrimary}" />
+  </Style>
+  <Style Selector="ToggleButton.studio-icon:checked">
+    <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
+  </Style>
+  <Style Selector="ToggleButton.studio-icon:checked /template/ ContentPresenter">
+    <Setter Property="Background" Value="#2438BDF8" />
+    <Setter Property="BorderBrush" Value="#5538BDF8" />
+    <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
+  </Style>
+  <Style Selector="ToggleButton.studio-icon:checked:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="#3338BDF8" />
+  </Style>
+  <Style Selector="ToggleButton.studio-icon:disabled">
+    <Setter Property="Opacity" Value="0.38" />
+  </Style>
+
+  <!-- Small Close Button (Workspace Tabs) -->
+  <Style Selector="Button.studio-close">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{StaticResource TextMuted}" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="4" />
+    <Setter Property="Width" Value="18" />
+    <Setter Property="Height" Value="18" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="MinWidth" Value="0" />
+    <Setter Property="MinHeight" Value="0" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Button.studio-close:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="#30F87171" />
+    <Setter Property="Foreground" Value="{StaticResource AccentRed}" />
+  </Style>
+
+  <!-- Small Text Button (Reset All, Seed Reroll) -->
+  <Style Selector="Button.studio-small-text">
+    <Setter Property="Background" Value="#14FFFFFF" />
+    <Setter Property="Foreground" Value="{StaticResource TextSecondary}" />
+    <Setter Property="BorderBrush" Value="{StaticResource BorderColor}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="5" />
+    <Setter Property="Padding" Value="8,3" />
+    <Setter Property="MinWidth" Value="0" />
+    <Setter Property="MinHeight" Value="0" />
+    <Setter Property="FontSize" Value="10" />
+    <Setter Property="Cursor" Value="Hand" />
+  </Style>
+  <Style Selector="Button.studio-small-text:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="#22FFFFFF" />
+    <Setter Property="Foreground" Value="{StaticResource TextPrimary}" />
+  </Style>
+
+  <!-- Collapsible Section Header ToggleButton (Inspector) -->
+  <Style Selector="ToggleButton.studio-section">
+    <Setter Property="Background" Value="{StaticResource CardBackground}" />
+    <Setter Property="BorderBrush" Value="{StaticResource BorderColor}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="10" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    <Setter Property="Cursor" Value="Hand" />
+  </Style>
+  <Style Selector="ToggleButton.studio-section:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="{StaticResource BgElevated}" />
+    <Setter Property="BorderBrush" Value="{StaticResource BorderStrong}" />
+  </Style>
+  <Style Selector="ToggleButton.studio-section:checked /template/ ContentPresenter">
+    <Setter Property="Background" Value="{StaticResource BgElevated}" />
+    <Setter Property="BorderBrush" Value="{StaticResource BorderStrong}" />
+  </Style>
+
+  <!-- Animated Chevron inside ToggleButton.studio-section -->
+  <Style Selector="icons|MaterialIcon.studio-chevron">
+    <Setter Property="Kind" Value="ChevronRight" />
+    <Setter Property="Width" Value="16" />
+    <Setter Property="Height" Value="16" />
+    <Setter Property="Foreground" Value="{StaticResource TextMuted}" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="RenderTransformOrigin" Value="50%,50%" />
+    <Setter Property="RenderTransform" Value="rotate(0deg)" />
+  </Style>
+  <Style Selector="ToggleButton.studio-section:checked icons|MaterialIcon.studio-chevron">
+    <Setter Property="RenderTransform" Value="rotate(90deg)" />
+    <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
+  </Style>
+
+  <!-- Tile ToggleButton (Map Look: Sun | Post) -->
+  <Style Selector="ToggleButton.studio-tile">
+    <Setter Property="Background" Value="{StaticResource SidebarBackground}" />
+    <Setter Property="Foreground" Value="{StaticResource TextSecondary}" />
+    <Setter Property="BorderBrush" Value="{StaticResource BorderColor}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="Padding" Value="8" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="VerticalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="Cursor" Value="Hand" />
+  </Style>
+  <Style Selector="ToggleButton.studio-tile:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="{StaticResource BgElevated}" />
+    <Setter Property="Foreground" Value="{StaticResource TextPrimary}" />
+  </Style>
+  <Style Selector="ToggleButton.studio-tile:checked /template/ ContentPresenter">
+    <Setter Property="Background" Value="#1A38BDF8" />
+    <Setter Property="BorderBrush" Value="{StaticResource AccentBrush}" />
+    <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
+  </Style>
+
+  <!-- Segmented RadioButton (Viewport ViewMode & Camera popups) -->
+  <Style Selector="RadioButton.studio-segmented">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{StaticResource TextSecondary}" />
+    <Setter Property="CornerRadius" Value="5" />
+    <Setter Property="Padding" Value="8,5" />
+    <Setter Property="Margin" Value="0,1" />
+    <Setter Property="FontSize" Value="11.5" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Name="PART_Bg" Background="{TemplateBinding Background}"
+                CornerRadius="{TemplateBinding CornerRadius}"
+                Padding="{TemplateBinding Padding}">
+          <Grid ColumnDefinitions="*,Auto">
+            <ContentPresenter Grid.Column="0" Content="{TemplateBinding Content}"
+                              VerticalAlignment="Center" HorizontalAlignment="Left" />
+            <icons:MaterialIcon Name="PART_Check" Grid.Column="1" Kind="Check" Width="13" Height="13"
+                                Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center"
+                                IsVisible="False" />
+          </Grid>
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="RadioButton.studio-segmented:pointerover /template/ Border#PART_Bg">
+    <Setter Property="Background" Value="#1AFFFFFF" />
+  </Style>
+  <Style Selector="RadioButton.studio-segmented:checked">
+    <Setter Property="Foreground" Value="{StaticResource TextPrimary}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+  <Style Selector="RadioButton.studio-segmented:checked /template/ Border#PART_Bg">
+    <Setter Property="Background" Value="#2038BDF8" />
+  </Style>
+  <Style Selector="RadioButton.studio-segmented:checked /template/ icons|MaterialIcon#PART_Check">
+    <Setter Property="IsVisible" Value="True" />
+  </Style>
+
+  <!-- Compact HUD Slider -->
+  <Style Selector="Slider.studio-hud">
+    <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
+    <Setter Property="MinHeight" Value="20" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="Cursor" Value="Hand" />
+  </Style>
+
+  <!-- Compact CheckBox -->
+  <Style Selector="CheckBox.studio-compact">
+    <Setter Property="Foreground" Value="{StaticResource TextPrimary}" />
+    <Setter Property="FontSize" Value="11" />
+    <Setter Property="MinHeight" Value="24" />
+    <Setter Property="Padding" Value="6,0,0,0" />
+    <Setter Property="Cursor" Value="Hand" />
+  </Style>
+
+  <!-- Compact ComboBox for Studio Inspector / Timeline / Viewport -->
+  <Style Selector="ComboBox.studio-compact">
+    <Setter Property="MinHeight" Value="24" />
+    <Setter Property="Padding" Value="8,2" />
+    <Setter Property="FontSize" Value="11" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+  </Style>
+
+  <!-- Studio Browser TreeViewItem -->
+  <Style Selector="TreeView.studio-browser TreeViewItem">
+    <Setter Property="Padding" Value="2,1" />
+    <Setter Property="MinHeight" Value="22" />
+  </Style>
+
+  <!-- Inspector Group Typography -->
+  <Style Selector="TextBlock.inspector-group-title">
+    <Setter Property="FontSize" Value="12.5" />
+    <Setter Property="FontWeight" Value="Bold" />
+    <Setter Property="Foreground" Value="{StaticResource TextPrimary}" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+  </Style>
+  <Style Selector="TextBlock.inspector-group-desc">
+    <Setter Property="FontSize" Value="10.5" />
+    <Setter Property="Foreground" Value="{StaticResource TextSecondary}" />
+    <Setter Property="Opacity" Value="0.8" />
+    <Setter Property="Margin" Value="0,2,0,0" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+  </Style>
+
+  <!-- Timeline Lane Row -->
+  <Style Selector="Border.timeline-lane">
+    <Setter Property="Height" Value="28" />
+    <Setter Property="Margin" Value="0,1,0,0" />
+    <Setter Property="Background" Value="#07000000" />
+    <Setter Property="BorderBrush" Value="#18FFFFFF" />
+    <Setter Property="BorderThickness" Value="0,0,0,1" />
+  </Style>
+  <Style Selector="Border.timeline-lane:pointerover">
+    <Setter Property="Background" Value="#1438BDF8" />
+  </Style>
+
+  <!-- Workspace Tab Item -->
+  <Style Selector="Border.workspace-tab">
+    <Setter Property="Margin" Value="2,0" />
+    <Setter Property="MinHeight" Value="30" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0,2,0,0" />
+    <Setter Property="CornerRadius" Value="4,4,0,0" />
+    <Setter Property="Cursor" Value="Hand" />
+  </Style>
+  <Style Selector="Border.workspace-tab:pointerover">
+    <Setter Property="Background" Value="{StaticResource HoverColor}" />
+  </Style>
+  <Style Selector="Border.workspace-tab.selected">
+    <Setter Property="Background" Value="{StaticResource CardBackground}" />
+    <Setter Property="BorderBrush" Value="{StaticResource AccentBrush}" />
+  </Style>
+
+  <!-- Floating Viewport Toolbar Toggle Button (bottom-right circular button) -->
+  <Style Selector="ToggleButton.viewport-fab">
+    <Setter Property="Width" Value="36" />
+    <Setter Property="Height" Value="36" />
+    <Setter Property="CornerRadius" Value="18" />
+    <Setter Property="Background" Value="#E6111722" />
+    <Setter Property="BorderBrush" Value="{StaticResource BorderStrong}" />
+    <Setter Property="BorderThickness" Value="1.5" />
+    <Setter Property="Foreground" Value="{StaticResource TextSecondary}" />
+    <Setter Property="Opacity" Value="0.78" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="Cursor" Value="Hand" />
+  </Style>
+  <Style Selector="ToggleButton.viewport-fab:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="#FF1E293B" />
+  </Style>
+  <Style Selector="ToggleButton.viewport-fab:checked">
+    <Setter Property="Opacity" Value="1" />
+    <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
+    <Setter Property="BorderBrush" Value="{StaticResource AccentBrush}" />
+  </Style>
+  <Style Selector="ToggleButton.viewport-fab:checked /template/ ContentPresenter">
+    <Setter Property="Background" Value="#E6111722" />
+    <Setter Property="BorderBrush" Value="{StaticResource AccentBrush}" />
+  </Style>
+
+</Styles>

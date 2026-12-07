@@ -1,8 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Reflection;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
+using Avalonia.Media;
+using Avalonia.Media.Imaging;
 using AssetsManager.Services.Viewer.Rendering.Core;
 using AssetsManager.Services.Viewer.Rendering;
 using AssetsManager.Tests.Support;
@@ -48,7 +48,7 @@ public sealed class ViewerTextureReuseGpuTests
         using var context = new HiddenWglContext();
         using GL gl = GL.GetApi(context.GetProcAddress);
         var cache = new GlMeshResourceCache(gl);
-        BitmapSource image = Image(10);
+        Bitmap image = Image(10);
         var first = Part(image);
         uint raw = cache.Ensure(null, first).Texture;
         var model = new SceneModel();
@@ -92,15 +92,15 @@ public sealed class ViewerTextureReuseGpuTests
         Assert.Equal(GLEnum.NoError, gl.GetError());
     }
 
-    private static ModelPart Part(BitmapSource image) => new()
+    private static ModelPart Part(Bitmap image) => new()
     {
-        AllTextures = new Dictionary<string, BitmapSource> { ["same"] = image },
+        AllTextures = new Dictionary<string, Bitmap> { ["same"] = image },
         SelectedTextureName = "same"
     };
 
-    private static BitmapSource Image(byte value)
+    private static Bitmap Image(byte value)
     {
-        var bitmap = BitmapSource.Create(1, 1, 96, 96, PixelFormats.Bgra32, null, new byte[] { value, 0, 0, 255 }, 4);
+        var bitmap = AvaloniaTestBitmapHelpers.CreateBgra32Bitmap(1, 1, new byte[] { value, 0, 0, 255 }, 4);
         bitmap.Freeze();
         return bitmap;
     }

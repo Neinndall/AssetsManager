@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using System.Windows.Media.Imaging;
+using Avalonia.Media.Imaging;
 using AssetsManager.Services.Viewer.Resources.Textures;
 
 namespace AssetsManager.Views.Models.Viewer
@@ -11,7 +11,7 @@ namespace AssetsManager.Views.Models.Viewer
     /// </summary>
     internal sealed class MapTextureImage
     {
-        internal MapTextureImage(IReadOnlyList<BitmapSource> mipLevels)
+        internal MapTextureImage(IReadOnlyList<Bitmap> mipLevels)
         {
             if (mipLevels == null || mipLevels.Count == 0)
                 throw new ArgumentException("A map texture must contain at least one mip level.", nameof(mipLevels));
@@ -22,9 +22,9 @@ namespace AssetsManager.Views.Models.Viewer
                     throw new ArgumentException("A map texture mip level cannot be null.", nameof(mipLevels));
             }
 
-            _mipLevels = new Lazy<IReadOnlyList<BitmapSource>>(() => mipLevels);
-            Width = mipLevels[0].PixelWidth;
-            Height = mipLevels[0].PixelHeight;
+            _mipLevels = new Lazy<IReadOnlyList<Bitmap>>(() => mipLevels);
+            Width = mipLevels[0].PixelSize.Width;
+            Height = mipLevels[0].PixelSize.Height;
             LevelCount = mipLevels.Count;
         }
 
@@ -35,17 +35,17 @@ namespace AssetsManager.Views.Models.Viewer
             Width = blocks.Levels[0].Width;
             Height = blocks.Levels[0].Height;
             LevelCount = blocks.Levels.Count;
-            _mipLevels = new Lazy<IReadOnlyList<BitmapSource>>(blocks.Decode);
+            _mipLevels = new Lazy<IReadOnlyList<Bitmap>>(blocks.Decode);
         }
 
-        private readonly Lazy<IReadOnlyList<BitmapSource>> _mipLevels;
+        private readonly Lazy<IReadOnlyList<Bitmap>> _mipLevels;
         internal BlockTextureData Blocks { get; }
         internal int Width { get; }
         internal int Height { get; }
         internal int LevelCount { get; }
         internal bool PixelsDecoded => Blocks == null || _mipLevels.IsValueCreated;
-        internal IReadOnlyList<BitmapSource> MipLevels => _mipLevels.Value;
-        internal BitmapSource BaseLevel => MipLevels[0];
+        internal IReadOnlyList<Bitmap> MipLevels => _mipLevels.Value;
+        internal Bitmap BaseLevel => MipLevels[0];
         internal bool HasAuthoredMipChain => LevelCount > 1;
     }
 }

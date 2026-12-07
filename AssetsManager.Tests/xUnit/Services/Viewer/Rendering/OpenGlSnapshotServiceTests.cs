@@ -1,8 +1,8 @@
 using System;
 using System.IO;
 using System.Linq;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
+using Avalonia.Media;
+using Avalonia.Media.Imaging;
 using AssetsManager.Services.Viewer.Rendering;
 using AssetsManager.Tests.Support;
 using AssetsManager.Utils.Rendering;
@@ -105,7 +105,7 @@ void main() { color = vec4(1.0); }");
             gl.BindFramebuffer(FramebufferTarget.Framebuffer, previousFramebuffer);
             try
             {
-                BitmapSource snapshot = service.Capture(gl, width, height, 64, 32, () =>
+                Bitmap snapshot = service.Capture(gl, width, height, 64, 32, () =>
                 {
                     gl.Viewport(0, 0, width, height);
                     gl.ClearColor(1f, 0f, 0f, .5f);
@@ -117,10 +117,10 @@ void main() { color = vec4(1.0); }");
                     gl.Disable(EnableCap.ScissorTest);
                 });
 
-                Assert.Equal(width, snapshot.PixelWidth);
-                Assert.Equal(height, snapshot.PixelHeight);
-                Assert.True(snapshot.IsFrozen);
-                Assert.Equal(PixelFormats.Bgra32, snapshot.Format);
+                Assert.Equal(width, snapshot.PixelSize.Width);
+                Assert.Equal(height, snapshot.PixelSize.Height);
+                Assert.NotNull(snapshot);
+                Assert.Equal(Avalonia.Platform.PixelFormat.Bgra8888, snapshot.Format);
                 var pixels = new byte[width * height * 4];
                 snapshot.CopyPixels(pixels, width * 4, 0);
                 Assert.Equal(new byte[] { 0, 255, 0, 255 }, pixels[..4]);

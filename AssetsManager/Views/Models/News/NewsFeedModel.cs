@@ -2,8 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
-using System.Windows;
-using System.Windows.Media;
+using Avalonia.Media;
 using AssetsManager.Utils.Framework;
 
 namespace AssetsManager.Views.Models.News
@@ -14,13 +13,13 @@ namespace AssetsManager.Views.Models.News
 
         public List<NewsCategoryOption> Categories { get; } = new()
         {
-            new NewsCategoryOption { Category = NewsCategory.AllNews, Name = "All News", Accent = GetBrush("AccentBrush") },
-            new NewsCategoryOption { Category = NewsCategory.GameUpdates, Name = "Game Updates", Accent = GetBrush("AccentGreen") },
-            new NewsCategoryOption { Category = NewsCategory.Esports, Name = "Esports", Accent = GetBrush("AccentOrange") },
-            new NewsCategoryOption { Category = NewsCategory.Dev, Name = "Dev News", Accent = GetBrush("AccentBlue") },
-            new NewsCategoryOption { Category = NewsCategory.Media, Name = "Media", Accent = GetBrush("AccentRed") },
-            new NewsCategoryOption { Category = NewsCategory.Community, Name = "Community", Accent = GetBrush("AccentBrush") },
-            new NewsCategoryOption { Category = NewsCategory.Merch, Name = "Merch", Accent = GetBrush("AccentTeal") }
+            new NewsCategoryOption { Category = NewsCategory.AllNews, Name = "All News", Accent = BrushFromHex("#38BDF8") },
+            new NewsCategoryOption { Category = NewsCategory.GameUpdates, Name = "Game Updates", Accent = BrushFromHex("#34D399") },
+            new NewsCategoryOption { Category = NewsCategory.Esports, Name = "Esports", Accent = BrushFromHex("#F59E0B") },
+            new NewsCategoryOption { Category = NewsCategory.Dev, Name = "Dev News", Accent = BrushFromHex("#60A5FA") },
+            new NewsCategoryOption { Category = NewsCategory.Media, Name = "Media", Accent = BrushFromHex("#F43F5E") },
+            new NewsCategoryOption { Category = NewsCategory.Community, Name = "Community", Accent = BrushFromHex("#818CF8") },
+            new NewsCategoryOption { Category = NewsCategory.Merch, Name = "Merch", Accent = BrushFromHex("#2DD4BF") }
         };
 
         private NewsCategoryOption _selectedCategory;
@@ -34,14 +33,14 @@ namespace AssetsManager.Views.Models.News
         public bool IsBusy
         {
             get => _isBusy;
-            set => SetProperty(ref _isBusy, value);
+            set { if (SetProperty(ref _isBusy, value)) OnPropertyChanged(nameof(ShowEmptyState)); }
         }
 
         private bool _hasError;
         public bool HasError
         {
             get => _hasError;
-            set => SetProperty(ref _hasError, value);
+            set { if (SetProperty(ref _hasError, value)) OnPropertyChanged(nameof(ShowEmptyState)); }
         }
 
         private string _errorMessage;
@@ -62,8 +61,14 @@ namespace AssetsManager.Views.Models.News
         public bool IsDetailVisible
         {
             get => _isDetailVisible;
-            set => SetProperty(ref _isDetailVisible, value);
+            set
+            {
+                if (SetProperty(ref _isDetailVisible, value))
+                    OnPropertyChanged(nameof(IsFeedVisible));
+            }
         }
+
+        public bool IsFeedVisible => !IsDetailVisible;
 
         private string _fullArticleText;
         public string FullArticleText
@@ -101,6 +106,7 @@ namespace AssetsManager.Views.Models.News
         }
 
         public int TotalCount => Items.Count;
+        public bool ShowEmptyState => !IsBusy && !HasError && Items.Count == 0;
 
         private string _emptyStateTitle = "NO NEWS AVAILABLE";
         public string EmptyStateTitle
@@ -120,18 +126,15 @@ namespace AssetsManager.Views.Models.News
         {
             Items.ReplaceRange(items);
             OnPropertyChanged(nameof(TotalCount));
+            OnPropertyChanged(nameof(ShowEmptyState));
         }
 
-        private static Brush GetBrush(string key)
-        {
-            return Application.Current?.TryFindResource(key) as Brush ?? Brushes.DodgerBlue;
-        }
+        private static IBrush BrushFromHex(string hex) => new SolidColorBrush(Color.Parse(hex));
 
         public event PropertyChangedEventHandler PropertyChanged;
         protected void OnPropertyChanged([CallerMemberName] string propertyName = null)
-        {
-            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
-        }
+            => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
+
         protected bool SetProperty<T>(ref T field, T value, [CallerMemberName] string propertyName = null)
         {
             if (EqualityComparer<T>.Default.Equals(field, value)) return false;

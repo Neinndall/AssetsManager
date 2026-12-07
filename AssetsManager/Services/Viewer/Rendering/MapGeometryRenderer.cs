@@ -5,7 +5,7 @@ using System.Linq;
 using System.Numerics;
 using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
-using System.Windows.Media.Imaging;
+using Avalonia.Media.Imaging;
 using AssetsManager.Services.Viewer.Rendering.Core;
 using AssetsManager.Services.Viewer.Semantics;
 using AssetsManager.Services.Viewer.Vfx.Resources;
@@ -1114,7 +1114,7 @@ namespace AssetsManager.Services.Viewer.Rendering
             return texture;
         }
 
-        private void UploadTextureLevel(BitmapSource source, int level, TextureSamplingSpace samplingSpace)
+        private void UploadTextureLevel(Bitmap source, int level, TextureSamplingSpace samplingSpace)
         {
             (int width, int height, byte[] pixels) = GlBitmapPixels.ToBgra32(source);
             _gl.TexImage2D(

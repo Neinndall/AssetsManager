@@ -1,8 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
-using System.Windows;
-using System.Windows.Media;
+using Avalonia.Media;
 using AssetsManager.Utils;
 using AssetsManager.Utils.Framework;
 using AssetsManager.Views.Models.Monitor;
@@ -33,17 +32,17 @@ public sealed class MonitoredFilesService
                 if (asset.LastUpdated != DateTime.MinValue && !asset.HasChanges)
                 {
                     asset.Status = AssetStatus.UpToDate;
-                    asset.StatusColor = (SolidColorBrush)Application.Current.FindResource("AccentGreen");
+                    asset.StatusColor = new SolidColorBrush(Color.Parse("#34D399"));
                 }
                 else if (asset.HasChanges)
                 {
                     asset.Status = AssetStatus.Updated;
-                    asset.StatusColor = (SolidColorBrush)Application.Current.FindResource("AccentBlue");
+                    asset.StatusColor = new SolidColorBrush(Color.Parse("#38BDF8"));
                 }
                 else
                 {
                     asset.Status = AssetStatus.Pending;
-                    asset.StatusColor = (SolidColorBrush)Application.Current.FindResource("TextMuted");
+                    asset.StatusColor = new SolidColorBrush(Color.Parse("#64748B"));
                 }
 
                 MonitoredAssets.Add(asset);

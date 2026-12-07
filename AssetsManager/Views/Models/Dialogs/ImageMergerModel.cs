@@ -1,7 +1,7 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
-using System.Windows.Media.Imaging;
+using Avalonia.Media.Imaging;
 using AssetsManager.Services.Explorer;
 using AssetsManager.Utils.Framework;
 
@@ -13,7 +13,7 @@ namespace AssetsManager.Views.Models.Dialogs
     public class ImageMergerItem : INotifyPropertyChanged
     {
         private string _name;
-        private BitmapSource _image;
+        private Bitmap _image;
         private string _path;
 
         public string Name
@@ -22,7 +22,7 @@ namespace AssetsManager.Views.Models.Dialogs
             set { _name = value; OnPropertyChanged(); }
         }
 
-        public BitmapSource Image
+        public Bitmap Image
         {
             get => _image;
             set { _image = value; OnPropertyChanged(); }
@@ -49,7 +49,7 @@ namespace AssetsManager.Views.Models.Dialogs
         private int _columns = 4;
         private int _margin = 5;
         private double _zoom = 0.8;
-        private BitmapSource _previewImage;
+        private Bitmap _previewImage;
         private bool _isProcessing;
 
         // La colección se pasa ahora por el constructor
@@ -90,7 +90,7 @@ namespace AssetsManager.Views.Models.Dialogs
             set { _zoom = value; OnPropertyChanged(); }
         }
 
-        public BitmapSource PreviewImage
+        public Bitmap PreviewImage
         {
             get => _previewImage;
             set

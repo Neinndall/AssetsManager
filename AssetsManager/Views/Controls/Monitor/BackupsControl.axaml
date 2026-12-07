@@ -1,0 +1,174 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:icons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+             xmlns:models="clr-namespace:AssetsManager.Views.Models.Monitor"
+             x:Class="AssetsManager.Views.Controls.Monitor.BackupsControl">
+
+  <Grid RowDefinitions="Auto,Auto,*">
+    <!-- 1. HERO SUMMARY + UNIFIED ACTION CARDS -->
+    <Grid Grid.Row="0" ColumnDefinitions="*,10,160,10,160" Margin="0,0,0,12">
+      <!-- Info & Metrics Card -->
+      <Border Grid.Column="0" Classes="panel" Padding="18,12" Height="78">
+        <Grid ColumnDefinitions="Auto,Auto,*">
+          <Border Grid.Column="0" Background="#0D1929" BorderBrush="#1C3454" BorderThickness="1" CornerRadius="9" Width="40" Height="40" Margin="0,0,14,0" VerticalAlignment="Center">
+            <icons:MaterialIcon Kind="FolderZipOutline" Width="20" Height="20" Foreground="#38BDF8" HorizontalAlignment="Center" VerticalAlignment="Center" />
+          </Border>
+
+          <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
+            <TextBlock Text="Manage Backups" FontSize="13.5" FontWeight="SemiBold" Foreground="#F1F5F9" />
+            <TextBlock Text="Manage and clone client snapshots" FontSize="11" Foreground="#94A3B8" />
+          </StackPanel>
+
+          <!-- Live Metrics -->
+          <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="22" HorizontalAlignment="Right" VerticalAlignment="Center">
+            <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
+              <icons:MaterialIcon Kind="Counter" Width="15" Height="15" Foreground="#38BDF8" VerticalAlignment="Center" />
+              <StackPanel VerticalAlignment="Center">
+                <TextBlock Text="{Binding TotalBackupsCount}" FontSize="13.5" FontWeight="Bold" Foreground="#F1F5F9" />
+                <TextBlock Text="SNAPSHOTS" FontSize="8.5" FontWeight="Bold" Foreground="#64748B" />
+              </StackPanel>
+            </StackPanel>
+
+            <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
+              <icons:MaterialIcon Kind="DatabaseOutline" Width="15" Height="15" Foreground="#818CF8" VerticalAlignment="Center" />
+              <StackPanel VerticalAlignment="Center">
+                <TextBlock Text="{Binding TotalStorageSize, FallbackValue='0 B'}" FontSize="13.5" FontWeight="Bold" Foreground="#F1F5F9" />
+                <TextBlock Text="STORAGE" FontSize="8.5" FontWeight="Bold" Foreground="#64748B" />
+              </StackPanel>
+            </StackPanel>
+
+            <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
+              <icons:MaterialIcon Kind="CheckDecagramOutline" Width="15" Height="15" Foreground="#34D399" VerticalAlignment="Center" />
+              <StackPanel VerticalAlignment="Center">
+                <TextBlock Text="{Binding ActiveClientEnvironment, FallbackValue='ALL'}" FontSize="13.5" FontWeight="Bold" Foreground="#F1F5F9" />
+                <TextBlock Text="FILTER" FontSize="8.5" FontWeight="Bold" Foreground="#64748B" />
+              </StackPanel>
+            </StackPanel>
+          </StackPanel>
+        </Grid>
+      </Border>
+
+      <!-- Action 1: Create Backup -->
+      <Button Grid.Column="2" Classes="util-card" Height="78" Padding="10,8" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" IsEnabled="{Binding !IsBusy}" Click="CreateBackup_Click">
+        <StackPanel VerticalAlignment="Center" Spacing="3">
+          <icons:MaterialIcon Kind="ArchivePlusOutline" Width="20" Height="20" Foreground="#38BDF8" HorizontalAlignment="Center" />
+          <TextBlock Text="Create Backup" FontSize="12" FontWeight="SemiBold" Foreground="#F1F5F9" HorizontalAlignment="Center" />
+          <TextBlock Text="Clone installation" FontSize="10" Foreground="#64748B" HorizontalAlignment="Center" />
+        </StackPanel>
+      </Button>
+
+      <!-- Action 2: Delete Selected -->
+      <Button Grid.Column="4" Classes="util-card" Height="78" Padding="10,8" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" IsEnabled="{Binding !IsBusy}" Click="DeleteSelectedBackups_Click">
+        <StackPanel VerticalAlignment="Center" Spacing="3">
+          <icons:MaterialIcon Kind="TrashCanOutline" Width="20" Height="20" Foreground="#F87171" HorizontalAlignment="Center" />
+          <TextBlock Text="Delete Selected" FontSize="12" FontWeight="SemiBold" Foreground="#F87171" HorizontalAlignment="Center" />
+          <TextBlock Text="Remove snapshots" FontSize="10" Foreground="#64748B" HorizontalAlignment="Center" />
+        </StackPanel>
+      </Button>
+    </Grid>
+
+    <!-- 2. FILTER & SORT BAR -->
+    <Border Grid.Row="1" Classes="panel" Padding="12,8" Margin="0,0,0,10">
+      <Grid ColumnDefinitions="*,Auto,Auto,Auto">
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+          <TextBlock Text="ENVIRONMENT" FontSize="9.5" FontWeight="Bold" Foreground="#64748B" VerticalAlignment="Center" />
+          <ComboBox x:Name="EnvironmentFilter" Width="118" SelectedIndex="0" SelectionChanged="FilterOrSort_SelectionChanged">
+            <ComboBoxItem Content="All Clients" Tag="ALL" />
+            <ComboBoxItem Content="PBE Only" Tag="PBE" />
+            <ComboBoxItem Content="LIVE Only" Tag="LIVE" />
+          </ComboBox>
+        </StackPanel>
+
+        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" Margin="18,0,10,0" VerticalAlignment="Center">
+          <TextBlock Text="SORT" FontSize="9.5" FontWeight="Bold" Foreground="#64748B" VerticalAlignment="Center" />
+          <ComboBox x:Name="SortSelector" Width="136" SelectedIndex="0" SelectionChanged="FilterOrSort_SelectionChanged">
+            <ComboBoxItem Content="Newest First" Tag="NEWEST" />
+            <ComboBoxItem Content="Oldest First" Tag="OLDEST" />
+            <ComboBoxItem Content="Largest Size" Tag="LARGEST" />
+            <ComboBoxItem Content="Smallest Size" Tag="SMALLEST" />
+          </ComboBox>
+        </StackPanel>
+
+        <Button Grid.Column="3" Classes="subtle" IsEnabled="{Binding !IsBusy}" Click="Refresh_Click" Padding="9,6" ToolTip.Tip="Refresh snapshots">
+          <icons:MaterialIcon Kind="Refresh" Width="16" Height="16" Foreground="#94A3B8" />
+        </Button>
+      </Grid>
+    </Border>
+
+    <!-- 3. BACKUPS INVENTORY -->
+    <Grid Grid.Row="2">
+      <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <ItemsControl ItemsSource="{Binding AllBackups}" Margin="0,0,8,12">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="models:BackupModel">
+              <Grid Margin="0,0,0,8" Cursor="Hand" PointerPressed="BackupCard_PointerPressed">
+                <Border Classes="panel" Padding="0" />
+                <Border Background="#132236" CornerRadius="8" IsVisible="{Binding IsSelected}" IsHitTestVisible="False" />
+                <Border BorderBrush="#38BDF8" BorderThickness="2.5,0,0,0" CornerRadius="8" IsVisible="{Binding IsPbe}" IsHitTestVisible="False" />
+                <Border BorderBrush="#34D399" BorderThickness="2.5,0,0,0" CornerRadius="8" IsVisible="{Binding !IsPbe}" IsHitTestVisible="False" />
+                <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" Margin="4,0,0,0">
+                  <!-- Environment Icon Box -->
+                  <Border Grid.Column="0" Background="#0D1929" BorderBrush="#1C3454" BorderThickness="1" CornerRadius="9" Width="38" Height="38" Margin="10,11,14,11" IsVisible="{Binding IsPbe}" VerticalAlignment="Center">
+                    <icons:MaterialIcon Kind="FlaskOutline" Width="19" Height="19" Foreground="#38BDF8" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                  </Border>
+                  <Border Grid.Column="0" Background="#0D2820" BorderBrush="#1A4D3E" BorderThickness="1" CornerRadius="9" Width="38" Height="38" Margin="10,11,14,11" IsVisible="{Binding !IsPbe}" VerticalAlignment="Center">
+                    <icons:MaterialIcon Kind="SealVariant" Width="19" Height="19" Foreground="#34D399" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                  </Border>
+
+                  <!-- Info -->
+                  <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center" Margin="0,10">
+                    <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
+                      <TextBlock Text="{Binding DisplayName}" FontSize="13.5" FontWeight="SemiBold" Foreground="#F1F5F9" VerticalAlignment="Center" />
+                      <Border Background="#0F2744" BorderBrush="#1E4D8C" BorderThickness="1" CornerRadius="5" Padding="7,1.5" VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal" Spacing="4">
+                          <icons:MaterialIcon Kind="TagOutline" Width="11" Height="11" Foreground="#38BDF8" VerticalAlignment="Center" />
+                          <TextBlock Text="{Binding Version}" FontSize="10.5" FontWeight="Bold" Foreground="#38BDF8" VerticalAlignment="Center" />
+                        </StackPanel>
+                      </Border>
+                      <Border Background="#0284C7" CornerRadius="5" Padding="6,1" IsVisible="{Binding IsMainClient}" VerticalAlignment="Center">
+                        <TextBlock Text="MAIN" FontSize="9.5" FontWeight="Bold" Foreground="#FFFFFF" />
+                      </Border>
+                      <Border Background="#161E2C" BorderBrush="#263348" BorderThickness="1" CornerRadius="5" Padding="6,1" IsVisible="{Binding CanModify}" VerticalAlignment="Center">
+                        <TextBlock Text="BACKUP" FontSize="9.5" FontWeight="Bold" Foreground="#CBD5E1" />
+                      </Border>
+                    </StackPanel>
+                    <TextBlock Text="{Binding Path}" FontSize="11" Foreground="#64748B" TextTrimming="CharacterEllipsis" />
+                  </StackPanel>
+
+                  <!-- Size & Date -->
+                  <StackPanel Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="14,0" Spacing="2">
+                    <TextBlock Text="{Binding SizeDisplay}" FontSize="12" FontWeight="SemiBold" Foreground="#CBD5E1" HorizontalAlignment="Right" />
+                    <TextBlock Text="{Binding CreationDate, StringFormat='{}{0:dd/MM/yyyy  HH:mm}'}" FontSize="10.5" Foreground="#64748B" HorizontalAlignment="Right" />
+                  </StackPanel>
+
+                  <!-- Open Folder -->
+                  <Button Grid.Column="3" Classes="ghost" Tag="{Binding}" Click="OpenBackupFolder_Click" ToolTip.Tip="Open in Explorer" VerticalAlignment="Center" Margin="0,0,6,0">
+                    <icons:MaterialIcon Kind="FolderOpenOutline" Width="16" Height="16" Foreground="#38BDF8" />
+                  </Button>
+
+                  <!-- Selection CheckCircle -->
+                  <icons:MaterialIcon Grid.Column="4"
+                                      Kind="CheckCircle"
+                                      Width="20"
+                                      Height="20"
+                                      Foreground="#38BDF8"
+                                      Margin="4,0,16,0"
+                                      IsVisible="{Binding IsSelected}"
+                                      VerticalAlignment="Center" />
+                </Grid>
+                <!-- Overlay Selection Border (follows all 4 rounded corners cleanly) -->
+                <Border BorderBrush="#38BDF8" BorderThickness="1.5" CornerRadius="8" IsVisible="{Binding IsSelected}" IsHitTestVisible="False" />
+              </Grid>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </ScrollViewer>
+
+      <StackPanel x:Name="EmptyBackupsState" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8" IsVisible="False" IsHitTestVisible="False">
+        <icons:MaterialIcon Kind="FolderZipOutline" Width="40" Height="40" Foreground="#2A364B" HorizontalAlignment="Center" />
+        <TextBlock Text="No installations or backups found" FontSize="14" FontWeight="SemiBold" Foreground="#94A3B8" HorizontalAlignment="Center" />
+        <TextBlock Text="Configure PBE/LIVE paths in Settings or click Create Backup to clone an installation." FontSize="12" Foreground="#64748B" HorizontalAlignment="Center" />
+      </StackPanel>
+    </Grid>
+  </Grid>
+</UserControl>

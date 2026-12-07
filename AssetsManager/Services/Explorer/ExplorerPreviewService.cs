@@ -2,18 +2,17 @@ using System;
 using System.Xml;
 using System.IO;
 using System.Linq;
-using System.Windows;
 using System.Threading;
 using System.Threading.Tasks;
-using System.Windows.Controls;
-using System.Windows.Media.Imaging;
-using System.Windows.Media;
+using Avalonia.Controls;
+using Avalonia.Media;
+using Avalonia.Media.Imaging;
 using AssetsManager.Services.Parsers;
 using System.Reflection;
-using ICSharpCode.AvalonEdit;
-using ICSharpCode.AvalonEdit.Highlighting;
-using ICSharpCode.AvalonEdit.Highlighting.Xshd;
-using ICSharpCode.AvalonEdit.Document;
+using AvaloniaEdit;
+using AvaloniaEdit.Highlighting;
+using AvaloniaEdit.Highlighting.Xshd;
+using AvaloniaEdit.Document;
 using AssetsManager.Views.Models.Explorer;
 using AssetsManager.Views.Models.Settings;
 using AssetsManager.Utils;
@@ -424,7 +423,7 @@ namespace AssetsManager.Services.Explorer
             switch (newPreviewer)
             {
                 case Previewer.Image:
-                    if (content is ImageSource imageSource)
+                    if (content is IImage imageSource)
                     {
                         _imagePreview.Source = imageSource;
                         _viewModel.ShowImagePreview();
@@ -519,13 +518,7 @@ namespace AssetsManager.Services.Explorer
             {
                 previewRequest.CancellationToken.ThrowIfCancellationRequested();
                 using var stream = new MemoryStream(data);
-                var bmp = new BitmapImage();
-                bmp.BeginInit();
-                bmp.StreamSource = stream;
-                bmp.CacheOption = BitmapCacheOption.OnLoad;
-                bmp.EndInit();
-                bmp.Freeze();
-                return bmp;
+                return new Bitmap(stream);
             }, previewRequest.CancellationToken);
 
             await SetPreviewerAsync(Previewer.Image, bitmap, false, previewRequest);
@@ -645,7 +638,7 @@ namespace AssetsManager.Services.Explorer
             return Previewer.StatusPanel;
         }
 
-        public async Task<ImageSource> GetImagePreviewAsync(FileSystemNodeModel node, int maxWidth = 0, CancellationToken cancellationToken = default)
+        public async Task<IImage> GetImagePreviewAsync(FileSystemNodeModel node, int maxWidth = 0, CancellationToken cancellationToken = default)
         {
             if (node == null || !SupportedFileTypes.IsImage(node.Extension))
             {
@@ -667,7 +660,7 @@ namespace AssetsManager.Services.Explorer
                 if (data == null) return null;
 
                 int? size = maxWidth > 0 ? maxWidth : null;
-                ImageSource image = null;
+                IImage image = null;
 
                 if (SupportedFileTypes.Images.Contains(node.Extension))
                 {
@@ -675,14 +668,7 @@ namespace AssetsManager.Services.Explorer
                     {
                         cancellationToken.ThrowIfCancellationRequested();
                         using var stream = new MemoryStream(data);
-                        var bmp = new BitmapImage();
-                        bmp.BeginInit();
-                        bmp.StreamSource = stream;
-                        if (size.HasValue) bmp.DecodePixelWidth = size.Value;
-                        bmp.CacheOption = BitmapCacheOption.OnLoad;
-                        bmp.EndInit();
-                        bmp.Freeze();
-                        return bmp;
+                        return size.HasValue ? Bitmap.DecodeToWidth(stream, size.Value) : new Bitmap(stream);
                     }, cancellationToken);
                 }
                 else if (SupportedFileTypes.Textures.Contains(node.Extension))

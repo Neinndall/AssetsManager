@@ -1,7 +1,7 @@
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
+using Avalonia.Media;
+using Avalonia.Media.Imaging;
 
 namespace AssetsManager.Views.Models.Viewer
 {
@@ -16,7 +16,7 @@ namespace AssetsManager.Views.Models.Viewer
         private Brush _statusBrush;
         private int _width;
         private int _height;
-        private BitmapSource _imagePreview;
+        private Bitmap _imagePreview;
         private string _texDiv;
 
         public string AuthoredPath
@@ -55,7 +55,7 @@ namespace AssetsManager.Views.Models.Viewer
             set { _height = value; OnPropertyChanged(); }
         }
 
-        public BitmapSource ImagePreview
+        public Bitmap ImagePreview
         {
             get => _imagePreview;
             set { _imagePreview = value; OnPropertyChanged(); }

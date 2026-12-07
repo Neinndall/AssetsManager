@@ -1,13 +1,15 @@
 using System;
-using System.Buffers;
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Media.Imaging;
+using Avalonia.Platform;
+using Avalonia.Platform.Storage;
 using AssetsManager.Utils;
 using AssetsManager.Services.Core;
-using Microsoft.Win32;
 using Silk.NET.OpenGL;
 
 namespace AssetsManager.Services.Viewer.Rendering
@@ -23,27 +25,33 @@ namespace AssetsManager.Services.Viewer.Rendering
 
         internal sealed record SnapshotRequest(string FilePath, int Width, int Height);
 
-        internal static SnapshotRequest RequestUhdSnapshot(
-            bool viewportReady, int sourceWidth, int sourceHeight, string name, LogService log)
+        internal static async Task<SnapshotRequest> RequestUhdSnapshotAsync(
+            TopLevel topLevel, bool viewportReady, int sourceWidth, int sourceHeight, string name, LogService log)
         {
-            if (!viewportReady || sourceWidth <= 0 || sourceHeight <= 0)
+            if (!viewportReady || sourceWidth <= 0 || sourceHeight <= 0 || topLevel?.StorageProvider == null)
             {
                 log?.LogWarning("The OpenGL viewport is not ready for high-definition capture.");
                 return null;
             }
+
             string fileName = string.Join("_", (string.IsNullOrWhiteSpace(name) ? "Viewport" : name)
                 .Split(Path.GetInvalidFileNameChars()));
-            var dialog = new SaveFileDialog
+
+            var file = await topLevel.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
             {
-                FileName = $"{fileName}_{DateTime.Now:yyyyMMdd_HHmmss}.png",
-                Filter = "PNG Image (*.png)|*.png|All Files (*.*)|*.*",
                 Title = "Save Viewport Snapshot",
-                DefaultExt = "png"
-            };
-            if (dialog.ShowDialog() != true) return null;
+                SuggestedFileName = $"{fileName}_{DateTime.Now:yyyyMMdd_HHmmss}.png",
+                DefaultExtension = "png",
+                FileTypeChoices = new[]
+                {
+                    new FilePickerFileType("PNG Image") { Patterns = new[] { "*.png" } }
+                }
+            });
+            if (file == null) return null;
+
             (int width, int height) = CalculateUhdSize(sourceWidth, sourceHeight);
             ImageExportUtils.ValidateDimensions(width, height);
-            return new SnapshotRequest(dialog.FileName, width, height);
+            return new SnapshotRequest(file.Path.LocalPath, width, height);
         }
 
         internal void ProcessPendingSnapshot(
@@ -55,7 +63,7 @@ namespace AssetsManager.Services.Viewer.Rendering
             pending = null;
             try
             {
-                BitmapSource snapshot = Capture(gl, request.Width, request.Height, restoreWidth, restoreHeight,
+                Bitmap snapshot = Capture(gl, request.Width, request.Height, restoreWidth, restoreHeight,
                     () => renderScene(request.Width, request.Height));
                 _ = SaveWithFeedbackAsync(snapshot, request.FilePath, log);
             }
@@ -65,13 +73,16 @@ namespace AssetsManager.Services.Viewer.Rendering
             }
         }
 
-        private async Task SaveWithFeedbackAsync(BitmapSource snapshot, string filePath, LogService log)
+        private async Task SaveWithFeedbackAsync(Bitmap snapshot, string filePath, LogService log)
         {
             try
             {
-                await SaveAsync(snapshot, filePath);
-                log?.LogInteractiveSuccess($"Snapshot saved ({snapshot.PixelWidth}x{snapshot.PixelHeight})",
-                    filePath, Path.GetFileName(filePath));
+                using (snapshot)
+                {
+                    await SaveAsync(snapshot, filePath);
+                    log?.LogInteractiveSuccess($"Snapshot saved ({snapshot.PixelSize.Width}x{snapshot.PixelSize.Height})",
+                        filePath, Path.GetFileName(filePath));
+                }
             }
             catch (Exception ex)
             {
@@ -90,7 +101,7 @@ namespace AssetsManager.Services.Viewer.Rendering
                 Math.Max(1, (int)Math.Round(sourceHeight * scale)));
         }
 
-        public BitmapSource Capture(
+        public Bitmap Capture(
             GL gl,
             int width,
             int height,
@@ -116,20 +127,8 @@ namespace AssetsManager.Services.Viewer.Rendering
             {
                 framebuffer = gl.GenFramebuffer();
                 gl.BindFramebuffer(FramebufferTarget.Framebuffer, framebuffer);
-                colorRenderbuffer = CreateAttachment(
-                    gl,
-                    InternalFormat.Rgba8,
-                    FramebufferAttachment.ColorAttachment0,
-                    width,
-                    height,
-                    samples);
-                depthRenderbuffer = CreateAttachment(
-                    gl,
-                    InternalFormat.Depth24Stencil8,
-                    FramebufferAttachment.DepthStencilAttachment,
-                    width,
-                    height,
-                    samples);
+                colorRenderbuffer = CreateAttachment(gl, InternalFormat.Rgba8, FramebufferAttachment.ColorAttachment0, width, height, samples);
+                depthRenderbuffer = CreateAttachment(gl, InternalFormat.Depth24Stencil8, FramebufferAttachment.DepthStencilAttachment, width, height, samples);
 
                 GLEnum status = gl.CheckFramebufferStatus(FramebufferTarget.Framebuffer);
                 if (status != GLEnum.FramebufferComplete)
@@ -139,11 +138,9 @@ namespace AssetsManager.Services.Viewer.Rendering
 
                 if (samples > 0)
                 {
-                    // ReadPixels requires a single-sample source; keep scene MSAA through postprocessing.
                     resolveFramebuffer = gl.GenFramebuffer();
                     gl.BindFramebuffer(FramebufferTarget.DrawFramebuffer, resolveFramebuffer);
-                    resolveColor = CreateAttachment(gl, InternalFormat.Rgba8,
-                        FramebufferAttachment.ColorAttachment0, width, height, 0);
+                    resolveColor = CreateAttachment(gl, InternalFormat.Rgba8, FramebufferAttachment.ColorAttachment0, width, height, 0);
                     status = gl.CheckFramebufferStatus(FramebufferTarget.DrawFramebuffer);
                     if (status != GLEnum.FramebufferComplete)
                         throw new InvalidOperationException($"OpenGL snapshot resolve framebuffer is incomplete: {status}.");
@@ -152,8 +149,7 @@ namespace AssetsManager.Services.Viewer.Rendering
                     if (scissor) gl.Disable(EnableCap.ScissorTest);
                     try
                     {
-                        gl.BlitFramebuffer(0, 0, width, height, 0, 0, width, height,
-                            ClearBufferMask.ColorBufferBit, BlitFramebufferFilter.Nearest);
+                        gl.BlitFramebuffer(0, 0, width, height, 0, 0, width, height, ClearBufferMask.ColorBufferBit, BlitFramebufferFilter.Nearest);
                     }
                     finally
                     {
@@ -163,26 +159,14 @@ namespace AssetsManager.Services.Viewer.Rendering
                 gl.BindFramebuffer(FramebufferTarget.ReadFramebuffer, samples > 0 ? resolveFramebuffer : framebuffer);
 
                 byte[] pixels = GC.AllocateUninitializedArray<byte>(checked(width * height * 4));
-                gl.ReadPixels<byte>(
-                    0,
-                    0,
-                    (uint)width,
-                    (uint)height,
-                    GLEnum.Bgra,
-                    GLEnum.UnsignedByte,
-                    out pixels[0]);
+                gl.ReadPixels<byte>(0, 0, (uint)width, (uint)height, GLEnum.Bgra, GLEnum.UnsignedByte, out pixels[0]);
                 FlipRows(pixels, width, height);
 
-                BitmapSource bitmap = BitmapSource.Create(
-                    width,
-                    height,
-                    96,
-                    96,
-                    PixelFormats.Bgra32,
-                    null,
-                    pixels,
-                    checked(width * 4));
-                bitmap.Freeze();
+                var bitmap = new WriteableBitmap(new PixelSize(width, height), new Vector(96, 96), Avalonia.Platform.PixelFormat.Bgra8888, AlphaFormat.Unpremul);
+                using (var fb = bitmap.Lock())
+                {
+                    Marshal.Copy(pixels, 0, fb.Address, pixels.Length);
+                }
                 return bitmap;
             }
             finally
@@ -190,75 +174,45 @@ namespace AssetsManager.Services.Viewer.Rendering
                 gl.BindFramebuffer(FramebufferTarget.ReadFramebuffer, (uint)previousReadFramebuffer);
                 gl.BindFramebuffer(FramebufferTarget.DrawFramebuffer, (uint)previousDrawFramebuffer);
                 gl.BindRenderbuffer(RenderbufferTarget.Renderbuffer, (uint)previousRenderbuffer);
-                if (resolveColor != 0)
-                    gl.DeleteRenderbuffer(resolveColor);
-                if (resolveFramebuffer != 0)
-                    gl.DeleteFramebuffer(resolveFramebuffer);
-                if (depthRenderbuffer != 0)
-                    gl.DeleteRenderbuffer(depthRenderbuffer);
-                if (colorRenderbuffer != 0)
-                    gl.DeleteRenderbuffer(colorRenderbuffer);
-                if (framebuffer != 0)
-                    gl.DeleteFramebuffer(framebuffer);
+                if (resolveColor != 0) gl.DeleteRenderbuffer(resolveColor);
+                if (resolveFramebuffer != 0) gl.DeleteFramebuffer(resolveFramebuffer);
+                if (depthRenderbuffer != 0) gl.DeleteRenderbuffer(depthRenderbuffer);
+                if (colorRenderbuffer != 0) gl.DeleteRenderbuffer(colorRenderbuffer);
+                if (framebuffer != 0) gl.DeleteFramebuffer(framebuffer);
 
-                gl.Viewport(
-                    0,
-                    0,
-                    (uint)Math.Max(1, restoreWidth),
-                    (uint)Math.Max(1, restoreHeight));
+                gl.Viewport(0, 0, (uint)Math.Max(1, restoreWidth), (uint)Math.Max(1, restoreHeight));
             }
         }
 
-        public Task SaveAsync(
-            BitmapSource snapshot,
-            string filePath,
-            CancellationToken cancellationToken = default)
+        public Task SaveAsync(Bitmap snapshot, string filePath, CancellationToken cancellationToken = default)
         {
             ArgumentNullException.ThrowIfNull(snapshot);
             return ImageExportUtils.SaveBitmapAsPngAsync(snapshot, filePath, cancellationToken);
         }
 
-        private static uint CreateAttachment(
-            GL gl,
-            InternalFormat format,
-            FramebufferAttachment attachment,
-            int width,
-            int height,
-            int samples)
+        private static uint CreateAttachment(GL gl, InternalFormat format, FramebufferAttachment attachment, int width, int height, int samples)
         {
             uint renderbuffer = gl.GenRenderbuffer();
             gl.BindRenderbuffer(RenderbufferTarget.Renderbuffer, renderbuffer);
             if (samples > 0)
-                gl.RenderbufferStorageMultisample(RenderbufferTarget.Renderbuffer,
-                    (uint)samples, format, (uint)width, (uint)height);
+                gl.RenderbufferStorageMultisample(RenderbufferTarget.Renderbuffer, (uint)samples, format, (uint)width, (uint)height);
             else
                 gl.RenderbufferStorage(RenderbufferTarget.Renderbuffer, format, (uint)width, (uint)height);
-            gl.FramebufferRenderbuffer(
-                FramebufferTarget.DrawFramebuffer,
-                attachment,
-                RenderbufferTarget.Renderbuffer,
-                renderbuffer);
+            gl.FramebufferRenderbuffer(FramebufferTarget.Framebuffer, attachment, RenderbufferTarget.Renderbuffer, renderbuffer);
             return renderbuffer;
         }
 
         private static void FlipRows(byte[] pixels, int width, int height)
         {
             int stride = checked(width * 4);
-            byte[] rowBuffer = ArrayPool<byte>.Shared.Rent(stride);
-            try
+            byte[] row = new byte[stride];
+            for (int top = 0, bottom = height - 1; top < bottom; top++, bottom--)
             {
-                for (int top = 0, bottom = height - 1; top < bottom; top++, bottom--)
-                {
-                    int topOffset = top * stride;
-                    int bottomOffset = bottom * stride;
-                    System.Buffer.BlockCopy(pixels, topOffset, rowBuffer, 0, stride);
-                    System.Buffer.BlockCopy(pixels, bottomOffset, pixels, topOffset, stride);
-                    System.Buffer.BlockCopy(rowBuffer, 0, pixels, bottomOffset, stride);
-                }
-            }
-            finally
-            {
-                ArrayPool<byte>.Shared.Return(rowBuffer);
+                int topOffset = top * stride;
+                int bottomOffset = bottom * stride;
+                System.Buffer.BlockCopy(pixels, topOffset, row, 0, stride);
+                System.Buffer.BlockCopy(pixels, bottomOffset, pixels, topOffset, stride);
+                System.Buffer.BlockCopy(row, 0, pixels, bottomOffset, stride);
             }
         }
     }

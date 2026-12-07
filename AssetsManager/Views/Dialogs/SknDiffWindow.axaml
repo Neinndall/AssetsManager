@@ -1,0 +1,405 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:icons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+        xmlns:controls="using:AssetsManager.Views.Dialogs.Controls"
+        x:Class="AssetsManager.Views.Dialogs.SknDiffWindow"
+        Title="3D Mesh Analyzer"
+        Icon="avares://AssetsManager/Resources/Img/logo.ico"
+        Width="1360"
+        Height="860"
+        MinWidth="920"
+        MinHeight="600"
+        WindowStartupLocation="CenterOwner"
+        Background="#090C11">
+
+  <Grid RowDefinitions="Auto,*,Auto">
+    <!-- 1. CLEAN TOP HEADER -->
+    <Border Grid.Row="0" Background="#0D121B" BorderBrush="#1C2433" BorderThickness="0,0,0,1" Padding="18,10">
+      <Grid ColumnDefinitions="Auto,*,Auto">
+        <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+          <Border Background="#1638BDF8" BorderBrush="#3338BDF8" BorderThickness="1" CornerRadius="8" Width="32" Height="32">
+            <icons:MaterialIcon Kind="CubeOutline" Width="17" Height="17" Foreground="#38BDF8" HorizontalAlignment="Center" VerticalAlignment="Center" />
+          </Border>
+          <StackPanel VerticalAlignment="Center" Spacing="1">
+            <TextBlock Text="3D MESH ANALYZER" FontSize="11.5" FontWeight="Bold" Foreground="#F1F5F9" />
+            <TextBlock Text="Geometry &amp; Vertex Diff Comparison" FontSize="10" Foreground="#94A3B8" />
+          </StackPanel>
+        </StackPanel>
+
+        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+          <!-- Vertices Delta -->
+          <Border Background="#090C11" BorderBrush="#1C2433" BorderThickness="1" CornerRadius="8" Padding="11,5">
+            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+              <icons:MaterialIcon Kind="VectorPoint" Width="14" Height="14" Foreground="#38BDF8" />
+              <TextBlock Text="VERTICES:" FontSize="10" FontWeight="Bold" Foreground="#64748B" VerticalAlignment="Center" />
+              <TextBlock x:Name="TxtVertexDelta" Text="0" FontSize="11" FontWeight="Bold" Foreground="#38BDF8" VerticalAlignment="Center" />
+            </StackPanel>
+          </Border>
+
+          <!-- Faces Delta -->
+          <Border Background="#090C11" BorderBrush="#1C2433" BorderThickness="1" CornerRadius="8" Padding="11,5">
+            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+              <icons:MaterialIcon Kind="TriangleOutline" Width="14" Height="14" Foreground="#34D399" />
+              <TextBlock Text="FACES:" FontSize="10" FontWeight="Bold" Foreground="#64748B" VerticalAlignment="Center" />
+              <TextBlock x:Name="TxtFaceDelta" Text="0" FontSize="11" FontWeight="Bold" Foreground="#34D399" VerticalAlignment="Center" />
+            </StackPanel>
+          </Border>
+
+          <!-- Toggle Right Inspector Panel -->
+          <ToggleButton x:Name="BtnInspectorToggle" Classes="chip" IsChecked="True" Padding="10,5" Click="InspectorToggle_Click" ToolTip.Tip="Show / Hide Inspector Panel">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <icons:MaterialIcon Kind="TuneVariant" Width="14" Height="14" />
+              <TextBlock Text="Inspector" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center" />
+            </StackPanel>
+          </ToggleButton>
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <!-- 2. MAIN WORKSPACE: VIEWPORTS (LEFT) + ORGANIZED INSPECTOR PANEL (RIGHT) -->
+    <Grid Grid.Row="1" ColumnDefinitions="*,Auto">
+      <!-- LEFT: DUAL 3D OPENGL VIEWPORTS -->
+      <Grid Grid.Column="0" Margin="14,12,14,10" ColumnDefinitions="*,10,*">
+        <!-- OLD VERSION VIEWPORT -->
+        <Grid x:Name="OldViewportContainer" Grid.Column="0">
+          <Border Background="#0E131B" CornerRadius="10" ClipToBounds="True">
+            <Grid RowDefinitions="Auto,*">
+              <Border Grid.Row="0" Background="#111722" BorderBrush="#1C2433" BorderThickness="0,0,0,1" CornerRadius="10,10,0,0" Padding="12,8">
+                <Grid ColumnDefinitions="Auto,*">
+                  <Border Grid.Column="0" Background="#1AF59E0B" BorderBrush="#33F59E0B" BorderThickness="1" CornerRadius="7" Width="28" Height="28" Margin="0,0,10,0">
+                    <icons:MaterialIcon Kind="History" Width="15" Height="15" Foreground="#F59E0B" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                  </Border>
+                  <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
+                    <TextBlock Text="OLD VERSION" FontSize="9.5" FontWeight="Bold" Foreground="#F59E0B" />
+                    <TextBlock x:Name="OldFileNameLabel" FontSize="11.5" FontWeight="SemiBold" Foreground="#F1F5F9" TextTrimming="CharacterEllipsis" />
+                  </StackPanel>
+                </Grid>
+              </Border>
+              <controls:SknDiffViewportControl x:Name="OldViewport" Grid.Row="1" />
+            </Grid>
+          </Border>
+          <Border CornerRadius="10" BorderBrush="#1C2433" BorderThickness="1" IsHitTestVisible="False" />
+        </Grid>
+
+        <GridSplitter x:Name="ViewportSplitter" Grid.Column="1" Background="Transparent" ResizeDirection="Columns" />
+
+        <!-- NEW VERSION VIEWPORT -->
+        <Grid x:Name="NewViewportContainer" Grid.Column="2">
+          <Border Background="#0E131B" CornerRadius="10" ClipToBounds="True">
+            <Grid RowDefinitions="Auto,*">
+              <Border Grid.Row="0" Background="#111722" BorderBrush="#1C2433" BorderThickness="0,0,0,1" CornerRadius="10,10,0,0" Padding="12,8">
+                <Grid ColumnDefinitions="Auto,*">
+                  <Border Grid.Column="0" Background="#1A10B981" BorderBrush="#3310B981" BorderThickness="1" CornerRadius="7" Width="28" Height="28" Margin="0,0,10,0">
+                    <icons:MaterialIcon Kind="FlashOutline" Width="15" Height="15" Foreground="#34D399" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                  </Border>
+                  <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
+                    <TextBlock x:Name="NewHeaderLabel" Text="NEW VERSION" FontSize="9.5" FontWeight="Bold" Foreground="#34D399" />
+                    <TextBlock x:Name="NewFileNameLabel" FontSize="11.5" FontWeight="SemiBold" Foreground="#F1F5F9" TextTrimming="CharacterEllipsis" />
+                  </StackPanel>
+                </Grid>
+              </Border>
+              <controls:SknDiffViewportControl x:Name="NewViewport" Grid.Row="1" />
+            </Grid>
+          </Border>
+          <Border CornerRadius="10" BorderBrush="#1C2433" BorderThickness="1" IsHitTestVisible="False" />
+        </Grid>
+      </Grid>
+
+      <!-- RIGHT: DOCKED INSPECTOR SIDEBAR (3D Studio Collapsible Accordion Style) -->
+      <Border x:Name="RightInspectorPanel" Grid.Column="1" Width="328"
+              Background="#0E131B" BorderBrush="#1C2433" BorderThickness="1,0,0,0">
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+          <StackPanel Margin="12" Spacing="8">
+
+            <!-- HERO INSPECTOR HEADER -->
+            <Border Background="#111722" CornerRadius="12" BorderBrush="#1C2433" BorderThickness="1" Padding="12,10" Margin="0,0,0,2">
+              <Grid ColumnDefinitions="Auto,*,Auto">
+                <Border Grid.Column="0" Background="#16A78BFA" BorderBrush="#33A78BFA" BorderThickness="1" CornerRadius="8" Width="30" Height="30" Margin="0,0,10,0" VerticalAlignment="Center">
+                  <icons:MaterialIcon Kind="TuneVariant" Width="15" Height="15" Foreground="#A78BFA" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                  <TextBlock Text="INSPECTOR" FontSize="11.5" FontWeight="Bold" Foreground="#F1F5F9" />
+                  <TextBlock Text="View / Camera / Vertices / Parts" FontSize="9" Foreground="#64748B" Margin="0,1,0,0" />
+                </StackPanel>
+                <Button Grid.Column="2" Click="CollapseInspectorSections_Click" Classes="studio-icon"
+                        Width="26" Height="26" Margin="6,0,0,0" ToolTip.Tip="Collapse all sections">
+                  <icons:MaterialIcon Kind="UnfoldLessHorizontal" Width="14" Height="14" />
+                </Button>
+              </Grid>
+            </Border>
+
+            <!-- SECTION 1: VIEW & COMPARISON -->
+            <StackPanel Spacing="4">
+              <ToggleButton x:Name="SecViewComparison" IsChecked="True" Classes="studio-section">
+                <Grid ColumnDefinitions="Auto,*,Auto" Margin="9,8">
+                  <Border Grid.Column="0" Background="#1638BDF8" CornerRadius="7" Width="26" Height="26" Margin="0,0,9,0" VerticalAlignment="Center">
+                    <icons:MaterialIcon Kind="LayersOutline" Width="14" Height="14" Foreground="#38BDF8" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                  </Border>
+                  <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                    <TextBlock Text="VIEW &amp; COMPARISON" FontSize="10.5" FontWeight="Bold" Foreground="#F1F5F9" />
+                    <TextBlock Text="Layout, diff surfaces &amp; display" FontSize="9" Foreground="#64748B" Margin="0,1,0,0" />
+                  </StackPanel>
+                  <icons:MaterialIcon Grid.Column="2" Classes="studio-chevron" />
+                </Grid>
+              </ToggleButton>
+
+              <Border Background="#111722" BorderBrush="#1C2433" BorderThickness="1" CornerRadius="10" Padding="12"
+                      IsVisible="{Binding #SecViewComparison.IsChecked}">
+                <StackPanel Spacing="10">
+                  <!-- Side-by-side vs Overlay -->
+                  <UniformGrid Columns="2" Height="30">
+                    <ToggleButton x:Name="BtnSideBySide" Classes="chip" IsChecked="True" Margin="0,0,3,0"
+                                  HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Click="SideBySide_Click">
+                      <TextBlock Text="OLD | NEW" FontSize="10.5" FontWeight="SemiBold" />
+                    </ToggleButton>
+                    <ToggleButton x:Name="BtnCombined" Classes="chip" IsChecked="False" Margin="3,0,0,0"
+                                  HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Click="Combined_Click">
+                      <TextBlock Text="Overlay" FontSize="10.5" FontWeight="SemiBold" />
+                    </ToggleButton>
+                  </UniformGrid>
+
+                  <Border Height="1" Background="#182234" />
+
+                  <!-- Surface Diff Filters -->
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="SURFACES" FontSize="9" FontWeight="Bold" Foreground="#64748B" />
+                    <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto">
+                      <CheckBox x:Name="ChkFilterAdded" Grid.Row="0" Grid.Column="0" Classes="studio-compact" IsChecked="True" Click="SurfaceFilter_Click">
+                        <StackPanel Orientation="Horizontal" Spacing="5">
+                          <Ellipse Width="7" Height="7" Fill="#26E666" VerticalAlignment="Center" />
+                          <TextBlock Text="+NEW Added" FontSize="11" VerticalAlignment="Center" />
+                        </StackPanel>
+                      </CheckBox>
+                      <CheckBox x:Name="ChkFilterRemoved" Grid.Row="0" Grid.Column="1" Classes="studio-compact" IsChecked="True" Click="SurfaceFilter_Click">
+                        <StackPanel Orientation="Horizontal" Spacing="5">
+                          <Ellipse Width="7" Height="7" Fill="#FF3340" VerticalAlignment="Center" />
+                          <TextBlock Text="-OLD Removed" FontSize="11" VerticalAlignment="Center" />
+                        </StackPanel>
+                      </CheckBox>
+                      <CheckBox x:Name="ChkFilterContext" Grid.Row="1" Grid.Column="0" Classes="studio-compact" IsChecked="True" Click="SurfaceFilter_Click">
+                        <StackPanel Orientation="Horizontal" Spacing="5">
+                          <Ellipse Width="7" Height="7" Fill="#666E7A" VerticalAlignment="Center" />
+                          <TextBlock Text="Unchanged" FontSize="11" VerticalAlignment="Center" />
+                        </StackPanel>
+                      </CheckBox>
+                      <CheckBox x:Name="ChkFilterAttributes" Grid.Row="1" Grid.Column="1" Classes="studio-compact" IsChecked="True" Click="SurfaceFilter_Click">
+                        <StackPanel Orientation="Horizontal" Spacing="5">
+                          <Ellipse Width="7" Height="7" Fill="#B366FF" VerticalAlignment="Center" />
+                          <TextBlock Text="Attributes" FontSize="11" VerticalAlignment="Center" />
+                        </StackPanel>
+                      </CheckBox>
+                    </Grid>
+                  </StackPanel>
+
+                  <Border Height="1" Background="#182234" />
+
+                  <!-- Display Options -->
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="DISPLAY" FontSize="9" FontWeight="Bold" Foreground="#64748B" />
+                    <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto">
+                      <CheckBox x:Name="ChkWireframe" Grid.Row="0" Grid.Column="0" Classes="studio-compact" Content="Wireframe" Click="WireframeAll_Click" />
+                      <CheckBox x:Name="ChkGrid" Grid.Row="0" Grid.Column="1" Classes="studio-compact" Content="Floor Grid" IsChecked="True" Click="GridAll_Click" />
+                      <CheckBox x:Name="ChkGhost" Grid.Row="1" Grid.Column="0" Classes="studio-compact" Content="Ghost Base" Click="Ghost_Click" />
+                      <CheckBox x:Name="ChkAutoRotate" Grid.Row="1" Grid.Column="1" Classes="studio-compact" Content="Auto-Rotate" Click="AutoRotate_Click" />
+                    </Grid>
+                  </StackPanel>
+                </StackPanel>
+              </Border>
+            </StackPanel>
+
+            <!-- SECTION 2: CAMERA & CAPTURE -->
+            <StackPanel Spacing="4">
+              <ToggleButton x:Name="SecCamera" IsChecked="False" Classes="studio-section">
+                <Grid ColumnDefinitions="Auto,*,Auto" Margin="9,8">
+                  <Border Grid.Column="0" Background="#162DD4BF" CornerRadius="7" Width="26" Height="26" Margin="0,0,9,0" VerticalAlignment="Center">
+                    <icons:MaterialIcon Kind="VideoOutline" Width="14" Height="14" Foreground="#2DD4BF" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                  </Border>
+                  <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                    <TextBlock Text="CAMERA &amp; CAPTURE" FontSize="10.5" FontWeight="Bold" Foreground="#F1F5F9" />
+                    <TextBlock Text="6-axis views, reset &amp; 4K snapshot" FontSize="9" Foreground="#64748B" Margin="0,1,0,0" />
+                  </StackPanel>
+                  <icons:MaterialIcon Grid.Column="2" Classes="studio-chevron" />
+                </Grid>
+              </ToggleButton>
+
+              <Border Background="#111722" BorderBrush="#1C2433" BorderThickness="1" CornerRadius="10" Padding="12"
+                      IsVisible="{Binding #SecCamera.IsChecked}">
+                <StackPanel Spacing="8">
+                  <UniformGrid Columns="6" Height="28">
+                    <Button Classes="subtle" Padding="0" Margin="0,0,2,0" Click="CamFront_Click" ToolTip.Tip="Front (Z+)">
+                      <TextBlock Text="Z+" FontSize="10" FontWeight="Bold" Foreground="#38BDF8" />
+                    </Button>
+                    <Button Classes="subtle" Padding="0" Margin="1,0" Click="CamBack_Click" ToolTip.Tip="Back (Z-)">
+                      <TextBlock Text="Z-" FontSize="10" FontWeight="Bold" Foreground="#94A3B8" />
+                    </Button>
+                    <Button Classes="subtle" Padding="0" Margin="1,0" Click="CamRight_Click" ToolTip.Tip="Right (X+)">
+                      <TextBlock Text="X+" FontSize="10" FontWeight="Bold" Foreground="#F87171" />
+                    </Button>
+                    <Button Classes="subtle" Padding="0" Margin="1,0" Click="CamLeft_Click" ToolTip.Tip="Left (X-)">
+                      <TextBlock Text="X-" FontSize="10" FontWeight="Bold" Foreground="#94A3B8" />
+                    </Button>
+                    <Button Classes="subtle" Padding="0" Margin="1,0" Click="CamTop_Click" ToolTip.Tip="Top (Y+)">
+                      <TextBlock Text="Y+" FontSize="10" FontWeight="Bold" Foreground="#34D399" />
+                    </Button>
+                    <Button Classes="subtle" Padding="0" Margin="2,0,0,0" Click="CamBottom_Click" ToolTip.Tip="Bottom (Y-)">
+                      <TextBlock Text="Y-" FontSize="10" FontWeight="Bold" Foreground="#94A3B8" />
+                    </Button>
+                  </UniformGrid>
+                  <UniformGrid Columns="2" Height="30">
+                    <Button Classes="subtle" Padding="6,4" Margin="0,0,3,0" HorizontalAlignment="Stretch" Click="ResetCameras_Click">
+                      <StackPanel Orientation="Horizontal" Spacing="5" HorizontalAlignment="Center">
+                        <icons:MaterialIcon Kind="CameraRetakeOutline" Width="13" Height="13" Foreground="#38BDF8" />
+                        <TextBlock Text="Reset View" FontSize="10.5" />
+                      </StackPanel>
+                    </Button>
+                    <Button Classes="subtle" Padding="6,4" Margin="3,0,0,0" HorizontalAlignment="Stretch" Click="Snapshot_Click">
+                      <StackPanel Orientation="Horizontal" Spacing="5" HorizontalAlignment="Center">
+                        <icons:MaterialIcon Kind="CameraOutline" Width="13" Height="13" Foreground="#34D399" />
+                        <TextBlock Text="Snapshot 4K" FontSize="10.5" />
+                      </StackPanel>
+                    </Button>
+                  </UniformGrid>
+                </StackPanel>
+              </Border>
+            </StackPanel>
+
+            <!-- SECTION 3: VERTEX INSPECTION -->
+            <StackPanel x:Name="InspectionPanelRoot" Spacing="4">
+              <ToggleButton x:Name="SecVertexInspection" IsChecked="False" Classes="studio-section">
+                <Grid ColumnDefinitions="Auto,*,Auto" Margin="9,8">
+                  <Border Grid.Column="0" Background="#16B366FF" CornerRadius="7" Width="26" Height="26" Margin="0,0,9,0" VerticalAlignment="Center">
+                    <icons:MaterialIcon Kind="VectorPointEdit" Width="14" Height="14" Foreground="#B366FF" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                  </Border>
+                  <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                    <TextBlock Text="VERTEX INSPECTION" FontSize="10.5" FontWeight="Bold" Foreground="#F1F5F9" />
+                    <TextBlock Text="{Binding Summary}" FontSize="9" Foreground="#64748B" Margin="0,1,0,0" />
+                  </StackPanel>
+                  <icons:MaterialIcon Grid.Column="2" Classes="studio-chevron" />
+                </Grid>
+              </ToggleButton>
+
+              <Border Background="#111722" BorderBrush="#1C2433" BorderThickness="1" CornerRadius="10" Padding="12"
+                      IsVisible="{Binding #SecVertexInspection.IsChecked}">
+                <StackPanel Spacing="9">
+                  <StackPanel Spacing="3">
+                    <TextBlock Text="ATTRIBUTE CHANNEL" FontSize="9" FontWeight="Bold" Foreground="#64748B" />
+                    <ComboBox Classes="studio-compact" ItemsSource="{Binding Attributes}" SelectedItem="{Binding Attribute, Mode=TwoWay}" Height="28" />
+                  </StackPanel>
+
+                  <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto">
+                    <CheckBox Grid.Row="0" Grid.Column="0" Classes="studio-compact" Content="Vertex Points" IsChecked="{Binding Vertices, Mode=TwoWay}" />
+                    <CheckBox Grid.Row="0" Grid.Column="1" Classes="studio-compact" Content="Affected Surfaces" IsChecked="{Binding Surfaces, Mode=TwoWay}" />
+                    <CheckBox Grid.Row="1" Grid.Column="0" Classes="studio-compact" Content="Normals" IsChecked="{Binding Normals, Mode=TwoWay}" />
+                    <CheckBox Grid.Row="1" Grid.Column="1" Classes="studio-compact" Content="Mesh Edges" IsChecked="{Binding Edges, Mode=TwoWay}" />
+                    <CheckBox Grid.Row="2" Grid.Column="0" Classes="studio-compact" Content="Changed Only" IsChecked="{Binding ChangedOnly, Mode=TwoWay}" />
+                    <CheckBox Grid.Row="2" Grid.Column="1" Classes="studio-compact" Content="See Through" IsChecked="{Binding ThroughMesh, Mode=TwoWay}" />
+                  </Grid>
+
+                  <Border Height="1" Background="#182234" />
+
+                  <StackPanel Spacing="2">
+                    <Grid ColumnDefinitions="*,Auto">
+                      <TextBlock Grid.Column="0" Text="Point Size" FontSize="10" Foreground="#94A3B8" />
+                      <TextBlock Grid.Column="1" Text="{Binding PointSize, StringFormat='{}{0:0.0} px'}" FontSize="9.5" FontFamily="Consolas" Foreground="#CBD5E1" />
+                    </Grid>
+                    <Slider Classes="studio-hud" Minimum="1" Maximum="14" Value="{Binding PointSize, Mode=TwoWay}" />
+                  </StackPanel>
+
+                  <StackPanel Spacing="2">
+                    <Grid ColumnDefinitions="*,Auto">
+                      <TextBlock Grid.Column="0" Text="Normal Length" FontSize="10" Foreground="#94A3B8" />
+                      <TextBlock Grid.Column="1" Text="{Binding NormalLength, StringFormat='{}{0:0.0}'}" FontSize="9.5" FontFamily="Consolas" Foreground="#CBD5E1" />
+                    </Grid>
+                    <Slider Classes="studio-hud" Minimum="0.5" Maximum="20" Value="{Binding NormalLength, Mode=TwoWay}" />
+                  </StackPanel>
+
+                  <Button Classes="accent" Content="Focus Affected Vertices" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                          Padding="8,6" FontSize="11" Click="FocusInspection_Click" />
+                </StackPanel>
+              </Border>
+            </StackPanel>
+
+            <!-- SECTION 4: MESH PARTS -->
+            <StackPanel Spacing="4">
+              <ToggleButton x:Name="SecMeshParts" IsChecked="True" Classes="studio-section">
+                <Grid ColumnDefinitions="Auto,*,Auto,Auto" Margin="9,8">
+                  <Border Grid.Column="0" Background="#16F59E0B" CornerRadius="7" Width="26" Height="26" Margin="0,0,9,0" VerticalAlignment="Center">
+                    <icons:MaterialIcon Kind="CubeScan" Width="14" Height="14" Foreground="#F59E0B" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                  </Border>
+                  <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                    <TextBlock Text="MESH PARTS" FontSize="10.5" FontWeight="Bold" Foreground="#F1F5F9" />
+                    <TextBlock Text="Toggle visibility &amp; focus submeshes" FontSize="9" Foreground="#64748B" Margin="0,1,0,0" />
+                  </StackPanel>
+                  <Border Grid.Column="2" Background="#1A38BDF8" BorderBrush="#3338BDF8" BorderThickness="1" CornerRadius="6" Padding="6,1" Margin="0,0,6,0" VerticalAlignment="Center">
+                    <TextBlock x:Name="TxtPartsCount" Text="0" FontSize="9.5" FontWeight="Bold" FontFamily="Consolas" Foreground="#38BDF8" />
+                  </Border>
+                  <icons:MaterialIcon Grid.Column="3" Classes="studio-chevron" />
+                </Grid>
+              </ToggleButton>
+
+              <Border Background="#111722" BorderBrush="#1C2433" BorderThickness="1" CornerRadius="10" Padding="10"
+                      IsVisible="{Binding #SecMeshParts.IsChecked}">
+                <StackPanel Spacing="8">
+                  <Grid ColumnDefinitions="*,Auto,Auto">
+                    <TextBlock Grid.Column="0" Text="SUBMESHES" FontSize="9" FontWeight="Bold" Foreground="#64748B" VerticalAlignment="Center" />
+                    <Button Grid.Column="1" Classes="studio-small-text" Content="Show All" Padding="8,3" Margin="0,0,4,0" Click="ShowAllParts_Click" />
+                    <Button Grid.Column="2" Classes="studio-small-text" Content="Hide All" Padding="8,3" Click="HideAllParts_Click" />
+                  </Grid>
+
+                  <ItemsControl x:Name="MeshPartsList">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate>
+                        <Border Background="#0B0F17" BorderBrush="#1C2433" BorderThickness="1" CornerRadius="7" Padding="8,6" Margin="0,0,0,4">
+                          <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+                            <CheckBox Grid.Column="0" IsChecked="{Binding IsVisible, Mode=TwoWay}" Click="MeshPartCheck_Click" Margin="0,0,7,0" VerticalAlignment="Center" />
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
+                              <TextBlock Text="{Binding Name}" FontSize="11" FontWeight="SemiBold" Foreground="#E2E8F0" TextTrimming="CharacterEllipsis" />
+                              <TextBlock Text="{Binding DeltaText}" FontSize="9" FontFamily="Consolas, monospace" Foreground="#64748B" IsVisible="{Binding HasDelta}" />
+                            </StackPanel>
+                            <Border Grid.Column="2" Background="#162032" CornerRadius="4" Padding="5,2" Margin="6,0" VerticalAlignment="Center">
+                              <TextBlock Text="{Binding StatusLabel}" FontSize="8.5" FontWeight="Bold" Foreground="{Binding StatusBrush}" />
+                            </Border>
+                            <Button Grid.Column="3" Classes="studio-icon" Width="22" Height="22" Padding="0" Tag="{Binding Name}" Click="FocusPart_Click" ToolTip.Tip="Focus Camera on Part">
+                              <icons:MaterialIcon Kind="CrosshairsGps" Width="13" Height="13" Foreground="#38BDF8" />
+                            </Button>
+                          </Grid>
+                        </Border>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </StackPanel>
+              </Border>
+            </StackPanel>
+
+          </StackPanel>
+        </ScrollViewer>
+      </Border>
+    </Grid>
+
+    <!-- 3. STATUS BAR + COLOR LEGEND -->
+    <Border Grid.Row="2" Background="#0B0F15" BorderBrush="#1C2433" BorderThickness="0,1,0,0" Padding="18,5">
+      <Grid ColumnDefinitions="Auto,*,Auto">
+        <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+          <StackPanel Orientation="Horizontal" Spacing="5">
+            <Ellipse Width="7" Height="7" Fill="#26E666" VerticalAlignment="Center" />
+            <TextBlock Text="Added (+NEW)" FontSize="10" Foreground="#94A3B8" VerticalAlignment="Center" />
+          </StackPanel>
+          <StackPanel Orientation="Horizontal" Spacing="5">
+            <Ellipse Width="7" Height="7" Fill="#FF3340" VerticalAlignment="Center" />
+            <TextBlock Text="Removed (-OLD)" FontSize="10" Foreground="#94A3B8" VerticalAlignment="Center" />
+          </StackPanel>
+          <StackPanel Orientation="Horizontal" Spacing="5">
+            <Ellipse Width="7" Height="7" Fill="#666E7A" VerticalAlignment="Center" />
+            <TextBlock Text="Unchanged" FontSize="10" Foreground="#94A3B8" VerticalAlignment="Center" />
+          </StackPanel>
+          <StackPanel Orientation="Horizontal" Spacing="5">
+            <Ellipse Width="7" Height="7" Fill="#B366FF" VerticalAlignment="Center" />
+            <TextBlock Text="Vertex Attributes" FontSize="10" Foreground="#94A3B8" VerticalAlignment="Center" />
+          </StackPanel>
+        </StackPanel>
+        <TextBlock Grid.Column="1" Text="Left Drag: Orbit · Right/Middle Drag: Pan · Wheel: Zoom · Sync Cameras: Active" FontSize="10" Foreground="#64748B" HorizontalAlignment="Center" VerticalAlignment="Center" />
+        <TextBlock Grid.Column="2" Text="OpenGL 3D · Silk.NET" FontSize="10" Foreground="#64748B" VerticalAlignment="Center" />
+      </Grid>
+    </Border>
+  </Grid>
+</Window>

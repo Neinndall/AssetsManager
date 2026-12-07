@@ -3,9 +3,9 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using System.Threading;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
-using System.Windows.Media.Media3D;
+using Avalonia.Media;
+using Avalonia.Media.Imaging;
+using AssetsManager.Utils.Viewport;
 using AssetsManager.Services.Viewer.Animation;
 using AssetsManager.Services.Viewer.Resolvers;
 using AssetsManager.Services.Viewer.Runtime;
@@ -271,16 +271,16 @@ public sealed class CharacterPbrGpuTests
             byte? emissive = null, bool pbr = true, bool lateEmissive = false,
             CharacterOutlineDefinition outline = null, bool hidden = false, bool outlinesEnabled = true)
         {
-            BitmapSource Bitmap(params byte[] bytes)
+            Bitmap Bitmap(params byte[] bytes)
             {
-                var bitmap = BitmapSource.Create(1, 1, 96, 96, PixelFormats.Bgra32, null, bytes, 4);
+                var bitmap = AvaloniaTestBitmapHelpers.CreateBgra32Bitmap(1, 1, bytes, 4);
                 bitmap.Freeze(); return bitmap;
             }
-            var textures = new Dictionary<string, BitmapSource> { ["base"] = Bitmap(26, 71, 153, 255), ["rma"] = Bitmap(occlusion, 0, 128, 255) };
+            var textures = new Dictionary<string, Bitmap> { ["base"] = Bitmap(26, 71, 153, 255), ["rma"] = Bitmap(occlusion, 0, 128, 255) };
             if (emissive.HasValue) textures["emissive"] = Bitmap(0, emissive.Value, 0, 255);
             textures["mask"] = Bitmap(0, 128, 0, 255);
             string arrivingKey = lateEmissive ? "emissive" : "rma";
-            BitmapSource arriving = textures[arrivingKey];
+            Bitmap arriving = textures[arrivingKey];
             if (late || lateEmissive) textures.Remove(arrivingKey);
             void Arrive()
             {
@@ -319,7 +319,7 @@ public sealed class CharacterPbrGpuTests
                 {
                     Positions = new Point3DCollection(positions.Select(p => new Point3D(p.X,p.Y,p.Z))),
                     Normals = new Vector3DCollection(normals.Select(n => new Vector3D(n.X,n.Y,n.Z))),
-                    TextureCoordinates = new System.Windows.Media.PointCollection(uv.Select(p => new System.Windows.Point(p.X,p.Y))),
+                    TextureCoordinates = new AssetsManager.Utils.Viewport.PointCollection(uv.Select(p => new Avalonia.Point(p.X,p.Y))),
                     TriangleIndices = new Int32Collection(indices.Select(i => (int)i))
                 };
                 using var model = new SceneModel();

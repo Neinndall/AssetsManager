@@ -329,7 +329,7 @@ namespace AssetsManager.Tests.xUnit.Services.Explorer
                 var thumbnail = await provider.GetDiffThumbnailAsync(diff, null, null, 256);
 
                 Assert.NotNull(thumbnail);
-                Assert.True(thumbnail.IsFrozen);
+                Assert.True(thumbnail.Size.Width > 0 && thumbnail.Size.Height > 0);
             }
             finally
             {

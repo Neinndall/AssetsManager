@@ -4,8 +4,8 @@ using System.IO;
 using System.Linq;
 using System.Numerics;
 using System.Threading;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
+using Avalonia.Media;
+using Avalonia.Media.Imaging;
 using AssetsManager.Services.Viewer.Rendering;
 using AssetsManager.Services.Viewer.Resolvers;
 using AssetsManager.Tests.Support;
@@ -50,9 +50,9 @@ public sealed class CharacterPbrTranslatedGpuTests(ITestOutputHelper output)
                 using var context = new HiddenWglContext();
                 using var gl = GL.GetApi(context.GetProcAddress);
                 using var draw = new SkinSubmeshRenderer(gl, InstalledSkins.Settings(install), null);
-                BitmapSource Bitmap(byte r, byte g, byte b)
+                Bitmap Bitmap(byte r, byte g, byte b)
                 {
-                    var bitmap = BitmapSource.Create(1,1,96,96,PixelFormats.Bgra32,null,new byte[] { b,g,r,255 },4);
+                    var bitmap = AvaloniaTestBitmapHelpers.CreateBgra32Bitmap(1, 1, new byte[] { b, g,r,255 },4);
                     bitmap.Freeze(); return bitmap;
                 }
                 var original = ModelMaterialDefinition.TextureOnly("base") with { Pbr = new("rma","normal") };
@@ -68,7 +68,7 @@ public sealed class CharacterPbrTranslatedGpuTests(ITestOutputHelper output)
                     var asset = new MapCharacterAssetData(new("test",null,null,1,Array.Empty<string>(),0),
                         rotateTangent ? mesh with { Tangents = Enumerable.Repeat(new Vector4(0,1,0,1),4).ToArray() } : mesh,null,
                         new SknMaterialTextureResolution(material,new Dictionary<string,ModelMaterialDefinition>()),
-                        new Dictionary<string,BitmapSource> { ["base"] = Bitmap(153,71,26), ["rma"] = Bitmap(128,metal,255), ["normal"] = Bitmap(normalX,128,255) },null);
+                        new Dictionary<string,Bitmap> { ["base"] = Bitmap(153,71,26), ["rma"] = Bitmap(128,metal,255), ["normal"] = Bitmap(normalX,128,255) },null);
                     var result = draw.Render(asset,range,material);
                     Assert.True(result.Bound); Assert.True(result.Covered > 20);
                     Assert.Equal(0,result.NonFinite); Assert.Empty(result.MissingTextures);

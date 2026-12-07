@@ -1,0 +1,186 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:icons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+             x:Class="AssetsManager.Views.Help.DocumentationView">
+
+  <StackPanel Spacing="18" HorizontalAlignment="Stretch">
+    <!-- SECTION HEADER -->
+    <Border BorderBrush="#1C2433" BorderThickness="0,0,0,1" Padding="0,0,0,10">
+      <StackPanel Orientation="Horizontal" Spacing="10">
+        <icons:MaterialIcon Kind="BookOpenVariant" Width="18" Height="18" Foreground="#38BDF8" VerticalAlignment="Center" />
+        <StackPanel VerticalAlignment="Center">
+          <TextBlock Text="TECHNICAL DOCUMENTATION" FontSize="12" FontWeight="Bold" Foreground="#F1F5F9" />
+          <TextBlock Text="Essential guides and modules to master AssetsManager" FontSize="10.5" Foreground="#64748B" />
+        </StackPanel>
+      </StackPanel>
+    </Border>
+
+    <!-- CORE MODULES GRID (ALL 6) -->
+    <TextBlock Text="CORE MODULES" Classes="section-title" Margin="2,0,0,-6" />
+
+    <UniformGrid Columns="2">
+      <!-- WAD Comparator -->
+      <Border Classes="panel" Padding="18" Margin="0,0,6,10">
+        <StackPanel Spacing="10">
+          <StackPanel Orientation="Horizontal" Spacing="12">
+            <Border Background="#241D0E" BorderBrush="#4D3B12" BorderThickness="1" CornerRadius="9" Width="38" Height="38">
+              <icons:MaterialIcon Kind="FileCompare" Width="20" Height="20" Foreground="#F59E0B" HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Border>
+            <TextBlock Text="WAD Comparator" FontSize="13.5" FontWeight="SemiBold" Foreground="#F1F5F9" VerticalAlignment="Center" />
+          </StackPanel>
+          <TextBlock Text="Differential analysis between patch archives. Features Image Diff, 3D Mesh Skn Diff, and BIN/JSON tree comparison with automated backup packaging." FontSize="12" Foreground="#94A3B8" TextWrapping="Wrap" LineHeight="19" />
+        </StackPanel>
+      </Border>
+
+      <!-- Archive Explorer -->
+      <Border Classes="panel" Padding="18" Margin="6,0,0,10">
+        <StackPanel Spacing="10">
+          <StackPanel Orientation="Horizontal" Spacing="12">
+            <Border Background="#0D2820" BorderBrush="#1A4D3E" BorderThickness="1" CornerRadius="9" Width="38" Height="38">
+              <icons:MaterialIcon Kind="FolderSearchOutline" Width="20" Height="20" Foreground="#34D399" HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Border>
+            <TextBlock Text="Archive Explorer" FontSize="13.5" FontWeight="SemiBold" Foreground="#F1F5F9" VerticalAlignment="Center" />
+          </StackPanel>
+          <TextBlock Text="High-performance archive navigation and extraction. Features BIN property tree exploration, audio event linkage, and instant texture rendering." FontSize="12" Foreground="#94A3B8" TextWrapping="Wrap" LineHeight="19" />
+        </StackPanel>
+      </Border>
+
+      <!-- Model Viewer & 3D Studio -->
+      <Border Classes="panel" Padding="18" Margin="0,0,6,10">
+        <StackPanel Spacing="10">
+          <StackPanel Orientation="Horizontal" Spacing="12">
+            <Border Background="#1B1633" BorderBrush="#352B63" BorderThickness="1" CornerRadius="9" Width="38" Height="38">
+              <icons:MaterialIcon Kind="CubeOutline" Width="20" Height="20" Foreground="#818CF8" HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Border>
+            <TextBlock Text="Model Viewer &amp; 3D Studio" FontSize="13.5" FontWeight="SemiBold" Foreground="#F1F5F9" VerticalAlignment="Center" />
+          </StackPanel>
+          <TextBlock Text="Explore models and chromas, or open 3D Studio to inspect characters, animations, maps and visual effects with scene controls and timeline playback." FontSize="12" Foreground="#94A3B8" TextWrapping="Wrap" LineHeight="19" />
+        </StackPanel>
+      </Border>
+
+      <!-- Hash Lab -->
+      <Border Classes="panel" Padding="18" Margin="6,0,0,10">
+        <StackPanel Spacing="10">
+          <StackPanel Orientation="Horizontal" Spacing="12">
+            <Border Background="#0C2629" BorderBrush="#164E54" BorderThickness="1" CornerRadius="9" Width="38" Height="38">
+              <icons:MaterialIcon Kind="FlaskOutline" Width="20" Height="20" Foreground="#2DD4BF" HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Border>
+            <TextBlock Text="Hash Lab" FontSize="13.5" FontWeight="SemiBold" Foreground="#F1F5F9" VerticalAlignment="Center" />
+          </StackPanel>
+          <TextBlock Text="Deterministic hash guessing and cryptanalysis engine for Game, LCU, BIN, and RST hashes powered by token dictionaries and schemas." FontSize="12" Foreground="#94A3B8" TextWrapping="Wrap" LineHeight="19" />
+        </StackPanel>
+      </Border>
+
+      <!-- Monitor & Versions -->
+      <Border Classes="panel" Padding="18" Margin="0,0,6,0">
+        <StackPanel Spacing="10">
+          <StackPanel Orientation="Horizontal" Spacing="12">
+            <Border Background="#28121B" BorderBrush="#5B1B30" BorderThickness="1" CornerRadius="9" Width="38" Height="38">
+              <icons:MaterialIcon Kind="Radar" Width="20" Height="20" Foreground="#F43F5E" HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Border>
+            <TextBlock Text="Monitor &amp; Versions" FontSize="13.5" FontWeight="SemiBold" Foreground="#F1F5F9" VerticalAlignment="Center" />
+          </StackPanel>
+          <TextBlock Text="Surveillance dashboard for PBE and CDN assets. High-speed RMAN manifest patching, live server status, and automated snapshot backup management." FontSize="12" Foreground="#94A3B8" TextWrapping="Wrap" LineHeight="19" />
+        </StackPanel>
+      </Border>
+
+      <!-- Audio & News Hub -->
+      <Border Classes="panel" Padding="18" Margin="6,0,0,0">
+        <StackPanel Spacing="10">
+          <StackPanel Orientation="Horizontal" Spacing="12">
+            <Border Background="#0E2438" BorderBrush="#1C3D5A" BorderThickness="1" CornerRadius="9" Width="38" Height="38">
+              <icons:MaterialIcon Kind="NewspaperVariantOutline" Width="20" Height="20" Foreground="#38BDF8" HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Border>
+            <TextBlock Text="Audio &amp; News Hub" FontSize="13.5" FontWeight="SemiBold" Foreground="#F1F5F9" VerticalAlignment="Center" />
+          </StackPanel>
+          <TextBlock Text="Decrypt and play embedded Wwise audio bank events (BNK/WPK) alongside an integrated surveillance feed for official patch notes and esports." FontSize="12" Foreground="#94A3B8" TextWrapping="Wrap" LineHeight="19" />
+        </StackPanel>
+      </Border>
+    </UniformGrid>
+
+    <!-- QUICK START GUIDE TIMELINE -->
+    <TextBlock Text="QUICK START GUIDE" Classes="section-title" Margin="2,6,0,-6" />
+
+    <Border Classes="panel" Padding="24">
+      <Grid>
+        <Border HorizontalAlignment="Left" Width="2" Background="#1C2433" Margin="17,20,0,20" />
+
+        <StackPanel Spacing="22">
+          <!-- Step 1 -->
+          <Grid ColumnDefinitions="36,*">
+            <Border Grid.Column="0" Width="36" Height="36" CornerRadius="18" Background="#0E131B" BorderBrush="#38BDF8" BorderThickness="2">
+              <TextBlock Text="1" FontWeight="Bold" Foreground="#F1F5F9" HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Border>
+            <StackPanel Grid.Column="1" Margin="18,0,0,0" VerticalAlignment="Center" Spacing="3">
+              <TextBlock Text="Environment &amp; Client Setup" FontSize="13.5" FontWeight="SemiBold" Foreground="#F1F5F9" />
+              <TextBlock Text="Navigate to Settings and configure your game paths. Use the 'Preferred Client' option to automate WAD discovery and target installations." FontSize="12" Foreground="#94A3B8" TextWrapping="Wrap" LineHeight="19" />
+            </StackPanel>
+          </Grid>
+
+          <!-- Step 2 -->
+          <Grid ColumnDefinitions="36,*">
+            <Border Grid.Column="0" Width="36" Height="36" CornerRadius="18" Background="#0E131B" BorderBrush="#38BDF8" BorderThickness="2">
+              <TextBlock Text="2" FontWeight="Bold" Foreground="#F1F5F9" HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Border>
+            <StackPanel Grid.Column="1" Margin="18,0,0,0" VerticalAlignment="Center" Spacing="3">
+              <TextBlock Text="Asset Surveillance &amp; Updates" FontSize="13.5" FontWeight="SemiBold" Foreground="#F1F5F9" />
+              <TextBlock Text="The app periodically checks for PBE status and manifest updates. Check the Monitor Dashboard for versioning and server health alerts." FontSize="12" Foreground="#94A3B8" TextWrapping="Wrap" LineHeight="19" />
+            </StackPanel>
+          </Grid>
+
+          <!-- Step 3 -->
+          <Grid ColumnDefinitions="36,*">
+            <Border Grid.Column="0" Width="36" Height="36" CornerRadius="18" Background="#0E131B" BorderBrush="#38BDF8" BorderThickness="2">
+              <TextBlock Text="3" FontWeight="Bold" Foreground="#F1F5F9" HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Border>
+            <StackPanel Grid.Column="1" Margin="18,0,0,0" VerticalAlignment="Center" Spacing="3">
+              <TextBlock Text="Differential Analysis &amp; Extraction" FontSize="13.5" FontWeight="SemiBold" Foreground="#F1F5F9" />
+              <TextBlock Text="Use the WAD Comparator to isolate changes between versions, explore assets with Archive Explorer, or run deterministic cracking in Hash Lab." FontSize="12" Foreground="#94A3B8" TextWrapping="Wrap" LineHeight="19" />
+            </StackPanel>
+          </Grid>
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <!-- PRO TIPS (ALL 3) -->
+    <TextBlock Text="PRO TIPS" Classes="section-title" Margin="2,6,0,-6" />
+
+    <StackPanel Spacing="10">
+      <Border Classes="panel" Padding="16">
+        <Grid ColumnDefinitions="Auto,*">
+          <Border Grid.Column="0" Background="#241D0E" BorderBrush="#4D3B12" BorderThickness="1" CornerRadius="9" Width="40" Height="40" Margin="0,0,16,0" VerticalAlignment="Top">
+            <icons:MaterialIcon Kind="LightbulbOnOutline" Width="20" Height="20" Foreground="#F59E0B" HorizontalAlignment="Center" VerticalAlignment="Center" />
+          </Border>
+          <StackPanel Grid.Column="1" Spacing="3">
+            <TextBlock Text="Smart Extraction" FontSize="13" FontWeight="SemiBold" Foreground="#F1F5F9" />
+            <TextBlock Text="Use 'Save Selected' in Explorer to automatically convert textures to PNG and data files to JSON while preserving original folder structures." FontSize="12" Foreground="#94A3B8" TextWrapping="Wrap" LineHeight="19" />
+          </StackPanel>
+        </Grid>
+      </Border>
+
+      <Border Classes="panel" Padding="16">
+        <Grid ColumnDefinitions="Auto,*">
+          <Border Grid.Column="0" Background="#0C2629" BorderBrush="#164E54" BorderThickness="1" CornerRadius="9" Width="40" Height="40" Margin="0,0,16,0" VerticalAlignment="Top">
+            <icons:MaterialIcon Kind="FlaskOutline" Width="20" Height="20" Foreground="#2DD4BF" HorizontalAlignment="Center" VerticalAlignment="Center" />
+          </Border>
+          <StackPanel Grid.Column="1" Spacing="3">
+            <TextBlock Text="Targeted Cryptanalysis" FontSize="13" FontWeight="SemiBold" Foreground="#F1F5F9" />
+            <TextBlock Text="In Hash Lab, select specific attack algorithms or sub-methods to target unknown BIN entries, fields, or RST hashes with maximum speed." FontSize="12" Foreground="#94A3B8" TextWrapping="Wrap" LineHeight="19" />
+          </StackPanel>
+        </Grid>
+      </Border>
+
+      <Border Classes="panel" Padding="16">
+        <Grid ColumnDefinitions="Auto,*">
+          <Border Grid.Column="0" Background="#0D2820" BorderBrush="#1A4D3E" BorderThickness="1" CornerRadius="9" Width="40" Height="40" Margin="0,0,16,0" VerticalAlignment="Top">
+            <icons:MaterialIcon Kind="CloudSyncOutline" Width="20" Height="20" Foreground="#34D399" HorizontalAlignment="Center" VerticalAlignment="Center" />
+          </Border>
+          <StackPanel Grid.Column="1" Spacing="3">
+            <TextBlock Text="Always Synced" FontSize="13" FontWeight="SemiBold" Foreground="#F1F5F9" />
+            <TextBlock Text="The app periodically checks for PBE status and asset changes in the background automatically, keeping you informed without interruptions." FontSize="12" Foreground="#94A3B8" TextWrapping="Wrap" LineHeight="19" />
+          </StackPanel>
+        </Grid>
+      </Border>
+    </StackPanel>
+  </StackPanel>
+</UserControl>

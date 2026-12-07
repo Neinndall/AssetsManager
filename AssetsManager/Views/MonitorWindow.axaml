@@ -1,0 +1,77 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:icons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+             x:Class="AssetsManager.Views.MonitorWindow">
+
+  <Grid RowDefinitions="Auto,Auto,*">
+    <!-- HERO HEADER -->
+    <Border Grid.Row="0" Classes="hero" Margin="4,0,4,12">
+      <Grid ColumnDefinitions="Auto,*">
+        <Border Grid.Column="0" Background="#0D2820" BorderBrush="#1A4D3E" BorderThickness="1" CornerRadius="10" Width="44" Height="44" Margin="0,0,14,0">
+          <icons:MaterialIcon Kind="Radar" Width="22" Height="22" Foreground="#34D399" HorizontalAlignment="Center" VerticalAlignment="Center" />
+        </Border>
+        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+          <TextBlock Text="Monitor Suite" FontSize="20" FontWeight="SemiBold" Foreground="#F1F5F9" />
+          <TextBlock Text="Server availability, local catalogs, RMAN versions, backups and Riot API in one place." FontSize="12" Foreground="#94A3B8" />
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <!-- FULL-WIDTH 7-COLUMN MONITOR SUB-NAVIGATION BAR -->
+    <Border Grid.Row="1" Classes="panel" Padding="6" Margin="4,0,4,14">
+      <UniformGrid Columns="7">
+        <Button x:Name="TabDashboard" Classes="pill active" Tag="Dashboard" Click="TabButton_Click" Margin="2" Padding="6,9" CornerRadius="7" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center">
+          <StackPanel Spacing="4" HorizontalAlignment="Center">
+            <icons:MaterialIcon Kind="Radar" Width="17" Height="17" HorizontalAlignment="Center" />
+            <TextBlock Text="Dashboard" FontSize="11" HorizontalAlignment="Center" />
+          </StackPanel>
+        </Button>
+
+        <Button x:Name="TabFileWatcher" Classes="pill" Tag="Watcher" Click="TabButton_Click" Margin="2" Padding="6,9" CornerRadius="7" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center">
+          <StackPanel Spacing="4" HorizontalAlignment="Center">
+            <icons:MaterialIcon Kind="EyeOutline" Width="17" Height="17" HorizontalAlignment="Center" />
+            <TextBlock Text="Watcher" FontSize="11" HorizontalAlignment="Center" />
+          </StackPanel>
+        </Button>
+
+        <Button x:Name="TabHistory" Classes="pill" Tag="History" Click="TabButton_Click" Margin="2" Padding="6,9" CornerRadius="7" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center">
+          <StackPanel Spacing="4" HorizontalAlignment="Center">
+            <icons:MaterialIcon Kind="History" Width="17" Height="17" HorizontalAlignment="Center" />
+            <TextBlock Text="History" FontSize="11" HorizontalAlignment="Center" />
+          </StackPanel>
+        </Button>
+
+        <Button x:Name="TabAssetTracker" Classes="pill" Tag="Tracker" Click="TabButton_Click" Margin="2" Padding="6,9" CornerRadius="7" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center">
+          <StackPanel Spacing="4" HorizontalAlignment="Center">
+            <icons:MaterialIcon Kind="CrosshairsGps" Width="17" Height="17" HorizontalAlignment="Center" />
+            <TextBlock Text="Tracker" FontSize="11" HorizontalAlignment="Center" />
+          </StackPanel>
+        </Button>
+
+        <Button x:Name="TabVersions" Classes="pill" Tag="Versions" Click="TabButton_Click" Margin="2" Padding="6,9" CornerRadius="7" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center">
+          <StackPanel Spacing="4" HorizontalAlignment="Center">
+            <icons:MaterialIcon Kind="LayersOutline" Width="17" Height="17" HorizontalAlignment="Center" />
+            <TextBlock Text="Versions" FontSize="11" HorizontalAlignment="Center" />
+          </StackPanel>
+        </Button>
+
+        <Button x:Name="TabBackups" Classes="pill" Tag="Backups" Click="TabButton_Click" Margin="2" Padding="6,9" CornerRadius="7" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center">
+          <StackPanel Spacing="4" HorizontalAlignment="Center">
+            <icons:MaterialIcon Kind="ServerOutline" Width="17" Height="17" HorizontalAlignment="Center" />
+            <TextBlock Text="Backups" FontSize="11" HorizontalAlignment="Center" />
+          </StackPanel>
+        </Button>
+
+        <Button x:Name="TabApi" Classes="pill" Tag="Api" Click="TabButton_Click" Margin="2" Padding="6,9" CornerRadius="7" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center">
+          <StackPanel Spacing="4" HorizontalAlignment="Center">
+            <icons:MaterialIcon Kind="Api" Width="17" Height="17" HorizontalAlignment="Center" />
+            <TextBlock Text="API Center" FontSize="11" HorizontalAlignment="Center" />
+          </StackPanel>
+        </Button>
+      </UniformGrid>
+    </Border>
+
+    <!-- TAB CONTENT AREA -->
+    <ContentControl x:Name="MonitorContentArea" Grid.Row="2" Margin="4,0,4,0" />
+  </Grid>
+</UserControl>

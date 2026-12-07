@@ -1,5 +1,5 @@
 using System;
-using System.Windows;
+using Avalonia.Threading;
 using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
@@ -96,11 +96,12 @@ namespace AssetsManager.Services.Explorer.Tree
 
         private static Task RunOnUiThreadAsync(Action action)
         {
-            if (Application.Current?.Dispatcher != null)
-                return Application.Current.Dispatcher.InvokeAsync(action).Task;
-
-            action();
-            return Task.CompletedTask;
+            if (Dispatcher.UIThread.CheckAccess())
+            {
+                action();
+                return Task.CompletedTask;
+            }
+            return Dispatcher.UIThread.InvokeAsync(action).GetTask();
         }
 
         public async Task ExpandAudioBankAsync(FileSystemNodeModel clickedNode, ObservableRangeCollection<FileSystemNodeModel> rootNodes, string currentRootPath, string newLolPath = null, string oldLolPath = null)

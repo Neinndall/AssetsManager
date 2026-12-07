@@ -2,7 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel; // Added for INotifyPropertyChanged
-using System.Runtime.CompilerServices; // Added for CallerMemberName
+using System.Runtime.CompilerServices;
+using Avalonia.Media;
 using AssetsManager.Views.Models.Wad;
 using AssetsManager.Utils;
 using AssetsManager.Utils.Framework;
@@ -165,6 +166,17 @@ namespace AssetsManager.Views.Models.Dialogs.Controls
         public int DiffCount { get; set; }
         private string _typeNameWithCount;
         public string TypeNameWithCount => _typeNameWithCount ?? (_typeNameWithCount = $"{Type} ({DiffCount})");
+
+        public MaterialIconKind TypeIconKind => Type switch
+        {
+            ChunkDiffType.New => MaterialIconKind.PlusCircleOutline,
+            ChunkDiffType.Modified => MaterialIconKind.PencilCircleOutline,
+            ChunkDiffType.Removed => MaterialIconKind.MinusCircleOutline,
+            ChunkDiffType.Renamed => MaterialIconKind.SwapHorizontalCircleOutline,
+            _ => MaterialIconKind.FileOutline
+        };
+
+        public IBrush TypeBrush => DiffTypeBrushHelper.GetBrush(Type);
         public ObservableRangeCollection<SerializableChunkDiff> Diffs { get; set; } = new ObservableRangeCollection<SerializableChunkDiff>();
     }
 
@@ -190,8 +202,27 @@ namespace AssetsManager.Views.Models.Dialogs.Controls
         public long SizeDiff { get; set; }
         public SerializableChunkDiff Diff { get; set; }
         public MaterialIconKind IconKind { get; set; }
+        public IBrush TypeBrush => DiffTypeBrushHelper.GetBrush(Type);
         private string _sizeDiffText;
         public string SizeDiffText => _sizeDiffText ?? (_sizeDiffText = (SizeDiff >= 0 ? "+" : "") + FormatUtils.FormatSize(Math.Abs(SizeDiff)));
+    }
+
+    internal static class DiffTypeBrushHelper
+    {
+        private static readonly IBrush NewBrush = new SolidColorBrush(Color.Parse("#34D399"));
+        private static readonly IBrush ModifiedBrush = new SolidColorBrush(Color.Parse("#38BDF8"));
+        private static readonly IBrush RemovedBrush = new SolidColorBrush(Color.Parse("#F87171"));
+        private static readonly IBrush RenamedBrush = new SolidColorBrush(Color.Parse("#F59E0B"));
+        private static readonly IBrush DefaultBrush = new SolidColorBrush(Color.Parse("#94A3B8"));
+
+        public static IBrush GetBrush(ChunkDiffType type) => type switch
+        {
+            ChunkDiffType.New => NewBrush,
+            ChunkDiffType.Modified => ModifiedBrush,
+            ChunkDiffType.Removed => RemovedBrush,
+            ChunkDiffType.Renamed => RenamedBrush,
+            _ => DefaultBrush
+        };
     }
 
     public class TopWadImpact

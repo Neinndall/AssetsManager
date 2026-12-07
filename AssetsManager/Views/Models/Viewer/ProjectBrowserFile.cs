@@ -1,6 +1,6 @@
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
-using System.Windows.Media.Imaging;
+using Avalonia.Media.Imaging;
 using AssetsManager.Views.Helpers;
 using Material.Icons;
 
@@ -18,8 +18,8 @@ namespace AssetsManager.Views.Models.Viewer
             Utils.SupportedFileTypes.Is3D(FullPath) ? MaterialIconKind.CubeOutline : MaterialIconKind.FileOutline;
         public string IconColor => IsDirectory ? "#FFC107" : Utils.SupportedFileTypes.IsImage(FullPath) ? "#BA36CC" :
             Utils.SupportedFileTypes.Is3D(FullPath) ? "#00D7A0" : "#6C8AFF";
-        private BitmapSource _thumbnail;
-        public BitmapSource Thumbnail
+        private Bitmap _thumbnail;
+        public Bitmap Thumbnail
         {
             get => _thumbnail;
             internal set { _thumbnail = value; OnPropertyChanged(); OnPropertyChanged(nameof(HasThumbnail)); }

@@ -5,9 +5,9 @@ using System.Runtime.ExceptionServices;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
-using System.Windows.Media.Media3D;
+using Avalonia.Media;
+using Avalonia.Media.Imaging;
+using AssetsManager.Utils.Viewport;
 using AssetsManager.Services.Viewer.Rendering;
 using AssetsManager.Services.Viewer.Resources;
 using AssetsManager.Services.Viewer.Vfx.Rendering;
@@ -32,15 +32,14 @@ public sealed class GroundAppearanceTests
     public void LogoSizePreservesAspectAndClampsWithoutResampling(
         int width, int height, double scale, double expectedWidth, double expectedHeight) => RunSta(() =>
     {
-        BitmapSource logo = BitmapSource.Create(width, height, 96, 96, PixelFormats.Bgra32,
-            null, new byte[width * height * 4], width * 4);
+        Bitmap logo = AvaloniaTestBitmapHelpers.CreateBgra32Bitmap(width, height, new byte[width * height * 4], width * 4);
         var appearance = new GroundAppearance(null, logo, scale, 0.7);
         Assert.Same(logo, appearance.Logo);
         Assert.InRange(appearance.LogoUvSize.X - expectedWidth, -0.000001, 0.000001);
         Assert.InRange(appearance.LogoUvSize.Y - expectedHeight, -0.000001, 0.000001);
         Assert.Equal(0.7f, appearance.Opacity);
-        Assert.Equal(width, appearance.Logo.PixelWidth);
-        Assert.Equal(height, appearance.Logo.PixelHeight);
+        Assert.Equal(width, appearance.Logo.PixelSize.Width);
+        Assert.Equal(height, appearance.Logo.PixelSize.Height);
     });
 
     [Theory]
@@ -68,8 +67,8 @@ public sealed class GroundAppearanceTests
             GroundAppearance first = SceneElements.LoadGroundAppearance(settings, bridge.LogService);
             Assert.NotNull(first.Logo);
             Assert.NotNull(first.Texture);
-            Assert.Equal(2048, first.Texture.PixelWidth);
-            Assert.Equal(2048, first.Texture.PixelHeight);
+            Assert.Equal(2048, first.Texture.PixelSize.Width);
+            Assert.Equal(2048, first.Texture.PixelSize.Height);
             Assert.Same(first.Logo, SceneElements.LoadGroundAppearance(settings, bridge.LogService).Logo);
             Assert.Equal((byte)255, Pixel(first.Logo, 0, 0)[2]);
 
@@ -119,9 +118,9 @@ public sealed class GroundAppearanceTests
             GroundAppearance appearance = Task.Run(() => SceneElements.LoadGroundAppearance(settings, null)).GetAwaiter().GetResult();
             Assert.NotNull(appearance.Texture);
             Assert.NotNull(appearance.Logo);
-            Assert.True(appearance.Texture.IsFrozen);
-            Assert.True(appearance.Logo.IsFrozen);
-            Assert.Equal(2048, appearance.Texture.PixelWidth);
+            Assert.NotNull(appearance.Texture);
+            Assert.NotNull(appearance.Logo);
+            Assert.Equal(2048, appearance.Texture.PixelSize.Width);
             Assert.Equal((byte)255, Pixel(appearance.Logo, 0, 0)[2]);
             Assert.Equal(0.2125f, appearance.LogoUvSize.X, 5);
             Assert.Equal(0.7f, appearance.Opacity);
@@ -140,15 +139,15 @@ public sealed class GroundAppearanceTests
         pixels[3] = 255;
         pixels[^2] = 255;
         pixels[^1] = 255;
-        SavePng(path, BitmapSource.Create(width, height, 96, 96, PixelFormats.Bgra32, null, pixels, width * 4));
+        SavePng(path, AvaloniaTestBitmapHelpers.CreateBgra32Bitmap(width, height, pixels, width * 4));
         SceneElements.ClearGroundCache();
         try
         {
             var settings = new AppSettings { CustomGroundLogoPath = path, GroundLogoScale = 0.25, GroundLogoOpacity = 0.7 };
             GroundAppearance appearance = SceneElements.LoadGroundAppearance(settings, bridge.LogService);
-            Assert.True(appearance.Logo.IsFrozen);
-            Assert.Equal(width, appearance.Logo.PixelWidth);
-            Assert.Equal(height, appearance.Logo.PixelHeight);
+            Assert.NotNull(appearance.Logo);
+            Assert.Equal(width, appearance.Logo.PixelSize.Width);
+            Assert.Equal(height, appearance.Logo.PixelSize.Height);
             Assert.Equal(new byte[] { 0, 0, 0, 255 }, Pixel(appearance.Logo, 0, 0));
             Assert.Equal(new byte[] { 0, 0, 255, 255 }, Pixel(appearance.Logo, width - 1, height - 1));
             settings.GroundLogoScale = 1.5;
@@ -167,7 +166,7 @@ public sealed class GroundAppearanceTests
         using var context = new HiddenWglContext();
         using var gl = GL.GetApi(context.GetProcAddress);
         using var renderer = new PreviewSurfaceRenderer();
-        BitmapSource ground = SolidBitmap(0, 0, 255);
+        Bitmap ground = SolidBitmap(0, 0, 255);
         renderer.Initialize(gl, new GroundAppearance(ground, SolidBitmap(255, 0, 0)), size, height, gridHeight);
 
         uint target = gl.GenTexture();
@@ -236,8 +235,8 @@ public sealed class GroundAppearanceTests
             gl.ActiveTexture(TextureUnit.Texture1);
             gl.BindTexture(TextureTarget.Texture2D, target);
             gl.BindSampler(1, sampler);
-            BitmapSource logo = TransparentStripedBitmap();
-            BitmapSource black = SolidBitmap(0, 0, 0);
+            Bitmap logo = TransparentStripedBitmap();
+            Bitmap black = SolidBitmap(0, 0, 0);
             renderer.SetGroundAppearance(new GroundAppearance(black, logo, 0.25, 0.7));
             byte[] transparent = Draw(true);
             // Half opaque red / half transparent cyan: only red may contribute after minification.
@@ -264,7 +263,7 @@ public sealed class GroundAppearanceTests
                 0, 0, 255, 255, 0, 0, 255, 255, 0, 0, 255, 255, 0, 0, 255, 255,
                 0, 255, 0, 128, 0, 255, 0, 128, 0, 255, 0, 128, 0, 255, 0, 128
             };
-            BitmapSource twoRows = BitmapSource.Create(4, 2, 96, 96, PixelFormats.Bgra32, null, rows, 16);
+            Bitmap twoRows = AvaloniaTestBitmapHelpers.CreateBgra32Bitmap(4, 2, rows, 16);
             renderer.SetGroundAppearance(new GroundAppearance(ground, twoRows, 1, 0.5));
             Matrix4x4 closeViewProjection = Matrix4x4.CreateLookAt(new Vector3(0, height + 3000, 0),
                 new Vector3(0, height, 0), -Vector3.UnitZ)
@@ -407,10 +406,10 @@ public sealed class GroundAppearanceTests
         Assert.Equal(GLEnum.NoError, gl.GetError());
     });
 
-    private static BitmapSource SolidBitmap(byte red, byte green, byte blue) =>
-        BitmapSource.Create(1, 1, 96, 96, PixelFormats.Bgra32, null, new byte[] { blue, green, red, 255 }, 4);
+    private static Bitmap SolidBitmap(byte red, byte green, byte blue) =>
+        AvaloniaTestBitmapHelpers.CreateBgra32Bitmap(1, 1, new byte[] { blue, green, red, 255 }, 4);
 
-    private static BitmapSource StripedBitmap()
+    private static Bitmap StripedBitmap()
     {
         const int size = 513;
         byte[] pixels = new byte[size * size * 4];
@@ -422,10 +421,10 @@ public sealed class GroundAppearanceTests
             pixels[offset] = pixels[offset + 1] = pixels[offset + 2] = color;
             pixels[offset + 3] = 255;
         }
-        return BitmapSource.Create(size, size, 96, 96, PixelFormats.Bgra32, null, pixels, size * 4);
+        return AvaloniaTestBitmapHelpers.CreateBgra32Bitmap(size, size, pixels, size * 4);
     }
 
-    private static BitmapSource TransparentStripedBitmap()
+    private static Bitmap TransparentStripedBitmap()
     {
         const int size = 1024;
         byte[] pixels = new byte[size * size * 4];
@@ -437,22 +436,19 @@ public sealed class GroundAppearanceTests
             pixels[offset] = pixels[offset + 1] = opaque ? (byte)0 : (byte)255;
             pixels[offset + 2] = pixels[offset + 3] = opaque ? (byte)255 : (byte)0;
         }
-        return BitmapSource.Create(size, size, 96, 96, PixelFormats.Bgra32, null, pixels, size * 4);
+        return AvaloniaTestBitmapHelpers.CreateBgra32Bitmap(size, size, pixels, size * 4);
     }
 
-    private static byte[] Pixel(BitmapSource bitmap, int x, int y)
+    private static byte[] Pixel(Bitmap bitmap, int x, int y)
     {
         byte[] pixel = new byte[4];
-        bitmap.CopyPixels(new Int32Rect(x, y, 1, 1), pixel, 4, 0);
+        bitmap.CopyPixels(new Avalonia.PixelRect(x, y, 1, 1), pixel, 4, 0);
         return pixel;
     }
 
-    private static void SavePng(string path, BitmapSource bitmap)
+    private static void SavePng(string path, Bitmap bitmap)
     {
-        var encoder = new PngBitmapEncoder();
-        encoder.Frames.Add(BitmapFrame.Create(bitmap));
-        using var stream = File.Create(path);
-        encoder.Save(stream);
+        bitmap.SavePng(path);
     }
 
     private static void RunSta(Action action)

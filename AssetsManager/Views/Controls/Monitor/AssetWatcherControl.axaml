@@ -1,0 +1,139 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:icons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+             xmlns:models="clr-namespace:AssetsManager.Views.Models.Monitor"
+             x:Class="AssetsManager.Views.Controls.Monitor.AssetWatcherControl">
+
+  <Grid RowDefinitions="Auto,*,Auto">
+    <!-- Top Control Row (matching History / API Center / Versions cohesive util-card layout) -->
+    <Grid Grid.Row="0" ColumnDefinitions="*,Auto,Auto" Margin="0,0,0,12">
+      <!-- LEFT: Asset Watcher + Search Card -->
+      <Border Grid.Column="0" Classes="panel" Height="74" Padding="14,10" Margin="0,0,10,0">
+        <Grid ColumnDefinitions="Auto,*,Auto">
+          <Border Grid.Column="0" Background="#0D1929" BorderBrush="#1C3454" BorderThickness="1" CornerRadius="9" Width="40" Height="40" Margin="0,0,12,0" VerticalAlignment="Center">
+            <icons:MaterialIcon Kind="EyeOutline" Width="20" Height="20" Foreground="#38BDF8" HorizontalAlignment="Center" VerticalAlignment="Center" />
+          </Border>
+          <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2" Margin="0,0,12,0">
+            <TextBlock Text="Asset Watcher" FontSize="13.5" FontWeight="Bold" Foreground="#F1F5F9" />
+            <TextBlock Text="Monitor live PBE changes on WADs and assets" FontSize="11" Foreground="#94A3B8" />
+          </StackPanel>
+          <TextBox x:Name="TxtSearch"
+                   Grid.Column="2"
+                   Width="250"
+                   VerticalAlignment="Center"
+                   Watermark="Search monitored assets..."
+                   TextChanged="TxtSearch_TextChanged" />
+        </Grid>
+      </Border>
+
+      <!-- CENTER: Check Now Card -->
+      <Button Grid.Column="1" Classes="util-card" Width="134" Height="74" Padding="10,8" Margin="0,0,10,0"
+              HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+              Click="CheckNow_Click" ToolTip.Tip="Check all monitored assets now">
+        <StackPanel VerticalAlignment="Center" Spacing="3">
+          <icons:MaterialIcon Kind="Refresh" Width="19" Height="19" Foreground="#38BDF8" HorizontalAlignment="Center" />
+          <TextBlock Text="Check Now" FontSize="12" FontWeight="SemiBold" Foreground="#F1F5F9" HorizontalAlignment="Center" />
+          <TextBlock Text="Run live check" FontSize="10" Foreground="#64748B" HorizontalAlignment="Center" />
+        </StackPanel>
+      </Button>
+
+      <!-- RIGHT: Clear All Card -->
+      <Button Grid.Column="2" Classes="util-card" Width="134" Height="74" Padding="10,8"
+              HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+              Click="ClearAll_Click" ToolTip.Tip="Remove all monitored assets">
+        <StackPanel VerticalAlignment="Center" Spacing="3">
+          <icons:MaterialIcon Kind="TrashCanOutline" Width="19" Height="19" Foreground="#F87171" HorizontalAlignment="Center" />
+          <TextBlock Text="Clear All" FontSize="12" FontWeight="SemiBold" Foreground="#F1F5F9" HorizontalAlignment="Center" />
+          <TextBlock Text="Remove watched" FontSize="10" Foreground="#64748B" HorizontalAlignment="Center" />
+        </StackPanel>
+      </Button>
+    </Grid>
+
+    <!-- Monitored Assets List -->
+    <Grid Grid.Row="1">
+      <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <ItemsControl ItemsSource="{Binding Paginator.PagedItems}" Margin="0,0,8,12">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="models:MonitoredAsset">
+              <Border Classes="panel" Padding="0" Margin="0,0,0,8">
+                <Grid ColumnDefinitions="3,Auto,*,Auto">
+                  <Border Grid.Column="0" Background="{Binding StatusColor}" CornerRadius="8,0,0,8" />
+
+                  <Border Grid.Column="1" Background="#0D1929" BorderBrush="#1C2433" BorderThickness="1" CornerRadius="9" Width="38" Height="38" Margin="14,12" VerticalAlignment="Center">
+                    <icons:MaterialIcon Kind="Radar" Width="19" Height="19" Foreground="{Binding StatusColor}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                  </Border>
+
+                  <StackPanel Grid.Column="2" Spacing="3" VerticalAlignment="Center" Margin="0,10">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                      <TextBlock Text="{Binding Alias}" FontSize="13.5" FontWeight="SemiBold" Foreground="#F1F5F9" />
+                      <Border Classes="metric-pill" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding Status}" FontSize="9.5" FontWeight="Bold" Foreground="{Binding StatusColor}" />
+                      </Border>
+                    </StackPanel>
+                    <TextBlock Text="{Binding AssetPath}" FontSize="11.5" Foreground="#94A3B8" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="{Binding WadName}" FontSize="11" Foreground="#64748B" TextTrimming="CharacterEllipsis" />
+                  </StackPanel>
+
+                  <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" Margin="12,0,14,0">
+                    <Button Classes="accent"
+                            IsVisible="{Binding HasChanges}"
+                            Tag="{Binding}"
+                            Click="ViewChanges_Click"
+                            Padding="10,5">
+                      <StackPanel Orientation="Horizontal" Spacing="5">
+                        <icons:MaterialIcon Kind="FileCompare" Width="14" Height="14" Foreground="#FFFFFF" />
+                        <TextBlock Text="Diff" FontSize="11.5" VerticalAlignment="Center" />
+                      </StackPanel>
+                    </Button>
+
+                    <Button Classes="success"
+                            IsVisible="{Binding HasChanges}"
+                            Tag="{Binding}"
+                            Click="ValidateChanges_Click"
+                            ToolTip.Tip="Mark changes as reviewed"
+                            Padding="8,5">
+                      <icons:MaterialIcon Kind="Check" Width="15" Height="15" Foreground="#FFFFFF" />
+                    </Button>
+
+                    <Button Classes="ghost"
+                            Tag="{Binding}"
+                            Click="Remove_Click"
+                            ToolTip.Tip="Stop watching asset"
+                            Padding="7,5">
+                      <icons:MaterialIcon Kind="Close" Width="15" Height="15" Foreground="#F87171" />
+                    </Button>
+                  </StackPanel>
+                </Grid>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </ScrollViewer>
+
+      <StackPanel x:Name="EmptyWatcherState" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8" IsVisible="False" IsHitTestVisible="False">
+        <icons:MaterialIcon Kind="Radar" Width="40" Height="40" Foreground="#2A364B" HorizontalAlignment="Center" />
+        <TextBlock Text="No monitored assets" FontSize="14" FontWeight="SemiBold" Foreground="#94A3B8" HorizontalAlignment="Center" />
+        <TextBlock Text="Add WAD files or game assets from Explorer to watch for live PBE changes." FontSize="12" Foreground="#64748B" HorizontalAlignment="Center" />
+      </StackPanel>
+    </Grid>
+
+    <!-- Pagination Footer -->
+    <Border x:Name="PaginationBar" Grid.Row="2" Classes="panel" Padding="12,8" Margin="0,8,0,0" IsVisible="False">
+      <Grid ColumnDefinitions="Auto,*,Auto">
+        <Button x:Name="BtnPrevPage" Grid.Column="0" Classes="subtle" Padding="10,5" Click="PrevPage_Click">
+          <StackPanel Orientation="Horizontal" Spacing="4">
+            <icons:MaterialIcon Kind="ChevronLeft" Width="16" Height="16" />
+            <TextBlock Text="Previous" FontSize="11.5" VerticalAlignment="Center" />
+          </StackPanel>
+        </Button>
+        <TextBlock x:Name="TxtPageInfo" Grid.Column="1" FontSize="11.5" Foreground="#94A3B8" HorizontalAlignment="Center" VerticalAlignment="Center" />
+        <Button x:Name="BtnNextPage" Grid.Column="2" Classes="subtle" Padding="10,5" Click="NextPage_Click">
+          <StackPanel Orientation="Horizontal" Spacing="4">
+            <TextBlock Text="Next" FontSize="11.5" VerticalAlignment="Center" />
+            <icons:MaterialIcon Kind="ChevronRight" Width="16" Height="16" />
+          </StackPanel>
+        </Button>
+      </Grid>
+    </Border>
+  </Grid>
+</UserControl>

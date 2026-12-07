@@ -5,7 +5,7 @@ using System.Threading.Tasks;
 using System.Timers;
 using System.Reflection;
 using System.Text.RegularExpressions;
-using System.Windows;
+using Avalonia.Controls;
 using AssetsManager.Utils;
 using AssetsManager.Services.Monitor;
 using AssetsManager.Services.Updater;

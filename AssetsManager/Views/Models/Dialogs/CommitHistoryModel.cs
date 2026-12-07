@@ -114,6 +114,26 @@ namespace AssetsManager.Views.Models.Dialogs
 
         private bool? _hasDescription;
         public bool HasDescription => _hasDescription ??= !string.IsNullOrEmpty(MessageBody);
+
+        public bool HasDirectAsset => DownloadableAsset != null;
+        public bool IsOrphaned => DownloadableAsset == null && !HasInheritedBuild;
+        public string AuthorAvatarUrl => Author?.AvatarUrl ?? string.Empty;
+        public string AuthorName => Commit?.Author?.Name ?? Author?.Login ?? "Unknown";
+
+        public string TimeAgoText
+        {
+            get
+            {
+                if (Commit?.Author == null) return string.Empty;
+                var span = DateTime.UtcNow - Commit.Author.Date.ToUniversalTime();
+                if (span.TotalMinutes < 1) return "just now";
+                if (span.TotalMinutes < 60) return $"{(int)span.TotalMinutes}m ago";
+                if (span.TotalHours < 24) return $"{(int)span.TotalHours}h ago";
+                if (span.TotalDays < 30) return $"{(int)span.TotalDays}d ago";
+                if (span.TotalDays < 365) return $"{(int)(span.TotalDays / 30)}mo ago";
+                return $"{(int)(span.TotalDays / 365)}y ago";
+            }
+        }
     }
 
     public class CommitInfo

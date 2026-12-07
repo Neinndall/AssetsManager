@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
-using System.Windows.Threading;
+using Avalonia.Threading;
 using AssetsManager.Services.Viewer.Semantics;
 using AssetsManager.Services.Viewer.Vfx.Runtime;
 using AssetsManager.Views.Models.Viewer;
@@ -116,9 +116,8 @@ namespace AssetsManager.Services.Viewer.Runtime
         internal static async Task YieldPreparationAsync(CancellationToken cancellationToken)
         {
             // Resource resolvers stay on their owning context while frames and texture arrivals can run.
-            if (SynchronizationContext.Current is DispatcherSynchronizationContext &&
-                Dispatcher.FromThread(Thread.CurrentThread) != null)
-                await Dispatcher.Yield(DispatcherPriority.Background);
+            if (Dispatcher.UIThread.CheckAccess())
+                await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
             else
                 await Task.Yield();
             cancellationToken.ThrowIfCancellationRequested();

@@ -4,8 +4,8 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using System.Runtime.InteropServices;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
+using Avalonia.Media;
+using Avalonia.Media.Imaging;
 using AssetsManager.Services.Viewer.Rendering.Core;
 using AssetsManager.Services.Viewer.Runtime;
 using AssetsManager.Services.Viewer.Semantics;
@@ -62,7 +62,7 @@ namespace AssetsManager.Services.Viewer.Rendering
             uint NameHash,
             bool HiddenByDefault,
             ModelMaterialDefinition Material,
-            BitmapSource Texture,
+            Bitmap Texture,
             bool Lit,
             bool Transparent,
             ModelMaterialWrapMode WrapU,
@@ -90,8 +90,8 @@ namespace AssetsManager.Services.Viewer.Rendering
         private readonly AppSettings _appSettings;
         private readonly Dictionary<MapCharacterAssetData, SkinResources> _skins =
             new(ReferenceEqualityComparer.Instance);
-        private GlRetainedTextureCache<BitmapSource> _textures;
-        private GlRetainedTextureCache<BitmapSource> _rawProgramTextures;
+        private GlRetainedTextureCache<Bitmap> _textures;
+        private GlRetainedTextureCache<Bitmap> _rawProgramTextures;
         private readonly Dictionary<(ModelMaterialWrapMode U, ModelMaterialWrapMode V), uint> _samplers = new();
         private readonly List<DrawCommand> _passSource = new();
         private readonly List<DrawCommand> _opaque = new();
@@ -767,7 +767,7 @@ namespace AssetsManager.Services.Viewer.Rendering
                 key = SknMaterialTextureResolver.MatchTextureKey(authoredPath, resources.TextureKeys);
             }
             if (string.IsNullOrWhiteSpace(key) ||
-                !resources.Asset.Textures.TryGetValue(key, out BitmapSource bitmap) ||
+                !resources.Asset.Textures.TryGetValue(key, out Bitmap bitmap) ||
                 bitmap == null)
             {
                 return null;
@@ -855,7 +855,7 @@ namespace AssetsManager.Services.Viewer.Rendering
                 bool hiddenByDefault = hidden.Contains(rangeName);
                 ModelMaterialDefinition material = asset.Materials?.ResolveMaterialDefinition(range.Name) ??
                                                    ModelMaterialDefinition.TextureOnly(null);
-                BitmapSource texture = null;
+                Bitmap texture = null;
                 if (material.BindingKind != ModelMaterialBindingKind.Missing &&
                     !string.IsNullOrWhiteSpace(material.BaseTextureName))
                 {
@@ -1154,31 +1154,15 @@ namespace AssetsManager.Services.Viewer.Rendering
         }
 
         private uint AcquireTexture(
-            BitmapSource source,
-            GlRetainedTextureCache<BitmapSource> cache,
+            Bitmap source,
+            GlRetainedTextureCache<Bitmap> cache,
             InternalFormat internalFormat)
-            => cache.GetPinned(source, GlRetainedTextureCache<BitmapSource>.MipChainBytes(source.PixelWidth, source.PixelHeight),
+            => cache.GetPinned(source, GlRetainedTextureCache<Bitmap>.MipChainBytes(source.PixelSize.Width, source.PixelSize.Height),
                 () => UploadTexture(source, internalFormat));
 
-        private uint UploadTexture(BitmapSource source, InternalFormat internalFormat)
+        private uint UploadTexture(Bitmap source, InternalFormat internalFormat)
         {
-            BitmapSource bitmap = source;
-            if (bitmap.Format != PixelFormats.Bgra32)
-            {
-                var converted = new FormatConvertedBitmap();
-                converted.BeginInit();
-                converted.Source = bitmap;
-                converted.DestinationFormat = PixelFormats.Bgra32;
-                converted.EndInit();
-                converted.Freeze();
-                bitmap = converted;
-            }
-
-            int width = bitmap.PixelWidth;
-            int height = bitmap.PixelHeight;
-            int stride = checked(width * 4);
-            byte[] pixels = new byte[checked(stride * height)];
-            bitmap.CopyPixels(pixels, stride, 0);
+            var (width, height, pixels) = GlBitmapPixels.ToBgra32(source);
 
             uint texture = _gl.GenTexture();
             _gl.BindTexture(TextureTarget.Texture2D, texture);
@@ -1256,12 +1240,12 @@ namespace AssetsManager.Services.Viewer.Rendering
             if (!_ready) return;
 
             var live = new HashSet<MapCharacterAssetData>(ReferenceEqualityComparer.Instance);
-            var liveBitmaps = new HashSet<BitmapSource>(ReferenceEqualityComparer.Instance);
+            var liveBitmaps = new HashSet<Bitmap>(ReferenceEqualityComparer.Instance);
             foreach (MapCharacterAssetData asset in liveAssets ?? Enumerable.Empty<MapCharacterAssetData>())
             {
                 if (asset == null || !live.Add(asset) || asset.Textures == null)
                     continue;
-                foreach (BitmapSource bitmap in asset.Textures.Values)
+                foreach (Bitmap bitmap in asset.Textures.Values)
                     if (bitmap != null)
                         liveBitmaps.Add(bitmap);
             }

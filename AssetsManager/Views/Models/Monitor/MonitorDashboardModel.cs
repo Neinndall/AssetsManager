@@ -4,8 +4,9 @@ using System.ComponentModel;
 using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
-using System.Windows;
-using System.Windows.Media;
+using Avalonia.Controls;
+using Avalonia.Media;
+using Avalonia.Threading;
 using System.Collections.Specialized;
 using AssetsManager.Services;
 using AssetsManager.Services.Downloads;
@@ -44,8 +45,8 @@ namespace AssetsManager.Views.Models.Monitor
             set { _pbeStatusSubtitle = value; OnPropertyChanged(); }
         }
 
-        private Brush _pbeStatusColor = Brushes.Gray;
-        public Brush PbeStatusColor
+        private IBrush _pbeStatusColor = Brushes.Gray;
+        public IBrush PbeStatusColor
         {
             get => _pbeStatusColor;
             set { _pbeStatusColor = value; OnPropertyChanged(); }
@@ -150,8 +151,8 @@ namespace AssetsManager.Views.Models.Monitor
             }
         }
 
-        private Brush _hashesIndicatorColor = Brushes.Gray;
-        public Brush HashesIndicatorColor
+        private IBrush _hashesIndicatorColor = Brushes.Gray;
+        public IBrush HashesIndicatorColor
         {
             get => _hashesIndicatorColor;
             set { _hashesIndicatorColor = value; OnPropertyChanged(); }
@@ -169,8 +170,8 @@ namespace AssetsManager.Views.Models.Monitor
         private static string _cachedBuildSha;
         public string BuildSha => _cachedBuildSha ??= VersionInfo.QaCommitSha ?? "N/A";
 
-        private Brush _appVersionColor;
-        public Brush AppVersionColor
+        private IBrush _appVersionColor;
+        public IBrush AppVersionColor
         {
             get => _appVersionColor;
             set { _appVersionColor = value; OnPropertyChanged(); }
@@ -191,8 +192,8 @@ namespace AssetsManager.Views.Models.Monitor
             set { _globalStatusText = value; OnPropertyChanged(); }
         }
 
-        private Brush _globalStatusColor = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#2ECC71")); // Green
-        public Brush GlobalStatusColor
+        private IBrush _globalStatusColor = new SolidColorBrush(Color.Parse("#34D399"));
+        public IBrush GlobalStatusColor
         {
             get => _globalStatusColor;
             set { _globalStatusColor = value; OnPropertyChanged(); }
@@ -206,8 +207,8 @@ namespace AssetsManager.Views.Models.Monitor
         }
 
         // --- Data Status Color (Independent for Telemetry) ---
-        private Brush _dataStatusColor = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#2ECC71")); // Default Green
-        public Brush DataStatusColor
+        private IBrush _dataStatusColor = new SolidColorBrush(Color.Parse("#34D399"));
+        public IBrush DataStatusColor
         {
             get => _dataStatusColor;
             set { _dataStatusColor = value; OnPropertyChanged(); }
@@ -221,8 +222,8 @@ namespace AssetsManager.Views.Models.Monitor
             set { _systemHealthFooterText = value; OnPropertyChanged(); }
         }
 
-        private Brush _systemHealthFooterColor = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#2ECC71")); // Green
-        public Brush SystemHealthFooterColor
+        private IBrush _systemHealthFooterColor = new SolidColorBrush(Color.Parse("#34D399"));
+        public IBrush SystemHealthFooterColor
         {
             get => _systemHealthFooterColor;
             set { _systemHealthFooterColor = value; OnPropertyChanged(); }
@@ -262,14 +263,14 @@ namespace AssetsManager.Views.Models.Monitor
             AppVersionText = VersionInfo.Version;
 
             // Map build color and icon dynamically.
-            AppVersionColor = (Brush)Application.Current.FindResource(VersionInfo.IsQA ? "AccentOrange" : "AccentGreen");
+            AppVersionColor = new SolidColorBrush(Color.Parse(VersionInfo.IsQA ? "#F59E0B" : "#34D399"));
             AppVersionIconKind = VersionInfo.IsQA ? MaterialIconKind.Flask : MaterialIconKind.CheckDecagram;
 
             // Check if an update was already found (Higher priority than Build Type)
             if (!string.IsNullOrEmpty(_updateCheckService.AvailableVersion))
             {
                 AppVersionText = $"{_updateCheckService.AvailableVersion} available!";
-                AppVersionColor = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#F39C12")); // Unified Orange
+                AppVersionColor = new SolidColorBrush(Color.Parse("#F59E0B"));
                 AppVersionIconKind = MaterialIconKind.CloudDownload;
             }
 
@@ -317,15 +318,15 @@ namespace AssetsManager.Views.Models.Monitor
         {
             if (HashesStatus == "Updating...")
             {
-                HashesIndicatorColor = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#3498DB")); // Blue
+                HashesIndicatorColor = new SolidColorBrush(Color.Parse("#38BDF8"));
             }
             else if (HashesStatus == "Synced")
             {
-                HashesIndicatorColor = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#2ECC71")); // Green
+                HashesIndicatorColor = new SolidColorBrush(Color.Parse("#34D399"));
             }
             else if (HashesStatus == "Sync failed")
             {
-                HashesIndicatorColor = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#F39C12"));
+                HashesIndicatorColor = new SolidColorBrush(Color.Parse("#F59E0B"));
             }
             else
             {
@@ -335,50 +336,38 @@ namespace AssetsManager.Views.Models.Monitor
 
         private void UpdateGlobalStatus()
         {
-            // Priority 1: Critical (Maintenance started - RED)
             if (PbeStatusText == "Maintenance")
             {
                 GlobalStatusText = "System Alert";
-                GlobalStatusColor = new SolidColorBrush(Color.FromRgb(231, 76, 60)); // Red
+                GlobalStatusColor = new SolidColorBrush(Color.Parse("#F87171"));
                 GlobalStatusIconKind = MaterialIconKind.AlertCircleOutline;
                 return;
             }
 
-            // Priority 2: Warning (Service Alerts, File Changes, or App Updates - ORANGE)
             if (PbeStatusText == "Service Alert" || MonitoredFilesChangedCount > 0 || (AppVersionText != null && AppVersionText.Contains("available!")))
             {
                 GlobalStatusText = "Action Required";
-                GlobalStatusColor = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#F39C12")); // Orange
+                GlobalStatusColor = new SolidColorBrush(Color.Parse("#F59E0B"));
                 GlobalStatusIconKind = MaterialIconKind.AlertOctagonOutline;
                 return;
             }
 
-            // Priority 3: Normal (Nominal - GREEN)
             GlobalStatusText = "System Nominal";
-            GlobalStatusColor = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#2ECC71")); // Green
+            GlobalStatusColor = new SolidColorBrush(Color.Parse("#34D399"));
             GlobalStatusIconKind = MaterialIconKind.ShieldCheckOutline;
         }
 
         private void UpdateDataStatus()
         {
-            // Check if there are changed files or new assets
-            if (MonitoredFilesChangedCount > 0)
-            {
-                DataStatusColor = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#F39C12")); // Orange
-            }
-            else
-            {
-                DataStatusColor = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#2ECC71")); // Green
-            }
+            DataStatusColor = new SolidColorBrush(Color.Parse(MonitoredFilesChangedCount > 0 ? "#F59E0B" : "#34D399"));
         }
 
         private void UpdateSystemHealthFooter()
         {
-            // Case 1: Hashes Updating
             if (HashesStatus == "Updating...")
             {
                 SystemHealthFooterText = "Syncing Databases...";
-                SystemHealthFooterColor = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#3498DB")); // Blue
+                SystemHealthFooterColor = new SolidColorBrush(Color.Parse("#38BDF8"));
                 SystemHealthFooterIconKind = MaterialIconKind.Sync;
                 return;
             }
@@ -386,14 +375,13 @@ namespace AssetsManager.Views.Models.Monitor
             if (HashesStatus == "Sync failed")
             {
                 SystemHealthFooterText = "Hash sync incomplete";
-                SystemHealthFooterColor = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#F39C12"));
+                SystemHealthFooterColor = new SolidColorBrush(Color.Parse("#F59E0B"));
                 SystemHealthFooterIconKind = MaterialIconKind.AlertCircleOutline;
                 return;
             }
 
-            // Case 2: All Good (Hash integrity verified)
             SystemHealthFooterText = "Self-Check Passed";
-            SystemHealthFooterColor = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#2ECC71")); // Green
+            SystemHealthFooterColor = new SolidColorBrush(Color.Parse("#34D399"));
             SystemHealthFooterIconKind = MaterialIconKind.CheckAll;
         }
 
@@ -421,7 +409,7 @@ namespace AssetsManager.Views.Models.Monitor
         {
             if (e.PropertyName == nameof(MonitoredAsset.HasChanges) || e.PropertyName == nameof(MonitoredAsset.LastUpdated))
             {
-                Application.Current.Dispatcher.InvokeAsync(RefreshFileWatcherData);
+                Dispatcher.UIThread.Post(RefreshFileWatcherData);
             }
         }
 
@@ -464,7 +452,7 @@ namespace AssetsManager.Views.Models.Monitor
                 {
                     PbeStatusText = "Service Alert";
                     PbeStatusSubtitle = status;
-                    PbeStatusColor = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#F39C12")); // Orange
+                    PbeStatusColor = new SolidColorBrush(Color.Parse("#F59E0B"));
                     PbeStatusIconKind = MaterialIconKind.ServerNetworkOff;
                 }
             }
@@ -556,7 +544,7 @@ namespace AssetsManager.Views.Models.Monitor
 
         private void OnConfigurationSaved(object sender, EventArgs e)
         {
-            Application.Current.Dispatcher.InvokeAsync(RefreshAssetTrackerData);
+            Dispatcher.UIThread.Post(RefreshAssetTrackerData);
         }
 
         private string FormatLastCheckTime(string timeStr)
@@ -581,10 +569,10 @@ namespace AssetsManager.Views.Models.Monitor
         {
             if (!string.IsNullOrEmpty(latestVersion))
             {
-                Application.Current.Dispatcher.InvokeAsync(() =>
+                Dispatcher.UIThread.Post(() =>
                 {
                     AppVersionText = $"{latestVersion} available!";
-                    AppVersionColor = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#F39C12")); // Orange
+                    AppVersionColor = new SolidColorBrush(Color.Parse("#F59E0B"));
                     AppVersionIconKind = MaterialIconKind.CloudDownload;
                     UpdateAppVersionFooter();
                     UpdateGlobalStatus();
@@ -595,7 +583,7 @@ namespace AssetsManager.Views.Models.Monitor
 
         private void OnCategoryCheckCompleted(AssetCategory category)
         {
-            Application.Current.Dispatcher.InvokeAsync(() =>
+            Dispatcher.UIThread.Post(() =>
             {
                 bool anyOtherChecking = _assetCatalog.Categories
                     .Where(c => c != category)
@@ -612,7 +600,7 @@ namespace AssetsManager.Views.Models.Monitor
 
         private void OnCategoryCheckStarted(AssetCategory category)
         {
-            Application.Current.Dispatcher.InvokeAsync(() =>
+            Dispatcher.UIThread.Post(() =>
             {
                 AssetTrackerStatus = $"Category: {category.Name} - Checking...";
             });
@@ -620,7 +608,7 @@ namespace AssetsManager.Views.Models.Monitor
 
         private void OnPbeStatusChecked()
         {
-            Application.Current.Dispatcher.InvokeAsync(() =>
+            Dispatcher.UIThread.Post(() =>
             {
                 RefreshPbeData();
                 PbeLastCheck = DateTime.Now.ToString("HH:mm");
@@ -629,7 +617,7 @@ namespace AssetsManager.Views.Models.Monitor
 
         private void OnHashSyncStarted()
         {
-            Application.Current.Dispatcher.InvokeAsync(() =>
+            Dispatcher.UIThread.Post(() =>
             {
                 HashesStatus = "Updating...";
                 UpdateSystemHealthFooter();
@@ -638,7 +626,7 @@ namespace AssetsManager.Views.Models.Monitor
 
         private void OnHashSyncCompleted(bool succeeded)
         {
-            Application.Current.Dispatcher.InvokeAsync(() =>
+            Dispatcher.UIThread.Post(() =>
             {
                 HashesStatus = succeeded ? "Synced" : "Sync failed";
                 UpdateSystemHealthFooter();

@@ -1,0 +1,365 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:icons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+        xmlns:controls="using:AssetsManager.Views.Dialogs.Controls"
+        xmlns:models="using:AssetsManager.Views.Models.Dialogs.Controls"
+        xmlns:wad="using:AssetsManager.Views.Models.Wad"
+        x:Class="AssetsManager.Views.Dialogs.WadComparisonResultWindow"
+        Title="Comparison Results"
+        Icon="avares://AssetsManager/Resources/Img/logo.ico"
+        Width="1380"
+        Height="820"
+        MinWidth="1040"
+        MinHeight="660"
+        WindowStartupLocation="CenterScreen"
+        Background="#0E131B">
+
+  <Window.Styles>
+    <Style Selector="ToggleButton.diff-filter">
+      <Setter Property="Background" Value="#0D121B" />
+      <Setter Property="BorderBrush" Value="#1C2433" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="Padding" Value="9,4" />
+      <Setter Property="Opacity" Value="0.48" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="ToggleButton.diff-filter:pointerover">
+      <Setter Property="Opacity" Value="0.85" />
+    </Style>
+    <Style Selector="ToggleButton.diff-filter:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="#151C28" />
+      <Setter Property="BorderBrush" Value="#2D3A4F" />
+    </Style>
+    <Style Selector="ToggleButton.diff-filter:checked">
+      <Setter Property="Opacity" Value="1" />
+    </Style>
+
+    <Style Selector="ToggleButton.diff-filter.filter-new:checked /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="#1810B981" />
+      <Setter Property="BorderBrush" Value="#4D34D399" />
+    </Style>
+    <Style Selector="ToggleButton.diff-filter.filter-new:checked:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="#2610B981" />
+      <Setter Property="BorderBrush" Value="#8034D399" />
+    </Style>
+
+    <Style Selector="ToggleButton.diff-filter.filter-modified:checked /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="#1838BDF8" />
+      <Setter Property="BorderBrush" Value="#4D38BDF8" />
+    </Style>
+    <Style Selector="ToggleButton.diff-filter.filter-modified:checked:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="#2638BDF8" />
+      <Setter Property="BorderBrush" Value="#8038BDF8" />
+    </Style>
+
+    <Style Selector="ToggleButton.diff-filter.filter-removed:checked /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="#18EF4444" />
+      <Setter Property="BorderBrush" Value="#4DF87171" />
+    </Style>
+    <Style Selector="ToggleButton.diff-filter.filter-removed:checked:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="#26EF4444" />
+      <Setter Property="BorderBrush" Value="#80F87171" />
+    </Style>
+
+    <Style Selector="ToggleButton.diff-filter.filter-renamed:checked /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="#18F59E0B" />
+      <Setter Property="BorderBrush" Value="#4DF59E0B" />
+    </Style>
+    <Style Selector="ToggleButton.diff-filter.filter-renamed:checked:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="#26F59E0B" />
+      <Setter Property="BorderBrush" Value="#80F59E0B" />
+    </Style>
+  </Window.Styles>
+
+  <Grid ColumnDefinitions="60,*">
+    <!-- 1. LEFT NAVIGATION SIDEBAR (3 Views: Hierarchy, Results, Overview) -->
+    <Border Grid.Column="0" Background="#0B0F15" BorderBrush="#1C2433" BorderThickness="0,0,1,0" Padding="8,16">
+      <StackPanel Spacing="6" HorizontalAlignment="Center">
+        <Button x:Name="BtnNavHierarchy" Classes="nav active" Width="42" Height="42" Padding="0" HorizontalContentAlignment="Center" Click="NavHierarchy_Click" ToolTip.Tip="Hierarchy">
+          <icons:MaterialIcon x:Name="IconNavHierarchy" Kind="FileTreeOutline" Width="20" Height="20" Foreground="#38BDF8" />
+        </Button>
+        <Button x:Name="BtnNavResults" Classes="nav" Width="42" Height="42" Padding="0" HorizontalContentAlignment="Center" Click="NavResults_Click" ToolTip.Tip="Results">
+          <icons:MaterialIcon x:Name="IconNavResults" Kind="FolderPlusOutline" Width="20" Height="20" Foreground="#94A3B8" />
+        </Button>
+        <Button x:Name="BtnNavOverview" Classes="nav" Width="42" Height="42" Padding="0" HorizontalContentAlignment="Center" Click="NavOverview_Click" ToolTip.Tip="Overview">
+          <icons:MaterialIcon x:Name="IconNavOverview" Kind="ViewDashboardOutline" Width="20" Height="20" Foreground="#94A3B8" />
+        </Button>
+      </StackPanel>
+    </Border>
+
+    <!-- 2. MAIN CONTENT AREA -->
+    <Grid Grid.Column="1" RowDefinitions="Auto,*,Auto">
+      <!-- A. GLOBAL SMART TOOLBAR (Header + Unified Search & 4 Status Toggles) -->
+      <Border Grid.Row="0" Background="#0D121B" BorderBrush="#1C2433" BorderThickness="0,0,0,1" Padding="20,10">
+        <Grid ColumnDefinitions="Auto,*,Auto">
+          <StackPanel Grid.Column="0" VerticalAlignment="Center" Spacing="1">
+            <TextBlock x:Name="TxtHeaderTitle" Text="DIAGNOSTIC OVERVIEW" FontSize="11" FontWeight="Bold" Foreground="#38BDF8" />
+            <TextBlock x:Name="TxtHeaderSubtitle" Text="Asset Distribution &amp; Payload Analysis" FontSize="11" Foreground="#94A3B8" />
+          </StackPanel>
+
+          <!-- Unified Diagnostic Control Hub (Search + 4 Interactive Filters) -->
+          <Border Grid.Column="2" Background="#090C11" BorderBrush="#1C2433" BorderThickness="1" CornerRadius="8" Padding="4" VerticalAlignment="Center">
+            <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+              <Grid Width="240">
+                <TextBox x:Name="TxtGlobalSearch"
+                         Padding="28,4,8,4"
+                         FontSize="12"
+                         MinHeight="28"
+                         Background="Transparent"
+                         BorderThickness="0"
+                         Watermark="Search files, paths or WADs..."
+                         TextChanged="TxtGlobalSearch_TextChanged" />
+                <icons:MaterialIcon Kind="Magnify" Width="14" Height="14" Foreground="#64748B" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="8,0,0,0" IsHitTestVisible="False" />
+              </Grid>
+
+              <Border Width="1" Height="18" Background="#1C2433" Margin="4,0" />
+
+              <ToggleButton Classes="diff-filter filter-new" IsChecked="{Binding TreeModel.ShowNew, Mode=TwoWay}" ToolTip.Tip="Toggle: New Assets">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <icons:MaterialIcon Kind="PlusCircleOutline" Width="14" Height="14" Foreground="#34D399" VerticalAlignment="Center" />
+                  <TextBlock Text="NEW" FontSize="10" FontWeight="Bold" Foreground="#94A3B8" VerticalAlignment="Center" />
+                  <TextBlock Text="{Binding CountNew}" FontSize="11.5" FontWeight="Bold" Foreground="#F1F5F9" VerticalAlignment="Center" />
+                </StackPanel>
+              </ToggleButton>
+
+              <ToggleButton Classes="diff-filter filter-modified" IsChecked="{Binding TreeModel.ShowModified, Mode=TwoWay}" ToolTip.Tip="Toggle: Modified Assets">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <icons:MaterialIcon Kind="PencilCircleOutline" Width="14" Height="14" Foreground="#38BDF8" VerticalAlignment="Center" />
+                  <TextBlock Text="MODIFIED" FontSize="10" FontWeight="Bold" Foreground="#94A3B8" VerticalAlignment="Center" />
+                  <TextBlock Text="{Binding CountModified}" FontSize="11.5" FontWeight="Bold" Foreground="#F1F5F9" VerticalAlignment="Center" />
+                </StackPanel>
+              </ToggleButton>
+
+              <ToggleButton Classes="diff-filter filter-removed" IsChecked="{Binding TreeModel.ShowRemoved, Mode=TwoWay}" ToolTip.Tip="Toggle: Removed Assets">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <icons:MaterialIcon Kind="MinusCircleOutline" Width="14" Height="14" Foreground="#F87171" VerticalAlignment="Center" />
+                  <TextBlock Text="REMOVED" FontSize="10" FontWeight="Bold" Foreground="#94A3B8" VerticalAlignment="Center" />
+                  <TextBlock Text="{Binding CountRemoved}" FontSize="11.5" FontWeight="Bold" Foreground="#F1F5F9" VerticalAlignment="Center" />
+                </StackPanel>
+              </ToggleButton>
+
+              <ToggleButton Classes="diff-filter filter-renamed" IsChecked="{Binding TreeModel.ShowRenamed, Mode=TwoWay}" ToolTip.Tip="Toggle: Renamed Assets">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <icons:MaterialIcon Kind="SwapHorizontalCircleOutline" Width="14" Height="14" Foreground="#F59E0B" VerticalAlignment="Center" />
+                  <TextBlock Text="RENAMED" FontSize="10" FontWeight="Bold" Foreground="#94A3B8" VerticalAlignment="Center" />
+                  <TextBlock Text="{Binding CountRenamed}" FontSize="11.5" FontWeight="Bold" Foreground="#F1F5F9" VerticalAlignment="Center" />
+                </StackPanel>
+              </ToggleButton>
+            </StackPanel>
+          </Border>
+        </Grid>
+      </Border>
+
+      <!-- B. 3-VIEW CONTENT CONTAINER -->
+      <Grid Grid.Row="1">
+        <!-- VIEW 1: HIERARCHY (Tree Explorer + Asset Inspector) -->
+        <Grid x:Name="ViewHierarchy" IsVisible="True">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="45*" MinWidth="320" />
+            <ColumnDefinition Width="4" />
+            <ColumnDefinition Width="55*" MinWidth="360" />
+          </Grid.ColumnDefinitions>
+
+          <!-- LEFT: DIFFERENCES TREE -->
+          <Grid Grid.Column="0" RowDefinitions="Auto,*" Background="#0E131B">
+            <Border Grid.Row="0" Background="#0D121B" BorderBrush="#1C2433" BorderThickness="0,0,0,1" Padding="16,10">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <icons:MaterialIcon Kind="FormatListGroup" Width="16" Height="16" Foreground="#38BDF8" VerticalAlignment="Center" />
+                <TextBlock Text="Differences Explorer" FontSize="13" FontWeight="SemiBold" Foreground="#F1F5F9" VerticalAlignment="Center" />
+              </StackPanel>
+            </Border>
+
+            <TreeView x:Name="ResultsTreeView"
+                      Grid.Row="1"
+                      Padding="6,6"
+                      Background="Transparent"
+                      BorderThickness="0"
+                      ItemsSource="{Binding TreeModel.WadGroups}"
+                      SelectionChanged="ResultsTreeView_SelectionChanged">
+              <TreeView.DataTemplates>
+                <!-- Level 1: WAD Package -->
+                <TreeDataTemplate DataType="models:WadGroupViewModel" ItemsSource="{Binding Types}">
+                  <Border Background="Transparent" Padding="0,1">
+                    <StackPanel Orientation="Horizontal" Spacing="7">
+                      <icons:MaterialIcon Kind="CubeOutline" Width="15" Height="15" Foreground="#EAB308" VerticalAlignment="Center" />
+                      <TextBlock Text="{Binding WadNameWithCount}" FontSize="12" FontWeight="SemiBold" Foreground="#F1F5F9" VerticalAlignment="Center" />
+                    </StackPanel>
+                  </Border>
+                </TreeDataTemplate>
+
+                <!-- Level 2: Diff Type Group (New / Modified / Removed / Renamed) -->
+                <TreeDataTemplate DataType="models:DiffTypeGroupViewModel" ItemsSource="{Binding Diffs}">
+                  <Border Background="Transparent" Padding="0,1">
+                    <StackPanel Orientation="Horizontal" Spacing="7">
+                      <icons:MaterialIcon Kind="{Binding TypeIconKind}" Width="15" Height="15" Foreground="{Binding TypeBrush}" VerticalAlignment="Center" />
+                      <TextBlock Text="{Binding TypeNameWithCount}" FontSize="12" FontWeight="SemiBold" Foreground="{Binding TypeBrush}" VerticalAlignment="Center" />
+                    </StackPanel>
+                  </Border>
+                </TreeDataTemplate>
+
+                <!-- Level 3: File Diff Item -->
+                <DataTemplate DataType="wad:SerializableChunkDiff">
+                  <Grid ColumnDefinitions="Auto,*" Margin="0,1,6,1" Background="Transparent" DoubleTapped="DiffNode_DoubleTapped">
+                    <Grid.ContextMenu>
+                      <ContextMenu>
+                        <MenuItem Header="View Differences" Click="CtxViewDiff_Click">
+                          <MenuItem.Icon><icons:MaterialIcon Kind="FileFindOutline" Width="14" Height="14" Foreground="#38BDF8" /></MenuItem.Icon>
+                        </MenuItem>
+                        <Separator />
+                        <MenuItem Header="Extract Original (RAW)" Click="CtxExtractRaw_Click">
+                          <MenuItem.Icon><icons:MaterialIcon Kind="FileDownloadOutline" Width="14" Height="14" Foreground="#818CF8" /></MenuItem.Icon>
+                        </MenuItem>
+                        <MenuItem Header="Save Smart (Convert)" Click="CtxSaveSmart_Click">
+                          <MenuItem.Icon><icons:MaterialIcon Kind="ContentSaveOutline" Width="14" Height="14" Foreground="#34D399" /></MenuItem.Icon>
+                        </MenuItem>
+                        <Separator />
+                        <MenuItem Header="Copy Name" Click="CtxCopyName_Click">
+                          <MenuItem.Icon><icons:MaterialIcon Kind="PencilOutline" Width="14" Height="14" Foreground="#94A3B8" /></MenuItem.Icon>
+                        </MenuItem>
+                        <MenuItem Header="Copy Full Path" Click="CtxCopyPath_Click">
+                          <MenuItem.Icon><icons:MaterialIcon Kind="ContentCopy" Width="14" Height="14" Foreground="#94A3B8" /></MenuItem.Icon>
+                        </MenuItem>
+                      </ContextMenu>
+                    </Grid.ContextMenu>
+
+                    <icons:MaterialIcon Grid.Column="0" Kind="{Binding FileIconKind}" Foreground="{Binding FileIconColor}" Width="15" Height="15" Margin="0,0,7,0" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Text="{Binding FileName}" FontSize="12" Foreground="#E2E8F0" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                  </Grid>
+                </DataTemplate>
+              </TreeView.DataTemplates>
+            </TreeView>
+          </Grid>
+
+          <GridSplitter Grid.Column="1" Classes="hairline" ResizeDirection="Columns" />
+
+          <!-- RIGHT: ASSET INSPECTOR (WadDiffDetails) -->
+          <Grid Grid.Column="2" RowDefinitions="Auto,*" Background="#0E131B">
+            <Border Grid.Row="0" Background="#0D121B" BorderBrush="#1C2433" BorderThickness="0,0,0,1" Padding="18,10">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <icons:MaterialIcon Kind="InformationOutline" Width="16" Height="16" Foreground="#38BDF8" VerticalAlignment="Center" />
+                <TextBlock Text="Asset Inspector" FontSize="13" FontWeight="SemiBold" Foreground="#F1F5F9" VerticalAlignment="Center" />
+              </StackPanel>
+            </Border>
+
+            <Grid Grid.Row="1" Margin="22">
+              <!-- Empty Inspector State -->
+              <StackPanel x:Name="InspectorEmptyState" VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="10" IsHitTestVisible="False">
+                <icons:MaterialIcon Kind="TextBoxSearchOutline" Width="48" Height="48" Foreground="#2A364B" HorizontalAlignment="Center" />
+                <TextBlock Text="SELECT AN ASSET TO INSPECT" FontSize="12.5" FontWeight="SemiBold" Foreground="#64748B" HorizontalAlignment="Center" />
+              </StackPanel>
+
+              <!-- Active Inspector Card -->
+              <ScrollViewer x:Name="InspectorContentScroll" VerticalScrollBarVisibility="Auto" IsVisible="False">
+                <StackPanel Spacing="18" DataContext="{Binding SelectedItem}">
+                  <!-- Identity Card -->
+                  <Border Classes="panel" Padding="18,14">
+                    <Grid ColumnDefinitions="Auto,*,Auto">
+                      <Border Grid.Column="0" Background="#0D1929" BorderBrush="#1C3454" BorderThickness="1" CornerRadius="10" Width="46" Height="46" Margin="0,0,16,0">
+                        <icons:MaterialIcon Kind="{Binding FileIconKind}" Foreground="{Binding FileIconColor}" Width="24" Height="24" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                      </Border>
+                      <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                        <TextBlock Text="{Binding FileName}" FontSize="16" FontWeight="Bold" Foreground="#F1F5F9" TextWrapping="Wrap" />
+                        <TextBlock Text="{Binding SourceWadFile}" FontSize="11" Foreground="#94A3B8" />
+                      </StackPanel>
+                      <Border Grid.Column="2" Background="#0F1724" BorderBrush="#1C2433" BorderThickness="1" CornerRadius="6" Padding="10,4" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding Type}" FontSize="10.5" FontWeight="Bold" Foreground="{Binding TypeBrush}" />
+                      </Border>
+                    </Grid>
+                  </Border>
+
+                  <!-- Virtual Location (Standard) -->
+                  <StackPanel Spacing="6" IsVisible="{Binding IsNotRenamed}">
+                    <TextBlock Text="VIRTUAL LOCATION" FontSize="10" FontWeight="Bold" Foreground="#64748B" />
+                    <Border Classes="well" Padding="12,10">
+                      <SelectableTextBlock Text="{Binding Path}" FontSize="12" Foreground="#CBD5E1" TextWrapping="Wrap" SelectionBrush="#1E4D8C" />
+                    </Border>
+                  </StackPanel>
+
+                  <!-- Renamed Path Log -->
+                  <StackPanel Spacing="8" IsVisible="{Binding IsRenamed}">
+                    <TextBlock Text="RENAMED PATH LOG" FontSize="10" FontWeight="Bold" Foreground="#64748B" />
+                    <Border Classes="well" Padding="12,9">
+                      <StackPanel Spacing="3">
+                        <TextBlock Text="ORIGIN" FontSize="9.5" FontWeight="Bold" Foreground="#F87171" />
+                        <SelectableTextBlock Text="{Binding OldPath}" FontSize="11.5" Foreground="#94A3B8" TextWrapping="Wrap" SelectionBrush="#1E4D8C" />
+                      </StackPanel>
+                    </Border>
+                    <Border Classes="well" Padding="12,9">
+                      <StackPanel Spacing="3">
+                        <TextBlock Text="TARGET" FontSize="9.5" FontWeight="Bold" Foreground="#34D399" />
+                        <SelectableTextBlock Text="{Binding NewPath}" FontSize="11.5" FontWeight="SemiBold" Foreground="#F1F5F9" TextWrapping="Wrap" SelectionBrush="#1E4D8C" />
+                      </StackPanel>
+                    </Border>
+                  </StackPanel>
+
+                  <!-- Technical Specs (3 KPI cards) -->
+                  <StackPanel Spacing="8">
+                    <TextBlock Text="TECHNICAL SPECIFICATIONS" FontSize="10" FontWeight="Bold" Foreground="#64748B" />
+                    <Grid ColumnDefinitions="*,10,*,10,*">
+                      <Border Grid.Column="0" Classes="panel" Padding="14,12">
+                        <StackPanel Spacing="3">
+                          <TextBlock Text="OLD SIZE" FontSize="9.5" FontWeight="Bold" Foreground="#64748B" />
+                          <TextBlock Text="{Binding OldSizeString}" FontSize="14" FontWeight="SemiBold" Foreground="#94A3B8" />
+                        </StackPanel>
+                      </Border>
+                      <Border Grid.Column="2" Classes="panel" Padding="14,12">
+                        <StackPanel Spacing="3">
+                          <TextBlock Text="NEW SIZE" FontSize="9.5" FontWeight="Bold" Foreground="#64748B" />
+                          <TextBlock Text="{Binding NewSizeString}" FontSize="14" FontWeight="Bold" Foreground="#F1F5F9" />
+                        </StackPanel>
+                      </Border>
+                      <Border Grid.Column="4" Classes="panel" Padding="14,12">
+                        <StackPanel Spacing="3">
+                          <TextBlock Text="VARIATION" FontSize="9.5" FontWeight="Bold" Foreground="#F59E0B" />
+                          <TextBlock Text="{Binding SizeDifferenceString}" FontSize="14" FontWeight="Bold" Foreground="#F59E0B" />
+                        </StackPanel>
+                      </Border>
+                    </Grid>
+                  </StackPanel>
+                </StackPanel>
+              </ScrollViewer>
+            </Grid>
+          </Grid>
+        </Grid>
+
+        <!-- VIEW 2: RESULTS GALLERY & EXTRACTION -->
+        <controls:WadResultsControl x:Name="ResultsView" IsVisible="False" />
+
+        <!-- VIEW 3: PATCH INTELLIGENCE OVERVIEW -->
+        <controls:WadComparisonOverviewControl x:Name="OverviewView" IsVisible="False" />
+      </Grid>
+
+      <!-- C. FOOTER ACTIONS -->
+      <Border Grid.Row="2" Background="#0D121B" BorderBrush="#1C2433" BorderThickness="0,1,0,0" Padding="20,10">
+        <Grid ColumnDefinitions="*,Auto">
+          <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+            <icons:MaterialIcon Kind="InformationOutline" Width="15" Height="15" Foreground="#38BDF8" VerticalAlignment="Center" />
+            <TextBlock Text="{Binding FooterSummaryText}" FontSize="11.5" FontWeight="SemiBold" Foreground="#94A3B8" VerticalAlignment="Center" />
+          </StackPanel>
+
+          <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+            <Button Classes="subtle" Padding="12,6" Click="ReloadHashes_Click" ToolTip.Tip="Reload hash dictionaries and re-resolve unknown paths">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <icons:MaterialIcon Kind="DatabaseRefreshOutline" Width="14" Height="14" Foreground="#A78BFA" />
+                <TextBlock Text="Reload Hashes" FontSize="11.5" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+            <Button Classes="subtle" Padding="12,6" Click="ExportReport_Click" ToolTip.Tip="Generate assets.log report">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <icons:MaterialIcon Kind="FileExportOutline" Width="14" Height="14" Foreground="#38BDF8" />
+                <TextBlock Text="Export Report" FontSize="11.5" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+            <Button Classes="accent" Padding="14,6" Click="SaveHistory_Click" ToolTip.Tip="Save comparison results to History">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <icons:MaterialIcon Kind="ContentSaveOutline" Width="14" Height="14" Foreground="#FFFFFF" />
+                <TextBlock Text="Save Results" FontSize="11.5" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+          </StackPanel>
+        </Grid>
+      </Border>
+    </Grid>
+  </Grid>
+</Window>

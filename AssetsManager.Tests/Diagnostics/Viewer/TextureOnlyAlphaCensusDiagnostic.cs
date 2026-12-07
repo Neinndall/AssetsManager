@@ -6,8 +6,8 @@ using System.Linq;
 using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
+using Avalonia.Media;
+using Avalonia.Media.Imaging;
 using AssetsManager.Services.Core;
 using AssetsManager.Tests.Support;
 using AssetsManager.Utils;
@@ -84,7 +84,7 @@ namespace AssetsManager.Tests.Diagnostics.Viewer
                     if (material?.BindingKind != ModelMaterialBindingKind.TextureOnly ||
                         string.IsNullOrWhiteSpace(material.BaseTextureName) ||
                         asset.Textures == null ||
-                        !asset.Textures.TryGetValue(material.BaseTextureName, out BitmapSource texture))
+                        !asset.Textures.TryGetValue(material.BaseTextureName, out Bitmap texture))
                         continue;
 
                     textureOnly++;
@@ -99,12 +99,12 @@ namespace AssetsManager.Tests.Diagnostics.Viewer
         }
 
         /// <returns>Samples at alpha 0, below 128, below 230 and from 230 up.</returns>
-        private static int[] Sample(MapCharacterMeshData mesh, MapCharacterMeshRange range, BitmapSource texture)
+        private static int[] Sample(MapCharacterMeshData mesh, MapCharacterMeshRange range, Bitmap texture)
         {
-            BitmapSource bgra = texture.Format == PixelFormats.Bgra32
+            Bitmap bgra = true
                 ? texture
-                : new FormatConvertedBitmap(texture, PixelFormats.Bgra32, null, 0);
-            int width = bgra.PixelWidth, height = bgra.PixelHeight;
+                : texture;
+            int width = bgra.PixelSize.Width, height = bgra.PixelSize.Height;
             byte[] pixels = new byte[width * height * 4];
             bgra.CopyPixels(pixels, width * 4, 0);
 

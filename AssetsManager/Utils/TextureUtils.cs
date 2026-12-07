@@ -5,8 +5,10 @@ using System.IO;
 using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
+using Avalonia;
+using Avalonia.Media.Imaging;
+using Avalonia.Platform;
+using AvaloniaBitmap = Avalonia.Media.Imaging.Bitmap;
 using AssetRipper.TextureDecoder.Etc;
 using AssetRipper.TextureDecoder.Rgb.Formats;
 using BCnEncoder.Shared;
@@ -22,16 +24,16 @@ namespace AssetsManager.Utils
 {
     public static class TextureUtils
     {
-        public static BitmapSource ResolveTexture(Dictionary<string, BitmapSource> allTextures, string selectedTextureName)
+        public static AvaloniaBitmap ResolveTexture(Dictionary<string, AvaloniaBitmap> allTextures, string selectedTextureName)
         {
             if (allTextures == null || string.IsNullOrEmpty(selectedTextureName))
                 return null;
 
-            allTextures.TryGetValue(selectedTextureName, out BitmapSource texture);
+            allTextures.TryGetValue(selectedTextureName, out AvaloniaBitmap texture);
             return texture;
         }
 
-        public static BitmapSource LoadTexture(byte[] data, string extension, int? maxWidth = null, int? maxHeight = null)
+        public static AvaloniaBitmap LoadTexture(byte[] data, string extension, int? maxWidth = null, int? maxHeight = null)
         {
             if (data == null || data.Length == 0) return null;
             using (var ms = new MemoryStream(data))
@@ -40,12 +42,12 @@ namespace AssetsManager.Utils
             }
         }
 
-        public static BitmapSource LoadViewerTexture(Stream textureStream, string extension, int? maxWidth = null, int? maxHeight = null)
+        public static AvaloniaBitmap LoadViewerTexture(Stream textureStream, string extension, int? maxWidth = null, int? maxHeight = null)
         {
             return LoadTextureCore(textureStream, extension, maxWidth, maxHeight, null, null);
         }
 
-        public static BitmapSource LoadViewerTexture(Stream textureStream, string extension, LogService logService, string source)
+        public static AvaloniaBitmap LoadViewerTexture(Stream textureStream, string extension, LogService logService, string source)
         {
             return LoadTextureCore(textureStream, extension, null, null, logService, source);
         }
@@ -55,13 +57,13 @@ namespace AssetsManager.Utils
         /// <paramref name="minWidth"/> pixels wide down to the file's last level.
         /// This mirrors the current LTK MAIN map viewport path and preserves alpha-test coverage.
         /// </summary>
-        public static IReadOnlyList<BitmapSource> LoadViewerTextureMipChain(
+        public static IReadOnlyList<AvaloniaBitmap> LoadViewerTextureMipChain(
             Stream textureStream,
             string extension,
             int minWidth)
         {
             if (textureStream == null)
-                return Array.Empty<BitmapSource>();
+                return Array.Empty<AvaloniaBitmap>();
             if (minWidth <= 0)
                 throw new ArgumentOutOfRangeException(nameof(minWidth));
 
@@ -76,27 +78,27 @@ namespace AssetsManager.Utils
                     return ConvertTextureMipChain(texture, minWidth);
                 }
 
-                BitmapSource image = LoadTextureCore(
+                AvaloniaBitmap image = LoadTextureCore(
                     textureStream,
                     extension,
                     minWidth,
                     minWidth,
                     null,
                     null);
-                return image == null ? Array.Empty<BitmapSource>() : new[] { image };
+                return image == null ? Array.Empty<AvaloniaBitmap>() : new[] { image };
             }
             catch
             {
-                return Array.Empty<BitmapSource>();
+                return Array.Empty<AvaloniaBitmap>();
             }
         }
 
-        public static BitmapSource LoadTexture(Stream textureStream, string extension, int? maxWidth = null, int? maxHeight = null)
+        public static AvaloniaBitmap LoadTexture(Stream textureStream, string extension, int? maxWidth = null, int? maxHeight = null)
         {
             return LoadTextureCore(textureStream, extension, maxWidth, maxHeight, null, null);
         }
 
-        private static BitmapSource LoadTextureCore(
+        private static AvaloniaBitmap LoadTextureCore(
             Stream textureStream,
             string extension,
             int? maxWidth,
@@ -129,21 +131,9 @@ namespace AssetsManager.Utils
                 }
                 else
                 {
-                    BitmapImage bitmapImage = new BitmapImage();
-                    bitmapImage.BeginInit();
-                    bitmapImage.StreamSource = textureStream;
-                    bitmapImage.CacheOption = BitmapCacheOption.OnLoad;
-                    if (maxWidth.HasValue)
-                    {
-                        bitmapImage.DecodePixelWidth = maxWidth.Value;
-                    }
-                    if (maxHeight.HasValue)
-                    {
-                        bitmapImage.DecodePixelHeight = maxHeight.Value;
-                    }
-                    bitmapImage.EndInit();
-                    bitmapImage.Freeze();
-                    return bitmapImage;
+                    if (maxWidth.HasValue) return AvaloniaBitmap.DecodeToWidth(textureStream, maxWidth.Value);
+                    if (maxHeight.HasValue) return AvaloniaBitmap.DecodeToHeight(textureStream, maxHeight.Value);
+                    return new AvaloniaBitmap(textureStream);
                 }
             }
             catch (Exception ex)
@@ -153,7 +143,7 @@ namespace AssetsManager.Utils
             }
         }
 
-        private static BitmapSource LoadTexBitmapSource(Stream textureStream, int? maxWidth, int? maxHeight)
+        private static AvaloniaBitmap LoadTexBitmapSource(Stream textureStream, int? maxWidth, int? maxHeight)
         {
             MemoryStream copy = null;
             Stream stream = textureStream;
@@ -204,7 +194,7 @@ namespace AssetsManager.Utils
             return new TexHeader(width, height, depth, format, resourceType, flags);
         }
 
-        private static BitmapSource DecodeCompatibleTex(
+        private static AvaloniaBitmap DecodeCompatibleTex(
             Stream stream,
             long start,
             TexHeader header,
@@ -230,7 +220,7 @@ namespace AssetsManager.Utils
             return DecodeCompatibleTexLevel(stream, start, header, mipCount, level);
         }
 
-        private static IReadOnlyList<BitmapSource> LoadTexMipChain(Stream textureStream, int minWidth)
+        private static IReadOnlyList<AvaloniaBitmap> LoadTexMipChain(Stream textureStream, int minWidth)
         {
             MemoryStream copy = null;
             Stream stream = textureStream;
@@ -248,7 +238,7 @@ namespace AssetsManager.Utils
                 TexHeader header = ReadTexHeader(stream);
                 int mipCount = GetTexMipCount(header);
                 int firstLevel = SelectFirstMipLevel(header.Width, mipCount, minWidth);
-                var levels = new List<BitmapSource>(mipCount - firstLevel);
+                var levels = new List<AvaloniaBitmap>(mipCount - firstLevel);
 
                 if (RequiresCompatibleTexDecode(header.Format))
                 {
@@ -267,13 +257,13 @@ namespace AssetsManager.Utils
             }
         }
 
-        private static IReadOnlyList<BitmapSource> ConvertTextureMipChain(Texture texture, int minWidth)
+        private static IReadOnlyList<AvaloniaBitmap> ConvertTextureMipChain(Texture texture, int minWidth)
         {
             if (texture?.Mips is not { Length: > 0 })
-                return Array.Empty<BitmapSource>();
+                return Array.Empty<AvaloniaBitmap>();
 
             int firstLevel = SelectFirstMipLevel(texture.Mips[0].Width, texture.Mips.Length, minWidth);
-            var levels = new List<BitmapSource>(texture.Mips.Length - firstLevel);
+            var levels = new List<AvaloniaBitmap>(texture.Mips.Length - firstLevel);
             for (int level = firstLevel; level < texture.Mips.Length; level++)
                 levels.Add(ConvertTextureMipToBitmapSource(texture, level));
             return levels;
@@ -295,7 +285,7 @@ namespace AssetsManager.Utils
             return 0;
         }
 
-        private static BitmapSource DecodeCompatibleTexLevel(
+        private static AvaloniaBitmap DecodeCompatibleTexLevel(
             Stream stream,
             long start,
             TexHeader header,
@@ -475,10 +465,10 @@ namespace AssetsManager.Utils
             byte ResourceType,
             byte Flags);
 
-        private static BitmapSource ConvertTextureMipToBitmapSource(Texture texture) =>
+        private static AvaloniaBitmap ConvertTextureMipToBitmapSource(Texture texture) =>
             ConvertTextureMipToBitmapSource(texture, 0);
 
-        private static BitmapSource ConvertTextureMipToBitmapSource(Texture texture, int level)
+        private static AvaloniaBitmap ConvertTextureMipToBitmapSource(Texture texture, int level)
         {
             var mip = texture.Mips[level];
             if (!mip.TryGetMemory(out Memory<ColorRgba32> colorMemory))
@@ -490,14 +480,14 @@ namespace AssetsManager.Utils
                 mip.Height);
         }
 
-        private static BitmapSource ConvertImageToBitmapSource(Image<Rgba32> image, int? maxWidth, int? maxHeight)
+        private static AvaloniaBitmap ConvertImageToBitmapSource(Image<Rgba32> image, int? maxWidth, int? maxHeight)
         {
             if ((maxWidth.HasValue && image.Width > maxWidth.Value) ||
                 (maxHeight.HasValue && image.Height > maxHeight.Value))
             {
                 image.Mutate(x => x.Resize(new ResizeOptions
                 {
-                    Size = new Size(maxWidth ?? image.Width, maxHeight ?? image.Height),
+                    Size = new SixLabors.ImageSharp.Size(maxWidth ?? image.Width, maxHeight ?? image.Height),
                     Mode = ResizeMode.Max
                 }));
             }
@@ -507,23 +497,34 @@ namespace AssetsManager.Utils
             return CreateBgra32BitmapSource(pixels, image.Width, image.Height);
         }
 
-        private static BitmapSource CreateBgra32BitmapSource(byte[] pixels, int width, int height)
+        private static AvaloniaBitmap CreateBgra32BitmapSource(byte[] pixels, int width, int height)
         {
             for (int i = 0; i < pixels.Length; i += 4)
                 (pixels[i], pixels[i + 2]) = (pixels[i + 2], pixels[i]);
 
-            BitmapSource bitmap = BitmapSource.Create(
-                width, height, 96, 96, PixelFormats.Bgra32, null, pixels, checked(width * 4));
-            bitmap.Freeze();
-            return bitmap;
+            var wb = new WriteableBitmap(new PixelSize(width, height), new Vector(96, 96), PixelFormat.Bgra8888, AlphaFormat.Unpremul);
+            using (var fb = wb.Lock())
+            {
+                int srcStride = checked(width * 4);
+                if (fb.RowBytes == srcStride)
+                {
+                    Marshal.Copy(pixels, 0, fb.Address, pixels.Length);
+                }
+                else
+                {
+                    for (int y = 0; y < height; y++)
+                        Marshal.Copy(pixels, y * srcStride, IntPtr.Add(fb.Address, y * fb.RowBytes), srcStride);
+                }
+            }
+            return wb;
         }
 
-        public static BitmapSource LoadTexture(Stream textureStream, string extension)
+        public static AvaloniaBitmap LoadTexture(Stream textureStream, string extension)
         {
             return LoadTexture(textureStream, extension, null, null);
         }
 
-        public static BitmapSource LoadTextureFromFile(string filePath, int? maxWidth = null, int? maxHeight = null)
+        public static AvaloniaBitmap LoadTextureFromFile(string filePath, int? maxWidth = null, int? maxHeight = null)
         {
             if (string.IsNullOrWhiteSpace(filePath) || !File.Exists(filePath)) return null;
 
@@ -540,7 +541,7 @@ namespace AssetsManager.Utils
         }
 
         public static async Task SaveBitmapSourceAsImageAsync(
-            BitmapSource bitmapSource,
+            AvaloniaBitmap bitmapSource,
             string originalFileName,
             string destinationPath,
             ImageExportFormat format,
@@ -550,7 +551,22 @@ namespace AssetsManager.Utils
             string extension = format == ImageExportFormat.Jpeg ? ".jpg" : ".png";
             string fileName = Path.ChangeExtension(originalFileName, extension);
             string filePath = PathUtils.GetUniqueFilePath(destinationPath, fileName);
-            await ImageExportUtils.SaveBitmapAsImageAsync(bitmapSource, filePath, format, cancellationToken);
+            await Task.Run(async () =>
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                if (format == ImageExportFormat.Jpeg)
+                {
+                    using var pngStream = new MemoryStream();
+                    bitmapSource.Save(pngStream);
+                    pngStream.Position = 0;
+                    using var img = await Image.LoadAsync<Rgba32>(pngStream, cancellationToken);
+                    await img.SaveAsJpegAsync(filePath, cancellationToken);
+                }
+                else
+                {
+                    bitmapSource.Save(filePath);
+                }
+            }, cancellationToken);
             onFileSavedCallback?.Invoke(filePath);
         }
 

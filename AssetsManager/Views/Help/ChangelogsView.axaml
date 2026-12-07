@@ -1,0 +1,211 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:icons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+             xmlns:models="clr-namespace:AssetsManager.Views.Models.Help"
+             x:Class="AssetsManager.Views.Help.ChangelogsView">
+
+  <StackPanel Spacing="16" HorizontalAlignment="Stretch">
+    <!-- SECTION HEADER + SEARCH + EXPAND/COLLAPSE -->
+    <Border BorderBrush="#1C2433" BorderThickness="0,0,0,1" Padding="0,0,0,12">
+      <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto">
+        <icons:MaterialIcon Grid.Column="0" Kind="History" Width="18" Height="18" Foreground="#38BDF8" VerticalAlignment="Center" Margin="0,0,10,0" />
+        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+          <TextBlock Text="RELEASE CHANGELOGS" FontSize="12" FontWeight="Bold" Foreground="#F1F5F9" />
+          <TextBlock Text="Complete version history, feature milestones and patch notes" FontSize="10.5" Foreground="#64748B" />
+        </StackPanel>
+
+        <TextBox x:Name="SearchBox"
+                 Grid.Column="2"
+                 Width="210"
+                 Watermark="Filter versions or notes..."
+                 Margin="12,0,8,0"
+                 TextChanged="SearchBox_TextChanged" />
+
+        <Button Grid.Column="3" Classes="ghost" Padding="7,6" ToolTip.Tip="Expand all releases" Click="ExpandAll_Click">
+          <icons:MaterialIcon Kind="ArrowExpandVertical" Width="16" Height="16" Foreground="#94A3B8" />
+        </Button>
+        <Button Grid.Column="4" Classes="ghost" Padding="7,6" ToolTip.Tip="Collapse all releases" Click="CollapseAll_Click">
+          <icons:MaterialIcon Kind="ArrowCollapseVertical" Width="16" Height="16" Foreground="#94A3B8" />
+        </Button>
+      </Grid>
+    </Border>
+
+    <!-- RELEASE TIMELINE -->
+    <Grid>
+      <!-- Vertical Timeline Spine -->
+      <Border HorizontalAlignment="Left" Width="2" Background="#1C2433" Margin="10,18,0,18" />
+
+      <ItemsControl x:Name="ChangelogItemsControl">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="models:ChangelogVersion">
+            <Grid ColumnDefinitions="24,*" Margin="0,0,0,12">
+              <!-- Timeline Node Dot -->
+              <Border Grid.Column="0"
+                      Width="10" Height="10"
+                      CornerRadius="5"
+                      Background="{Binding UpdateTypeColor}"
+                      HorizontalAlignment="Left"
+                      VerticalAlignment="Top"
+                      Margin="6,20,0,0" />
+
+              <!-- Luxury Obsidian Release Card -->
+              <Border Grid.Column="1"
+                      Background="#0E1420"
+                      BorderBrush="#1C2433"
+                      BorderThickness="1"
+                      CornerRadius="10"
+                      ClipToBounds="True">
+                <Grid ColumnDefinitions="3,*">
+                  <!-- Left Semantic Accent Strip -->
+                  <Border Grid.Column="0" Background="{Binding UpdateTypeColor}" Opacity="0.85" />
+
+                  <StackPanel Grid.Column="1">
+                    <!-- Clickable Release Header -->
+                    <Button Background="Transparent"
+                            BorderThickness="0"
+                            Padding="16,13"
+                            HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Stretch"
+                            Cursor="Hand"
+                            Tag="{Binding}"
+                            Click="ToggleVersion_Click">
+                      <Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto">
+                        <TextBlock Grid.Column="0"
+                                   Text="{Binding Version}"
+                                   FontFamily="Cascadia Code, Consolas, monospace"
+                                   FontSize="15"
+                                   FontWeight="Bold"
+                                   Foreground="#F1F5F9"
+                                   VerticalAlignment="Center" />
+
+                        <Border Grid.Column="1"
+                                Background="{Binding UpdateTypeBackground}"
+                                BorderBrush="{Binding UpdateTypeColor}"
+                                BorderThickness="1"
+                                CornerRadius="5"
+                                Padding="8,2"
+                                Margin="12,0,0,0"
+                                VerticalAlignment="Center">
+                          <TextBlock Text="{Binding UpdateType}"
+                                     FontSize="9.5"
+                                     FontWeight="Bold"
+                                     Foreground="{Binding UpdateTypeColor}" />
+                        </Border>
+
+                        <Border Grid.Column="2"
+                                IsVisible="{Binding IsLatest}"
+                                Background="#0D2820"
+                                BorderBrush="#1A4D3E"
+                                BorderThickness="1"
+                                CornerRadius="5"
+                                Padding="8,2"
+                                Margin="8,0,0,0"
+                                VerticalAlignment="Center">
+                          <TextBlock Text="LATEST" FontSize="9.5" FontWeight="Bold" Foreground="#34D399" />
+                        </Border>
+
+                        <TextBlock Grid.Column="3"
+                                   Text="{Binding SummaryText}"
+                                   FontSize="11.5"
+                                   Foreground="#64748B"
+                                   HorizontalAlignment="Right"
+                                   VerticalAlignment="Center"
+                                   Margin="12,0,12,0" />
+
+                        <icons:MaterialIcon Grid.Column="4"
+                                            Kind="{Binding ChevronKind}"
+                                            Width="18" Height="18"
+                                            Foreground="#94A3B8"
+                                            VerticalAlignment="Center" />
+                      </Grid>
+                    </Button>
+
+                    <!-- Expanded Release Details -->
+                    <StackPanel IsVisible="{Binding IsExpanded}"
+                                Margin="16,0,16,16"
+                                Spacing="12">
+                      <Border Height="1" Background="#172030" Margin="0,0,0,2" />
+
+                      <!-- Version Description Callout -->
+                      <Border IsVisible="{Binding HasDescription}"
+                              Background="#0A0E16"
+                              BorderBrush="#38BDF8"
+                              BorderThickness="2.5,0,0,0"
+                              CornerRadius="4"
+                              Padding="12,9">
+                        <TextBlock Text="{Binding UpdateDescription}"
+                                   FontSize="12.5"
+                                   Foreground="#CBD5E1"
+                                   LineHeight="20"
+                                   TextWrapping="Wrap" />
+                      </Border>
+
+                      <!-- Categorized Change Groups -->
+                      <ItemsControl ItemsSource="{Binding Groups}">
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate x:DataType="models:ChangeGroup">
+                            <Border Classes="well" Padding="14,11" Margin="0,0,0,8">
+                              <StackPanel Spacing="8">
+                                <Grid ColumnDefinitions="Auto,*,Auto">
+                                  <icons:MaterialIcon Grid.Column="0"
+                                                      Kind="{Binding Icon}"
+                                                      Width="16" Height="16"
+                                                      Foreground="{Binding IconColor}"
+                                                      Margin="0,0,8,0"
+                                                      VerticalAlignment="Center" />
+                                  <TextBlock Grid.Column="1"
+                                             Text="{Binding Title}"
+                                             FontSize="12.5"
+                                             FontWeight="SemiBold"
+                                             Foreground="#F1F5F9"
+                                             VerticalAlignment="Center" />
+                                  <Border Grid.Column="2"
+                                          Background="#111722"
+                                          BorderBrush="#1C2433"
+                                          BorderThickness="1"
+                                          CornerRadius="4"
+                                          Padding="6,1">
+                                    <TextBlock Text="{Binding ItemCount}"
+                                               FontSize="10"
+                                               FontWeight="Bold"
+                                               Foreground="#64748B" />
+                                  </Border>
+                                </Grid>
+
+                                <ItemsControl ItemsSource="{Binding Changes}" Margin="4,0,0,0">
+                                  <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="models:ChangeItem">
+                                      <Grid ColumnDefinitions="Auto,*" Margin="{Binding ItemMargin}">
+                                        <TextBlock Grid.Column="0"
+                                                   IsVisible="{Binding ShowBullet}"
+                                                   Text="•"
+                                                   Foreground="#38BDF8"
+                                                   FontWeight="Bold"
+                                                   Margin="0,0,8,0" />
+                                        <TextBlock Grid.Column="1"
+                                                   Text="{Binding Text}"
+                                                   FontSize="12"
+                                                   FontWeight="{Binding TextWeight}"
+                                                   Foreground="{Binding TextForeground}"
+                                                   LineHeight="19"
+                                                   TextWrapping="Wrap" />
+                                      </Grid>
+                                    </DataTemplate>
+                                  </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                              </StackPanel>
+                            </Border>
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                    </StackPanel>
+                  </StackPanel>
+                </Grid>
+              </Border>
+            </Grid>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </Grid>
+  </StackPanel>
+</UserControl>

@@ -1,0 +1,54 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:icons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+        x:Class="AssetsManager.Views.Dialogs.BackupActionDialog"
+        Title="Existing Backup Found"
+        Icon="avares://AssetsManager/Resources/Img/logo.ico"
+        Width="490"
+        SizeToContent="Height"
+        CanResize="False"
+        WindowStartupLocation="CenterOwner"
+        Background="#0D121B">
+
+  <Grid RowDefinitions="2,Auto,Auto">
+    <Border Grid.Row="0" Background="#F59E0B" />
+
+    <StackPanel Grid.Row="1" Margin="22,20" Spacing="14">
+      <Grid ColumnDefinitions="Auto,*">
+        <Border Grid.Column="0" Background="#241D0E" BorderBrush="#4D3B12" BorderThickness="1" CornerRadius="10" Width="40" Height="40" Margin="0,0,14,0">
+          <icons:MaterialIcon Kind="ArchiveAlertOutline" Width="20" Height="20" Foreground="#F59E0B" HorizontalAlignment="Center" VerticalAlignment="Center" />
+        </Border>
+        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+          <TextBlock Text="Backup Already Exists" FontSize="15" FontWeight="SemiBold" Foreground="#F1F5F9" />
+          <TextBlock Text="Choose whether to overwrite the existing snapshot or create a new clone." FontSize="12" Foreground="#94A3B8" TextWrapping="Wrap" />
+        </StackPanel>
+      </Grid>
+
+      <Button Classes="util-card" Click="OverwriteButton_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="14,12">
+        <Grid ColumnDefinitions="Auto,*,Auto">
+          <icons:MaterialIcon Grid.Column="0" Kind="ContentSaveEditOutline" Width="20" Height="20" Foreground="#F59E0B" Margin="0,0,12,0" VerticalAlignment="Center" />
+          <StackPanel Grid.Column="1" Spacing="2">
+            <TextBlock Text="Overwrite Existing Backup" FontSize="13" FontWeight="SemiBold" Foreground="#F1F5F9" />
+            <TextBlock Text="Replace the current snapshot for this version in place." FontSize="11.5" Foreground="#94A3B8" />
+          </StackPanel>
+          <icons:MaterialIcon Grid.Column="2" Kind="ChevronRight" Width="16" Height="16" Foreground="#64748B" VerticalAlignment="Center" />
+        </Grid>
+      </Button>
+
+      <Button Classes="util-card" Click="CloneButton_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="14,12">
+        <Grid ColumnDefinitions="Auto,*,Auto">
+          <icons:MaterialIcon Grid.Column="0" Kind="ContentCopy" Width="20" Height="20" Foreground="#38BDF8" Margin="0,0,12,0" VerticalAlignment="Center" />
+          <StackPanel Grid.Column="1" Spacing="2">
+            <TextBlock Text="Create Separate Clone" FontSize="13" FontWeight="SemiBold" Foreground="#F1F5F9" />
+            <TextBlock Text="Keep the existing snapshot and store this backup alongside it." FontSize="11.5" Foreground="#94A3B8" />
+          </StackPanel>
+          <icons:MaterialIcon Grid.Column="2" Kind="ChevronRight" Width="16" Height="16" Foreground="#64748B" VerticalAlignment="Center" />
+        </Grid>
+      </Button>
+    </StackPanel>
+
+    <Border Grid.Row="2" Background="#0A0E16" BorderBrush="#182130" BorderThickness="0,1,0,0" Padding="20,12">
+      <Button Classes="subtle" Content="Cancel" MinWidth="84" HorizontalAlignment="Right" IsCancel="True" Click="CancelButton_Click" />
+    </Border>
+  </Grid>
+</Window>

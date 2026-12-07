@@ -1,4 +1,4 @@
-using System.Windows.Media;
+using Avalonia.Media;
 
 namespace AssetsManager.Views.Models.News
 {
@@ -17,6 +17,6 @@ namespace AssetsManager.Views.Models.News
     {
         public NewsCategory Category { get; init; }
         public string Name { get; init; }
-        public Brush Accent { get; init; }
+        public IBrush Accent { get; init; }
     }
 }

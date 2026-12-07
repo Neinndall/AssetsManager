@@ -1,0 +1,350 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:icons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+             x:Class="AssetsManager.Views.HomeWindow">
+
+  <ScrollViewer VerticalScrollBarVisibility="Auto">
+    <StackPanel MaxWidth="1180"
+                HorizontalAlignment="Stretch"
+                Margin="14,10,14,24"
+                Spacing="24">
+
+      <!-- HERO GREETING & ENVIRONMENT STATUS -->
+      <Grid ColumnDefinitions="*,Auto">
+        <StackPanel Grid.Column="0" Spacing="4">
+          <TextBlock Text="{Binding Greeting}"
+                     FontSize="26"
+                     FontWeight="Bold"
+                     Foreground="#F1F5F9" />
+          <TextBlock Text="What would you like to inspect or build today?"
+                     FontSize="13"
+                     Foreground="#64748B" />
+        </StackPanel>
+
+        <!-- Environment Readiness Pill (click to open Settings if incomplete) -->
+        <Button Grid.Column="1"
+                Classes="util-card"
+                VerticalAlignment="Center"
+                Click="OpenSettings_Click"
+                ToolTip.Tip="Configure game paths in Settings">
+          <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+              <Ellipse x:Name="PbeDot" Width="8" Height="8" Fill="#F59E0B" VerticalAlignment="Center" />
+              <TextBlock Text="PBE" FontSize="11" FontWeight="SemiBold" Foreground="#CBD5E1" />
+            </StackPanel>
+            <Border Width="1" Height="14" Background="#1C2433" />
+            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+              <Ellipse x:Name="LiveDot" Width="8" Height="8" Fill="#F59E0B" VerticalAlignment="Center" />
+              <TextBlock Text="LIVE" FontSize="11" FontWeight="SemiBold" Foreground="#CBD5E1" />
+            </StackPanel>
+            <Border Width="1" Height="14" Background="#1C2433" />
+            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+              <Ellipse x:Name="LocalDot" Width="8" Height="8" Fill="#F59E0B" VerticalAlignment="Center" />
+              <TextBlock Text="LOCAL" FontSize="11" FontWeight="SemiBold" Foreground="#CBD5E1" />
+            </StackPanel>
+          </StackPanel>
+        </Button>
+      </Grid>
+
+      <!-- CORE SYSTEMS (4x2 BENTO GRID) -->
+      <StackPanel Spacing="12">
+        <TextBlock Text="CORE SYSTEMS" Classes="section-title" />
+
+        <UniformGrid Columns="4" Rows="2">
+          <!-- 1. PBE PUBLIC -->
+          <Button Classes="bento-card accent-amber"
+                  Tag="Explorer_Pbe"
+                  Click="ModuleCard_Click"
+                  Margin="0,0,12,12"
+                  MinHeight="152">
+            <Grid Margin="18,16">
+              <icons:MaterialIcon Kind="LightningBolt"
+                                  Width="72" Height="72"
+                                  Foreground="#F59E0B"
+                                  Opacity="0.06"
+                                  HorizontalAlignment="Right"
+                                  VerticalAlignment="Bottom"
+                                  Margin="0,0,-8,-8" />
+              <StackPanel Spacing="10">
+                <Grid ColumnDefinitions="Auto,*,Auto">
+                  <Border Grid.Column="0" Background="#241B10" BorderBrush="#452E10" BorderThickness="1" CornerRadius="8" Width="38" Height="38">
+                    <icons:MaterialIcon Kind="FlaskOutline" Width="20" Height="20" Foreground="#F59E0B" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                  </Border>
+                  <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
+                    <TextBlock Text="BETA" FontSize="9.5" FontWeight="Bold" Foreground="#F59E0B" />
+                    <TextBlock Text="Public" FontSize="15" FontWeight="SemiBold" Foreground="#F1F5F9" />
+                  </StackPanel>
+                  <Border x:Name="PbeBadge" Grid.Column="2" Background="#241B10" BorderBrush="#78350F" BorderThickness="1" CornerRadius="5" Padding="7,2" VerticalAlignment="Top">
+                    <TextBlock x:Name="PbeBadgeText" Text="SETUP" FontSize="9.5" FontWeight="Bold" Foreground="#F59E0B" />
+                  </Border>
+                </Grid>
+                <TextBlock Text="Access upcoming PBE content, skins and experiments before live release."
+                           FontSize="12" Foreground="#94A3B8" TextWrapping="Wrap" LineHeight="17" />
+              </StackPanel>
+            </Grid>
+          </Button>
+
+          <!-- 2. LIVE CLIENT -->
+          <Button Classes="bento-card accent-cyan"
+                  Tag="Explorer_Live"
+                  Click="ModuleCard_Click"
+                  Margin="0,0,12,12"
+                  MinHeight="152">
+            <Grid Margin="18,16">
+              <icons:MaterialIcon Kind="ServerNetwork"
+                                  Width="72" Height="72"
+                                  Foreground="#38BDF8"
+                                  Opacity="0.06"
+                                  HorizontalAlignment="Right"
+                                  VerticalAlignment="Bottom"
+                                  Margin="0,0,-8,-8" />
+              <StackPanel Spacing="10">
+                <Grid ColumnDefinitions="Auto,*,Auto">
+                  <Border Grid.Column="0" Background="#0D2234" BorderBrush="#153E5C" BorderThickness="1" CornerRadius="8" Width="38" Height="38">
+                    <icons:MaterialIcon Kind="ShieldCheckOutline" Width="20" Height="20" Foreground="#38BDF8" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                  </Border>
+                  <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
+                    <TextBlock Text="LIVE" FontSize="9.5" FontWeight="Bold" Foreground="#38BDF8" />
+                    <TextBlock Text="Client" FontSize="15" FontWeight="SemiBold" Foreground="#F1F5F9" />
+                  </StackPanel>
+                  <Border x:Name="LiveBadge" Grid.Column="2" Background="#241B10" BorderBrush="#78350F" BorderThickness="1" CornerRadius="5" Padding="7,2" VerticalAlignment="Top">
+                    <TextBlock x:Name="LiveBadgeText" Text="SETUP" FontSize="9.5" FontWeight="Bold" Foreground="#F59E0B" />
+                  </Border>
+                </Grid>
+                <TextBlock Text="Explore the stable branch assets, current skins, audio and game data."
+                           FontSize="12" Foreground="#94A3B8" TextWrapping="Wrap" LineHeight="17" />
+              </StackPanel>
+            </Grid>
+          </Button>
+
+          <!-- 3. LOCAL FILES -->
+          <Button Classes="bento-card accent-slate"
+                  Tag="Explorer_Local"
+                  Click="ModuleCard_Click"
+                  Margin="0,0,12,12"
+                  MinHeight="152">
+            <Grid Margin="18,16">
+              <icons:MaterialIcon Kind="FolderOpenOutline"
+                                  Width="72" Height="72"
+                                  Foreground="#94A3B8"
+                                  Opacity="0.06"
+                                  HorizontalAlignment="Right"
+                                  VerticalAlignment="Bottom"
+                                  Margin="0,0,-8,-8" />
+              <StackPanel Spacing="10">
+                <Grid ColumnDefinitions="Auto,*,Auto">
+                  <Border Grid.Column="0" Background="#161F2E" BorderBrush="#263348" BorderThickness="1" CornerRadius="8" Width="38" Height="38">
+                    <icons:MaterialIcon Kind="FolderOutline" Width="20" Height="20" Foreground="#CBD5E1" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                  </Border>
+                  <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
+                    <TextBlock Text="LOCAL" FontSize="9.5" FontWeight="Bold" Foreground="#94A3B8" />
+                    <TextBlock Text="Files" FontSize="15" FontWeight="SemiBold" Foreground="#F1F5F9" />
+                  </StackPanel>
+                  <Border x:Name="LocalBadge" Grid.Column="2" Background="#241B10" BorderBrush="#78350F" BorderThickness="1" CornerRadius="5" Padding="7,2" VerticalAlignment="Top">
+                    <TextBlock x:Name="LocalBadgeText" Text="MISSING" FontSize="9.5" FontWeight="Bold" Foreground="#F59E0B" />
+                  </Border>
+                </Grid>
+                <TextBlock Text="Browse your extracted game files, snapshots and locally saved archives."
+                           FontSize="12" Foreground="#94A3B8" TextWrapping="Wrap" LineHeight="17" />
+              </StackPanel>
+            </Grid>
+          </Button>
+
+          <!-- 4. COMPARATOR -->
+          <Button Classes="bento-card accent-blue"
+                  Tag="Comparator"
+                  Click="ModuleCard_Click"
+                  Margin="0,0,0,12"
+                  MinHeight="152">
+            <Grid Margin="18,16">
+              <icons:MaterialIcon Kind="ScaleBalance"
+                                  Width="72" Height="72"
+                                  Foreground="#3B82F6"
+                                  Opacity="0.06"
+                                  HorizontalAlignment="Right"
+                                  VerticalAlignment="Bottom"
+                                  Margin="0,0,-8,-8" />
+              <StackPanel Spacing="10">
+                <Grid ColumnDefinitions="Auto,*">
+                  <Border Grid.Column="0" Background="#101E38" BorderBrush="#1D3A6E" BorderThickness="1" CornerRadius="8" Width="38" Height="38">
+                    <icons:MaterialIcon Kind="Compare" Width="20" Height="20" Foreground="#60A5FA" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                  </Border>
+                  <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
+                    <TextBlock Text="TOOLS" FontSize="9.5" FontWeight="Bold" Foreground="#60A5FA" />
+                    <TextBlock Text="Comparator" FontSize="15" FontWeight="SemiBold" Foreground="#F1F5F9" />
+                  </StackPanel>
+                </Grid>
+                <TextBlock Text="Deep differential analysis between WAD versions, backups and patches."
+                           FontSize="12" Foreground="#94A3B8" TextWrapping="Wrap" LineHeight="17" />
+              </StackPanel>
+            </Grid>
+          </Button>
+
+          <!-- 5. 3D STUDIO / MODEL VIEWER -->
+          <Button Classes="bento-card accent-violet"
+                  Tag="Viewer"
+                  Click="ModuleCard_Click"
+                  Margin="0,0,12,0"
+                  MinHeight="152">
+            <Grid Margin="18,16">
+              <icons:MaterialIcon Kind="CubeOutline"
+                                  Width="72" Height="72"
+                                  Foreground="#818CF8"
+                                  Opacity="0.06"
+                                  HorizontalAlignment="Right"
+                                  VerticalAlignment="Bottom"
+                                  Margin="0,0,-8,-8" />
+              <StackPanel Spacing="10">
+                <Grid ColumnDefinitions="Auto,*">
+                  <Border Grid.Column="0" Background="#1A1736" BorderBrush="#312E81" BorderThickness="1" CornerRadius="8" Width="38" Height="38">
+                    <icons:MaterialIcon Kind="CubeOutline" Width="20" Height="20" Foreground="#818CF8" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                  </Border>
+                  <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
+                    <TextBlock Text="STUDIO" FontSize="9.5" FontWeight="Bold" Foreground="#818CF8" />
+                    <TextBlock Text="Model Viewer" FontSize="15" FontWeight="SemiBold" Foreground="#F1F5F9" />
+                  </StackPanel>
+                </Grid>
+                <TextBlock Text="High-fidelity OpenGL 3D viewport for skin, animation, VFX and map inspection."
+                           FontSize="12" Foreground="#94A3B8" TextWrapping="Wrap" LineHeight="17" />
+              </StackPanel>
+            </Grid>
+          </Button>
+
+          <!-- 6. HASH LAB -->
+          <Button Classes="bento-card accent-gold"
+                  Tag="HashLab"
+                  Click="ModuleCard_Click"
+                  Margin="0,0,12,0"
+                  MinHeight="152">
+            <Grid Margin="18,16">
+              <icons:MaterialIcon Kind="FlaskOutline"
+                                  Width="72" Height="72"
+                                  Foreground="#EAB308"
+                                  Opacity="0.06"
+                                  HorizontalAlignment="Right"
+                                  VerticalAlignment="Bottom"
+                                  Margin="0,0,-8,-8" />
+              <StackPanel Spacing="10">
+                <Grid ColumnDefinitions="Auto,*">
+                  <Border Grid.Column="0" Background="#241D0E" BorderBrush="#4D3B12" BorderThickness="1" CornerRadius="8" Width="38" Height="38">
+                    <icons:MaterialIcon Kind="FlaskOutline" Width="20" Height="20" Foreground="#EAB308" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                  </Border>
+                  <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
+                    <TextBlock Text="DECIPHER" FontSize="9.5" FontWeight="Bold" Foreground="#EAB308" />
+                    <TextBlock Text="Hash Lab" FontSize="15" FontWeight="SemiBold" Foreground="#F1F5F9" />
+                  </StackPanel>
+                </Grid>
+                <TextBlock Text="Advanced GAME, LCU, BIN and RST hash guessing laboratory &amp; resolvers."
+                           FontSize="12" Foreground="#94A3B8" TextWrapping="Wrap" LineHeight="17" />
+              </StackPanel>
+            </Grid>
+          </Button>
+
+          <!-- 7. RIOT NEWS -->
+          <Button Classes="bento-card accent-rose"
+                  Tag="News"
+                  Click="ModuleCard_Click"
+                  Margin="0,0,12,0"
+                  MinHeight="152">
+            <Grid Margin="18,16">
+              <icons:MaterialIcon Kind="NewspaperVariantOutline"
+                                  Width="72" Height="72"
+                                  Foreground="#F43F5E"
+                                  Opacity="0.06"
+                                  HorizontalAlignment="Right"
+                                  VerticalAlignment="Bottom"
+                                  Margin="0,0,-8,-8" />
+              <StackPanel Spacing="10">
+                <Grid ColumnDefinitions="Auto,*">
+                  <Border Grid.Column="0" Background="#28121B" BorderBrush="#5B1B30" BorderThickness="1" CornerRadius="8" Width="38" Height="38">
+                    <icons:MaterialIcon Kind="NewspaperVariantOutline" Width="20" Height="20" Foreground="#F43F5E" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                  </Border>
+                  <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
+                    <TextBlock Text="NEWS" FontSize="9.5" FontWeight="Bold" Foreground="#F43F5E" />
+                    <TextBlock Text="Riot News" FontSize="15" FontWeight="SemiBold" Foreground="#F1F5F9" />
+                  </StackPanel>
+                </Grid>
+                <TextBlock Text="Categorized Riot feeds, patch notes, dev blogs and article coverage."
+                           FontSize="12" Foreground="#94A3B8" TextWrapping="Wrap" LineHeight="17" />
+              </StackPanel>
+            </Grid>
+          </Button>
+
+          <!-- 8. MONITOR -->
+          <Button Classes="bento-card accent-emerald"
+                  Tag="Monitor"
+                  Click="ModuleCard_Click"
+                  Margin="0"
+                  MinHeight="152">
+            <Grid Margin="18,16">
+              <icons:MaterialIcon Kind="Radar"
+                                  Width="72" Height="72"
+                                  Foreground="#10B981"
+                                  Opacity="0.06"
+                                  HorizontalAlignment="Right"
+                                  VerticalAlignment="Bottom"
+                                  Margin="0,0,-8,-8" />
+              <StackPanel Spacing="10">
+                <Grid ColumnDefinitions="Auto,*">
+                  <Border Grid.Column="0" Background="#0D2620" BorderBrush="#145344" BorderThickness="1" CornerRadius="8" Width="38" Height="38">
+                    <icons:MaterialIcon Kind="Radar" Width="20" Height="20" Foreground="#34D399" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                  </Border>
+                  <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
+                    <TextBlock Text="STATUS" FontSize="9.5" FontWeight="Bold" Foreground="#34D399" />
+                    <TextBlock Text="Monitor" FontSize="15" FontWeight="SemiBold" Foreground="#F1F5F9" />
+                  </StackPanel>
+                </Grid>
+                <TextBlock Text="Real-time server tracking, backups, RMAN versions and PBE notifications."
+                           FontSize="12" Foreground="#94A3B8" TextWrapping="Wrap" LineHeight="17" />
+              </StackPanel>
+            </Grid>
+          </Button>
+        </UniformGrid>
+      </StackPanel>
+
+      <!-- UTILITIES -->
+      <StackPanel Spacing="10">
+        <TextBlock Text="UTILITIES" Classes="section-title" />
+
+        <StackPanel Orientation="Horizontal" Spacing="10">
+          <Button Classes="util-card" Click="Notepad_Click" ToolTip.Tip="Quick Scratchpad &amp; JSON Editor">
+            <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+              <Border Background="#241B10" BorderBrush="#452E10" BorderThickness="1" CornerRadius="6" Width="30" Height="30">
+                <icons:MaterialIcon Kind="NoteTextOutline" Width="16" Height="16" Foreground="#F59E0B" HorizontalAlignment="Center" VerticalAlignment="Center" />
+              </Border>
+              <StackPanel VerticalAlignment="Center">
+                <TextBlock Text="Notepad" FontSize="12.5" FontWeight="SemiBold" Foreground="#F1F5F9" />
+                <TextBlock Text="Code &amp; JSON scratchpad" FontSize="10.5" Foreground="#64748B" />
+              </StackPanel>
+            </StackPanel>
+          </Button>
+
+          <Button Classes="util-card" Click="AudioPlayer_Click" ToolTip.Tip="Audio Playlist &amp; WEM Player">
+            <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+              <Border Background="#0D2234" BorderBrush="#153E5C" BorderThickness="1" CornerRadius="6" Width="30" Height="30">
+                <icons:MaterialIcon Kind="Waveform" Width="16" Height="16" Foreground="#38BDF8" HorizontalAlignment="Center" VerticalAlignment="Center" />
+              </Border>
+              <StackPanel VerticalAlignment="Center">
+                <TextBlock Text="Audio Player" FontSize="12.5" FontWeight="SemiBold" Foreground="#F1F5F9" />
+                <TextBlock Text="Packs &amp; sound playback" FontSize="10.5" Foreground="#64748B" />
+              </StackPanel>
+            </StackPanel>
+          </Button>
+
+          <Button Classes="util-card" Click="Converter_Click" ToolTip.Tip="Asset Format Converter">
+            <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+              <Border Background="#0D2620" BorderBrush="#145344" BorderThickness="1" CornerRadius="6" Width="30" Height="30">
+                <icons:MaterialIcon Kind="AutoFix" Width="16" Height="16" Foreground="#34D399" HorizontalAlignment="Center" VerticalAlignment="Center" />
+              </Border>
+              <StackPanel VerticalAlignment="Center">
+                <TextBlock Text="Converter" FontSize="12.5" FontWeight="SemiBold" Foreground="#F1F5F9" />
+                <TextBlock Text="Batch texture &amp; audio tools" FontSize="10.5" Foreground="#64748B" />
+              </StackPanel>
+            </StackPanel>
+          </Button>
+        </StackPanel>
+      </StackPanel>
+
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

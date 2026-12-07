@@ -1,8 +1,8 @@
-﻿using System;
+using System;
 using System.Threading;
 using System.Threading.Tasks;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
+using Avalonia.Media;
+using Avalonia.Media.Imaging;
 using AssetsManager.Services.Viewer.Loading;
 using AssetsManager.Views.Models.Viewer;
 using Xunit;
@@ -88,8 +88,8 @@ namespace AssetsManager.Tests.xUnit.Services.Viewer.Map
                 CancellationToken.None);
 
             Assert.Equal(2, calls);
-            Assert.Equal(64, preview.BaseLevel.PixelWidth);
-            Assert.Equal(1024, full.BaseLevel.PixelWidth);
+            Assert.Equal(64, preview.BaseLevel.PixelSize.Width);
+            Assert.Equal(1024, full.BaseLevel.PixelSize.Width);
         }
 
         [Fact]
@@ -177,15 +177,7 @@ namespace AssetsManager.Tests.xUnit.Services.Viewer.Map
         private static MapTextureImage Image(int width)
         {
             byte[] pixels = new byte[checked(width * 4)];
-            BitmapSource bitmap = BitmapSource.Create(
-                width,
-                1,
-                96,
-                96,
-                PixelFormats.Bgra32,
-                null,
-                pixels,
-                checked(width * 4));
+            Bitmap bitmap = AvaloniaTestBitmapHelpers.CreateBgra32Bitmap(width, 1, pixels, checked(width * 4));
             bitmap.Freeze();
             return new MapTextureImage(new[] { bitmap });
         }

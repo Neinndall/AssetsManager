@@ -293,7 +293,7 @@ namespace AssetsManager.Tests.xUnit.Services.Viewer.Vfx
 
             var item = new VfxEmitterDiagnosticItem { Name = "TrailDark" };
             item.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
-            item.TrackBorderBrush = System.Windows.Media.Brushes.SlateBlue;
+            item.TrackBorderBrush = Avalonia.Media.Brushes.SlateBlue;
             Assert.Contains(nameof(VfxEmitterDiagnosticItem.TrackBorderBrush), changed);
         }
     }

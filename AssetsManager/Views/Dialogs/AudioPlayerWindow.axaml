@@ -1,0 +1,313 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:icons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+        xmlns:audio="using:AssetsManager.Services.Audio"
+        x:Class="AssetsManager.Views.Dialogs.AudioPlayerWindow"
+        Title="Audio Player"
+        Icon="avares://AssetsManager/Resources/Img/logo.ico"
+        Width="440"
+        Height="620"
+        MinWidth="380"
+        MinHeight="520"
+        WindowStartupLocation="CenterOwner"
+        Background="#0D1117"
+        DragDrop.AllowDrop="True">
+
+  <Window.Styles>
+    <Style Selector="ListBox.playlist-list">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+    </Style>
+    <Style Selector="ListBox.playlist-list ListBoxItem">
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="Margin" Value="0,0,0,6" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="CornerRadius" Value="8" />
+    </Style>
+    <Style Selector="ListBox.playlist-list ListBoxItem /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="ListBox.playlist-list ListBoxItem Border.track-card">
+      <Setter Property="Background" Value="#131924" />
+      <Setter Property="BorderBrush" Value="#1E293B" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="8" />
+    </Style>
+    <Style Selector="ListBox.playlist-list ListBoxItem:pointerover Border.track-card">
+      <Setter Property="Background" Value="#182130" />
+      <Setter Property="BorderBrush" Value="#2D3C54" />
+    </Style>
+    <Style Selector="ListBox.playlist-list ListBoxItem:selected Border.track-card">
+      <Setter Property="Background" Value="#162235" />
+      <Setter Property="BorderBrush" Value="#3B82F6" />
+    </Style>
+    <Style Selector="Button.transport-round">
+      <Setter Property="Width" Value="36" />
+      <Setter Property="Height" Value="36" />
+      <Setter Property="CornerRadius" Value="18" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="Background" Value="#1A2232" />
+      <Setter Property="BorderBrush" Value="#2A364B" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Button.transport-round:pointerover">
+      <Setter Property="Background" Value="#243045" />
+      <Setter Property="BorderBrush" Value="#3B4D6B" />
+    </Style>
+    <Style Selector="Button.transport-play">
+      <Setter Property="Width" Value="44" />
+      <Setter Property="Height" Value="44" />
+      <Setter Property="CornerRadius" Value="22" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="Background" Value="#2563EB" />
+      <Setter Property="BorderBrush" Value="#3B82F6" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Button.transport-play:pointerover">
+      <Setter Property="Background" Value="#3B82F6" />
+    </Style>
+  </Window.Styles>
+
+  <Grid RowDefinitions="*,Auto">
+    <!-- Hidden WebView2 HTML5 Audio Engine (0 visual footprint) -->
+    <Grid x:Name="AudioEngineHost" Width="1" Height="1" Opacity="0" IsHitTestVisible="False" HorizontalAlignment="Left" VerticalAlignment="Top" />
+
+    <!-- 1. PLAYLIST CONTENT AREA -->
+    <Grid Grid.Row="0" RowDefinitions="Auto,*" Margin="14,14,14,12">
+      <!-- Playlist Hub Header -->
+      <Border Grid.Row="0"
+              Background="#111722"
+              BorderBrush="#1E293B"
+              BorderThickness="1"
+              CornerRadius="10"
+              Padding="12,9"
+              Margin="0,0,0,10">
+        <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+          <Border Grid.Column="0"
+                  Width="30"
+                  Height="30"
+                  CornerRadius="7"
+                  Background="#132238"
+                  BorderBrush="#1E3A5F"
+                  BorderThickness="1"
+                  Margin="0,0,10,0">
+            <icons:MaterialIcon Kind="PlaylistMusic" Width="16" Height="16" Foreground="#38BDF8" HorizontalAlignment="Center" VerticalAlignment="Center" />
+          </Border>
+
+          <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
+            <TextBlock Text="{Binding ActivePackName}"
+                       Foreground="#F1F5F9"
+                       FontWeight="SemiBold"
+                       FontSize="13"
+                       TextTrimming="CharacterEllipsis" />
+            <TextBlock x:Name="TxtTrackCount"
+                       Text="0 tracks"
+                       Foreground="#64748B"
+                       FontSize="10.5" />
+          </StackPanel>
+
+          <Button Grid.Column="2"
+                  Classes="ghost"
+                  Padding="7"
+                  Margin="4,0"
+                  Click="SavePlaylist_Click"
+                  ToolTip.Tip="Save current playlist as Pack">
+            <icons:MaterialIcon Kind="ContentSaveOutline" Width="17" Height="17" Foreground="#94A3B8" />
+          </Button>
+
+          <Button x:Name="LibraryButton"
+                  Grid.Column="3"
+                  Classes="ghost"
+                  Padding="7"
+                  Click="ShowLibrary_Click"
+                  ToolTip.Tip="Playlist Library">
+            <Button.ContextMenu>
+              <ContextMenu x:Name="LibraryContextMenu" />
+            </Button.ContextMenu>
+            <icons:MaterialIcon Kind="LibraryMusicOutline" Width="17" Height="17" Foreground="#94A3B8" />
+          </Button>
+        </Grid>
+      </Border>
+
+      <!-- Empty / Drag-and-Drop Zone -->
+      <Border x:Name="EmptyDropZone"
+              Grid.Row="1"
+              Background="#0B0F16"
+              BorderBrush="#223047"
+              BorderThickness="1.5"
+              CornerRadius="10"
+              Padding="20">
+        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="10">
+          <Border Width="62" Height="62" CornerRadius="31" Background="#121A28" BorderBrush="#1E293B" BorderThickness="1" HorizontalAlignment="Center">
+            <icons:MaterialIcon Kind="Waveform" Width="30" Height="30" Foreground="#38BDF8" HorizontalAlignment="Center" VerticalAlignment="Center" />
+          </Border>
+          <TextBlock Text="Drag and drop audio files"
+                     Foreground="#E2E8F0"
+                     FontSize="14.5"
+                     FontWeight="SemiBold"
+                     HorizontalAlignment="Center" />
+          <TextBlock Text="MP3 · OGG · WAV · FLAC · WEM · YouTube URLs"
+                     Foreground="#64748B"
+                     FontSize="11.5"
+                     HorizontalAlignment="Center" />
+        </StackPanel>
+      </Border>
+
+      <!-- Playlist Track List -->
+      <ListBox x:Name="PlaylistListBox"
+               Grid.Row="1"
+               Classes="playlist-list"
+               ItemsSource="{Binding Service.Playlist}"
+               IsVisible="False"
+               DoubleTapped="PlaylistListBox_DoubleTapped">
+        <ListBox.ItemTemplate>
+          <DataTemplate x:DataType="audio:AudioPlaylistItem">
+            <Border Classes="track-card" Padding="10,8">
+              <Grid ColumnDefinitions="Auto,*,Auto">
+                <icons:MaterialIcon Grid.Column="0"
+                                    Kind="{Binding TrackIconKind}"
+                                    Width="16"
+                                    Height="16"
+                                    Foreground="{Binding TrackIconColor}"
+                                    VerticalAlignment="Center"
+                                    Margin="0,0,10,0" />
+                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
+                  <TextBlock Text="{Binding Name}"
+                             Foreground="#F1F5F9"
+                             FontWeight="SemiBold"
+                             FontSize="12"
+                             TextTrimming="CharacterEllipsis" />
+                  <TextBlock Text="{Binding SubtitleText}"
+                             Foreground="#64748B"
+                             FontSize="10" />
+                </StackPanel>
+                <Button Grid.Column="2"
+                        Classes="ghost"
+                        Padding="5"
+                        Click="RemoveItem_Click"
+                        Tag="{Binding}"
+                        ToolTip.Tip="Remove track">
+                  <icons:MaterialIcon Kind="TrashCanOutline" Width="14" Height="14" Foreground="#F87171" />
+                </Button>
+              </Grid>
+            </Border>
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+    </Grid>
+
+    <!-- 2. PLAYER CONTROLS DECK -->
+    <Border Grid.Row="1"
+            Background="#111722"
+            BorderBrush="#1E293B"
+            BorderThickness="0,1,0,0"
+            Padding="20,16,20,18">
+      <StackPanel Spacing="12">
+        <!-- Now Playing Track Title -->
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="7">
+          <icons:MaterialIcon x:Name="NowPlayingIcon" Kind="MusicNote" Width="14" Height="14" Foreground="#38BDF8" VerticalAlignment="Center" />
+          <TextBlock Text="{Binding CurrentTrackName}"
+                     Foreground="#F1F5F9"
+                     FontWeight="SemiBold"
+                     FontSize="12.5"
+                     TextTrimming="CharacterEllipsis"
+                     MaxWidth="320"
+                     VerticalAlignment="Center" />
+        </StackPanel>
+
+        <!-- Progress / Seek Bar -->
+        <Grid ColumnDefinitions="40,*,40">
+          <TextBlock Grid.Column="0"
+                     Text="{Binding CurrentTimeText}"
+                     FontSize="10.5"
+                     Foreground="#94A3B8"
+                     VerticalAlignment="Center"
+                     HorizontalAlignment="Left" />
+          <Slider x:Name="AudioSlider"
+                  Grid.Column="1"
+                  Minimum="0"
+                  Maximum="{Binding TotalTime}"
+                  Value="{Binding CurrentTime}"
+                  VerticalAlignment="Center"
+                  Margin="6,0"
+                  ValueChanged="AudioSlider_ValueChanged" />
+          <TextBlock Grid.Column="2"
+                     Text="{Binding TotalTimeText}"
+                     FontSize="10.5"
+                     Foreground="#94A3B8"
+                     VerticalAlignment="Center"
+                     HorizontalAlignment="Right" />
+        </Grid>
+
+        <!-- Transport Buttons Row -->
+        <Grid ColumnDefinitions="*,Auto,*">
+          <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="4" HorizontalAlignment="Left" VerticalAlignment="Center">
+            <Button Classes="ghost" Padding="7" Click="AddUrl_Click" ToolTip.Tip="Add YouTube or Audio URL">
+              <icons:MaterialIcon Kind="LinkVariant" Width="19" Height="19" Foreground="#38BDF8" />
+            </Button>
+            <Button Classes="ghost" Padding="7" Click="AddFiles_Click" ToolTip.Tip="Add Local Audio Files">
+              <icons:MaterialIcon Kind="FolderMusicOutline" Width="18" Height="18" Foreground="#94A3B8" />
+            </Button>
+          </StackPanel>
+
+          <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="14" VerticalAlignment="Center">
+            <Button Classes="transport-round" Click="SkipBackward_Click" ToolTip.Tip="Previous Track">
+              <icons:MaterialIcon Kind="SkipPrevious" Width="18" Height="18" Foreground="#E2E8F0" />
+            </Button>
+            <Button x:Name="PlayPauseButton" Classes="transport-play" Click="PlayPause_Click" ToolTip.Tip="Play / Pause">
+              <icons:MaterialIcon x:Name="PlayPauseIcon" Kind="Play" Width="22" Height="22" Foreground="#FFFFFF" />
+            </Button>
+            <Button Classes="transport-round" Click="SkipForward_Click" ToolTip.Tip="Next Track">
+              <icons:MaterialIcon Kind="SkipNext" Width="18" Height="18" Foreground="#E2E8F0" />
+            </Button>
+          </StackPanel>
+
+          <Button Grid.Column="2"
+                  HorizontalAlignment="Right"
+                  VerticalAlignment="Center"
+                  Classes="ghost"
+                  Padding="7"
+                  Click="ClearPlaylist_Click"
+                  ToolTip.Tip="Clear Playlist">
+            <icons:MaterialIcon Kind="DeleteSweepOutline" Width="19" Height="19" Foreground="#94A3B8" />
+          </Button>
+        </Grid>
+
+        <!-- Volume Pill -->
+        <Border Background="#0A0E14"
+                CornerRadius="16"
+                Padding="12,3"
+                HorizontalAlignment="Center"
+                BorderBrush="#1E293B"
+                BorderThickness="1">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Classes="ghost" Padding="3" Click="MuteToggle_Click" ToolTip.Tip="Mute / Unmute">
+              <icons:MaterialIcon x:Name="VolumeIcon" Kind="VolumeMedium" Width="15" Height="15" Foreground="#94A3B8" />
+            </Button>
+            <Slider x:Name="VolumeSlider"
+                    Width="120"
+                    Minimum="0"
+                    Maximum="1"
+                    Value="{Binding Volume}"
+                    VerticalAlignment="Center"
+                    ValueChanged="VolumeSlider_ValueChanged" />
+            <TextBlock x:Name="TxtVolumePercent"
+                       Text="50%"
+                       FontSize="10"
+                       FontWeight="SemiBold"
+                       Foreground="#94A3B8"
+                       VerticalAlignment="Center"
+                       Width="32"
+                       TextAlignment="Right" />
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </Border>
+  </Grid>
+</Window>

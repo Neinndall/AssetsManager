@@ -1,6 +1,5 @@
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
-using System.Windows;
 
 namespace AssetsManager.Views.Models.Dialogs
 {
@@ -9,12 +8,12 @@ namespace AssetsManager.Views.Models.Dialogs
         private string _operationVerb;
         private string _itemProgressText = "Initializing...";
         private string _currentFileName = "...";
-        private double _progressValue = 0;
-        private bool _isIndeterminate = false;
+        private double _progressValue;
+        private bool _isIndeterminate;
         private string _subProgressText = "";
         private string _estimatedTimeText = "Calculating...";
-        private bool _showChunks = false;
-        private bool _isFinished = false;
+        private bool _showChunks;
+        private bool _isFinished;
 
         public event PropertyChangedEventHandler PropertyChanged;
 
@@ -63,18 +62,15 @@ namespace AssetsManager.Views.Models.Dialogs
         public bool ShowChunks
         {
             get => _showChunks;
-            set 
-            { 
-                if (_showChunks != value) 
-                { 
-                    _showChunks = value; 
-                    OnPropertyChanged(); 
-                    OnPropertyChanged(nameof(SubProgressVisibility));
-                } 
+            set
+            {
+                if (_showChunks != value)
+                {
+                    _showChunks = value;
+                    OnPropertyChanged();
+                }
             }
         }
-
-        public Visibility SubProgressVisibility => ShowChunks ? Visibility.Visible : Visibility.Collapsed;
 
         public bool IsFinished
         {

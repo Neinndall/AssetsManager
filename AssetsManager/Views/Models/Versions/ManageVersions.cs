@@ -5,8 +5,7 @@ using System.ComponentModel;
 using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
-using System.Windows.Input;
-using AssetsManager.Views.Helpers;
+using Avalonia.Input;
 using AssetsManager.Services.Core;
 using AssetsManager.Services.Monitor;
 
@@ -128,24 +127,23 @@ namespace AssetsManager.Views.Models.Versions
         }
 
         internal void SelectVersion(IList<VersionFileInfo> visibleVersions, VersionFileInfo version,
-            bool isGame, ModifierKeys modifiers)
+            bool isGame, KeyModifiers modifiers)
         {
             if (version == null || !visibleVersions.Contains(version)) return;
             bool wasSelected = version.IsSelected;
-            if (!modifiers.HasFlag(ModifierKeys.Control))
+            if (!modifiers.HasFlag(KeyModifiers.Control))
             {
                 foreach (VersionFileInfo file in AllLeagueClientVersions.Concat(AllLoLGameClientVersions))
                     file.IsSelected = false;
+                version.IsSelected = !wasSelected;
+            }
+            else
+            {
+                version.IsSelected = !wasSelected;
             }
 
-            VersionFileInfo anchor = isGame ? _gameClientSelectionAnchor : _leagueClientSelectionAnchor;
-            // A plain second click keeps the existing radio-style deselection.
-            VersionFileInfo target = SelectionBehavior.IsPrimaryActionIntent(modifiers) && wasSelected
-                ? null : version;
-            anchor = SelectionBehavior.SelectItems(visibleVersions, anchor, target, modifiers,
-                file => file.IsSelected, (file, selected) => file.IsSelected = selected);
-            if (isGame) _gameClientSelectionAnchor = anchor;
-            else _leagueClientSelectionAnchor = anchor;
+            if (isGame) _gameClientSelectionAnchor = version;
+            else _leagueClientSelectionAnchor = version;
         }
 
         public async Task LoadVersionFilesAsync()

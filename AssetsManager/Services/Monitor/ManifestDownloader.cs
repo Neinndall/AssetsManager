@@ -356,9 +356,9 @@ public sealed class ManifestDownloader : IDisposable
         ProgressChanged?.Invoke("Updating", 0, totalChunks, $"0 of {filesToPatchList.Count} files: Initializing...");
 
         // Force the 0% Updating frame to paint before downloads start.
-        if (System.Windows.Application.Current != null)
+        if (Avalonia.Application.Current != null)
         {
-            await System.Windows.Application.Current.Dispatcher.InvokeAsync(() => { }, System.Windows.Threading.DispatcherPriority.Render);
+            await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(() => { }, Avalonia.Threading.DispatcherPriority.Render);
         }
 
         List<UniqueChunkTask> uniqueChunks = uniqueChunkMap.Values.ToList();

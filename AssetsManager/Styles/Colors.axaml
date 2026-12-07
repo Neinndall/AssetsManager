@@ -1,0 +1,74 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!-- Luxury Obsidian IDE Palette -->
+  <Color x:Key="BgDeepColor">#090C11</Color>
+  <Color x:Key="BgRailColor">#0B0F15</Color>
+  <Color x:Key="BgSidebarColor">#0E131B</Color>
+  <Color x:Key="BgSurfaceColor">#111722</Color>
+  <Color x:Key="BgElevatedColor">#171F2E</Color>
+  <Color x:Key="BgHoverColor">#1D273A</Color>
+  <Color x:Key="BgInputColor">#0A0E16</Color>
+  <Color x:Key="BorderHairlineColor">#1C2433</Color>
+  <Color x:Key="BorderStrongColor">#2A364B</Color>
+  <Color x:Key="BorderFocusColor">#38BDF8</Color>
+
+  <Color x:Key="AccentCyanColor">#38BDF8</Color>
+  <Color x:Key="AccentBlueColor">#0284C7</Color>
+  <Color x:Key="AccentVioletColor">#818CF8</Color>
+  <Color x:Key="SuccessColor">#34D399</Color>
+  <Color x:Key="WarningColor">#F59E0B</Color>
+  <Color x:Key="DangerColor">#F87171</Color>
+  <Color x:Key="HextechGoldColor">#E8C468</Color>
+
+  <Color x:Key="TextPrimaryColor">#F1F5F9</Color>
+  <Color x:Key="TextSecondaryColor">#94A3B8</Color>
+  <Color x:Key="TextMutedColor">#64748B</Color>
+
+  <SolidColorBrush x:Key="BgDeep" Color="{StaticResource BgDeepColor}" />
+  <SolidColorBrush x:Key="BgRail" Color="{StaticResource BgRailColor}" />
+  <SolidColorBrush x:Key="BgSidebar" Color="{StaticResource BgSidebarColor}" />
+  <SolidColorBrush x:Key="BgSurface" Color="{StaticResource BgSurfaceColor}" />
+  <SolidColorBrush x:Key="BgElevated" Color="{StaticResource BgElevatedColor}" />
+  <SolidColorBrush x:Key="BgHover" Color="{StaticResource BgHoverColor}" />
+  <SolidColorBrush x:Key="BgInput" Color="{StaticResource BgInputColor}" />
+  <SolidColorBrush x:Key="BorderHairline" Color="{StaticResource BorderHairlineColor}" />
+  <SolidColorBrush x:Key="BorderStrong" Color="{StaticResource BorderStrongColor}" />
+  <SolidColorBrush x:Key="BorderFocus" Color="{StaticResource BorderFocusColor}" />
+
+  <SolidColorBrush x:Key="AccentCyan" Color="{StaticResource AccentCyanColor}" />
+  <SolidColorBrush x:Key="AccentBlue" Color="{StaticResource AccentBlueColor}" />
+  <SolidColorBrush x:Key="AccentViolet" Color="{StaticResource AccentVioletColor}" />
+  <SolidColorBrush x:Key="SuccessBrush" Color="{StaticResource SuccessColor}" />
+  <SolidColorBrush x:Key="WarningBrush" Color="{StaticResource WarningColor}" />
+  <SolidColorBrush x:Key="DangerBrush" Color="{StaticResource DangerColor}" />
+  <SolidColorBrush x:Key="HextechGoldBrush" Color="{StaticResource HextechGoldColor}" />
+
+  <SolidColorBrush x:Key="TextPrimary" Color="{StaticResource TextPrimaryColor}" />
+  <SolidColorBrush x:Key="TextSecondary" Color="{StaticResource TextSecondaryColor}" />
+  <SolidColorBrush x:Key="TextMuted" Color="{StaticResource TextMutedColor}" />
+
+  <!-- 3D Studio Semantic Aliases (Luxury Obsidian Palette) -->
+  <SolidColorBrush x:Key="SidebarBackground" Color="{StaticResource BgSidebarColor}" />
+  <SolidColorBrush x:Key="CardBackground" Color="{StaticResource BgSurfaceColor}" />
+  <SolidColorBrush x:Key="DarkBackground" Color="{StaticResource BgDeepColor}" />
+  <SolidColorBrush x:Key="ViewportBackground" Color="#090C11" />
+  <SolidColorBrush x:Key="BorderColor" Color="{StaticResource BorderHairlineColor}" />
+  <SolidColorBrush x:Key="HoverColor" Color="{StaticResource BgHoverColor}" />
+  <SolidColorBrush x:Key="AccentBrush" Color="{StaticResource AccentCyanColor}" />
+  <SolidColorBrush x:Key="AccentPurple" Color="#A78BFA" />
+  <SolidColorBrush x:Key="AccentGreen" Color="{StaticResource SuccessColor}" />
+  <SolidColorBrush x:Key="AccentOrange" Color="#F59E0B" />
+  <SolidColorBrush x:Key="AccentRed" Color="{StaticResource DangerColor}" />
+  <SolidColorBrush x:Key="AccentTeal" Color="#2DD4BF" />
+
+  <!-- Avalonia FluentTheme ComboBox Overrides -->
+  <SolidColorBrush x:Key="ComboBoxDropDownBackground" Color="#111722" />
+  <SolidColorBrush x:Key="ComboBoxDropDownBorderBrush" Color="#243044" />
+  <SolidColorBrush x:Key="ComboBoxItemBackground" Color="Transparent" />
+  <SolidColorBrush x:Key="ComboBoxItemBackgroundPointerOver" Color="#182234" />
+  <SolidColorBrush x:Key="ComboBoxItemBackgroundPressed" Color="#1F2C42" />
+  <SolidColorBrush x:Key="ComboBoxItemBackgroundSelected" Color="#16324F" />
+  <SolidColorBrush x:Key="ComboBoxItemBackgroundSelectedPointerOver" Color="#1C3F63" />
+  <SolidColorBrush x:Key="ComboBoxItemBackgroundSelectedPressed" Color="#214A73" />
+  <SolidColorBrush x:Key="ComboBoxItemBackgroundSelectedUnfocused" Color="#16324F" />
+</ResourceDictionary>

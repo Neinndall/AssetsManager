@@ -1,6 +1,6 @@
 using System;
 using System.Numerics;
-using System.Windows.Media.Media3D;
+using AssetsManager.Utils.Viewport;
 using AssetsManager.Services.Viewer.Interaction;
 using AssetsManager.Services.Viewer.Rendering;
 using AssetsManager.Utils.Viewport;

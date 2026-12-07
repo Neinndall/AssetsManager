@@ -2,8 +2,8 @@ using System;
 using System.ComponentModel;
 using System.Linq;
 using System.Runtime.CompilerServices;
-using System.Windows.Media.Media3D;
-using System.Windows.Media.Imaging;
+using AssetsManager.Utils.Viewport;
+using Avalonia.Media.Imaging;
 using System.Collections.Generic;
 using AssetsManager.Utils;
 using AssetsManager.Utils.Framework;
@@ -80,7 +80,7 @@ namespace AssetsManager.Views.Models.Viewer
         internal int DrawRank { get; set; }
         internal int EquippedGearIndex { get; set; } = -1;
 
-        public Dictionary<string, BitmapSource> AllTextures
+        public Dictionary<string, Bitmap> AllTextures
         {
             get => _allTextures;
             set
@@ -96,7 +96,7 @@ namespace AssetsManager.Views.Models.Viewer
                 }
             }
         }
-        private Dictionary<string, BitmapSource> _allTextures = new Dictionary<string, BitmapSource>();
+        private Dictionary<string, Bitmap> _allTextures = new Dictionary<string, Bitmap>();
 
         public ObservableRangeCollection<string> AvailableTextureNames { get; set; } = new ObservableRangeCollection<string>();
 

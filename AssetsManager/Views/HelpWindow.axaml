@@ -1,0 +1,98 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:icons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+        x:Class="AssetsManager.Views.HelpWindow"
+        Title="Help &amp; Updates"
+        Icon="avares://AssetsManager/Resources/Img/logo.ico"
+        Width="940"
+        Height="660"
+        MinWidth="760"
+        MinHeight="520"
+        WindowStartupLocation="CenterOwner"
+        Background="#090C11">
+
+  <Grid RowDefinitions="Auto,*,Auto">
+    <!-- TOP HEADER -->
+    <Border Grid.Row="0"
+            Background="#0B0F15"
+            BorderBrush="#1C2433"
+            BorderThickness="0,0,0,1"
+            Padding="18,14">
+      <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+        <Border Background="#1A1736" BorderBrush="#312E81" BorderThickness="1" CornerRadius="8" Width="36" Height="36">
+          <icons:MaterialIcon Kind="HelpCircleOutline" Width="19" Height="19" Foreground="#818CF8" HorizontalAlignment="Center" VerticalAlignment="Center" />
+        </Border>
+        <StackPanel VerticalAlignment="Center" Spacing="1">
+          <TextBlock Text="Help &amp; Updates" FontSize="15.5" FontWeight="SemiBold" Foreground="#F1F5F9" />
+          <TextBlock Text="Version history, release checks, keyboard shortcuts and technical documentation."
+                     FontSize="11.5" Foreground="#64748B" />
+        </StackPanel>
+      </StackPanel>
+    </Border>
+
+    <!-- BODY: LEFT CATEGORY RAIL + FULL-WIDTH CONTENT -->
+    <Grid Grid.Row="1" ColumnDefinitions="200,*">
+      <Border Grid.Column="0"
+              Background="#0B0F15"
+              BorderBrush="#1C2433"
+              BorderThickness="0,0,1,0"
+              Padding="10,14">
+        <StackPanel Spacing="4">
+          <TextBlock Text="SUPPORT" Classes="section-title" Margin="10,0,0,6" />
+
+          <Button x:Name="NavAboutButton" Classes="nav active" Click="NavAbout_Click">
+            <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+              <icons:MaterialIcon Kind="InformationOutline" Width="16" Height="16" />
+              <TextBlock Text="About" FontSize="12.5" FontWeight="Medium" VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
+
+          <Button x:Name="NavUpdatesButton" Classes="nav" Click="NavUpdates_Click">
+            <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+              <icons:MaterialIcon Kind="CloudDownloadOutline" Width="16" Height="16" />
+              <TextBlock Text="Updates" FontSize="12.5" FontWeight="Medium" VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
+
+          <Button x:Name="NavChangelogsButton" Classes="nav" Click="NavChangelogs_Click">
+            <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+              <icons:MaterialIcon Kind="History" Width="16" Height="16" />
+              <TextBlock Text="Changelogs" FontSize="12.5" FontWeight="Medium" VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
+
+          <Button x:Name="NavDocsButton" Classes="nav" Click="NavDocs_Click">
+            <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+              <icons:MaterialIcon Kind="BookOpenPageVariantOutline" Width="16" Height="16" />
+              <TextBlock Text="Documentation" FontSize="12.5" FontWeight="Medium" VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
+
+          <Button x:Name="NavBugsButton" Classes="nav" Click="NavBugs_Click">
+            <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+              <icons:MaterialIcon Kind="BugOutline" Width="16" Height="16" />
+              <TextBlock Text="Bug Reports" FontSize="12.5" FontWeight="Medium" VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
+        </StackPanel>
+      </Border>
+
+      <ScrollViewer x:Name="HelpScrollViewer"
+                    Grid.Column="1"
+                    VerticalScrollBarVisibility="Auto">
+        <ContentControl x:Name="HelpContentArea"
+                        HorizontalAlignment="Stretch"
+                        Margin="20,16,18,24" />
+      </ScrollViewer>
+    </Grid>
+
+    <!-- FOOTER -->
+    <Border Grid.Row="2"
+            Background="#0B0F15"
+            BorderBrush="#1C2433"
+            BorderThickness="0,1,0,0"
+            Padding="18,10">
+      <Button Classes="subtle" Content="Close" MinWidth="84" HorizontalAlignment="Right" Click="BtnClose_Click" />
+    </Border>
+  </Grid>
+</Window>

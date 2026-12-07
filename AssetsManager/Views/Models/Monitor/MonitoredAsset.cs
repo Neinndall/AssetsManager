@@ -1,8 +1,8 @@
 using System;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
-using System.Windows;
-using System.Windows.Media;
+using Avalonia.Media;
+using Avalonia.Media.Immutable;
 
 namespace AssetsManager.Views.Models.Monitor
 {
@@ -30,10 +30,12 @@ namespace AssetsManager.Views.Models.Monitor
         private AssetSourceType _sourceType;
         private ulong _lastKnownHash;
 
+        private static readonly IBrush DefaultStatusBrush = new ImmutableSolidColorBrush(Color.Parse("#64748B"));
+
         public MonitoredAsset()
         {
             Status = AssetStatus.Pending;
-            StatusColor = Application.Current?.TryFindResource("TextMuted") as SolidColorBrush;
+            StatusColor = DefaultStatusBrush;
         }
 
         public string Version
@@ -44,7 +46,7 @@ namespace AssetsManager.Views.Models.Monitor
 
         private DateTime _lastUpdated;
         private AssetStatus _status;
-        private Brush _statusColor;
+        private IBrush _statusColor;
         private bool _hasChanges;
         private string _cachedStatusText;
         private string _cachedLastCheckedInfo;
@@ -112,7 +114,7 @@ namespace AssetsManager.Views.Models.Monitor
 
         public string StatusText => _cachedStatusText ??= GetStatusText();
 
-        public Brush StatusColor
+        public IBrush StatusColor
         {
             get => _statusColor;
             set { if (_statusColor != value) { _statusColor = value; OnPropertyChanged(); } }

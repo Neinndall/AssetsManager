@@ -1,5 +1,5 @@
 using System.Collections.Generic;
-using System.Windows.Media.Imaging;
+using Avalonia.Media.Imaging;
 using AssetsManager.Services.Viewer.Resolvers;
 using LeagueToolkit.Core.Animation;
 using LeagueToolkit.Core.Meta;
@@ -32,7 +32,7 @@ namespace AssetsManager.Views.Models.Viewer
         MapCharacterMeshData Mesh,
         RigResource Skeleton,
         SknMaterialTextureResolution Materials,
-        IReadOnlyDictionary<string, BitmapSource> Textures,
+        IReadOnlyDictionary<string, Bitmap> Textures,
         AnimationGraphDefinition AnimationGraph,
         MapCharacterVfxCatalog Vfx = null);
 }

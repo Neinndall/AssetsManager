@@ -186,6 +186,9 @@ namespace AssetsManager.Views.Models.Explorer
                 OnPropertyChanged();
                 OnPropertyChanged(nameof(IsContentPreviewVisible));
                 OnPropertyChanged(nameof(IsContentStatusVisible));
+                OnPropertyChanged(nameof(IsTextEditorVisible));
+                OnPropertyChanged(nameof(IsMediaPlayerVisible));
+                OnPropertyChanged(nameof(IsContentLoading));
                 OnPropertyChanged(nameof(IsDualView));
             }
         }
@@ -202,6 +205,8 @@ namespace AssetsManager.Views.Models.Explorer
                 OnPropertyChanged();
                 OnPropertyChanged(nameof(IsImagePreviewVisible));
                 OnPropertyChanged(nameof(IsImageStatusVisible));
+                OnPropertyChanged(nameof(IsImageVisible));
+                OnPropertyChanged(nameof(IsImageLoading));
                 OnPropertyChanged(nameof(IsDualView));
             }
         }
@@ -236,6 +241,11 @@ namespace AssetsManager.Views.Models.Explorer
 
         public bool IsContentPreviewVisible => ContentPreviewState != PreviewState.Empty;
         public bool IsImagePreviewVisible => ImagePreviewState != PreviewState.Empty;
+        public bool IsTextEditorVisible => ContentPreviewState == PreviewState.Text;
+        public bool IsMediaPlayerVisible => ContentPreviewState == PreviewState.Media;
+        public bool IsContentLoading => ContentPreviewState == PreviewState.Loading;
+        public bool IsImageVisible => ImagePreviewState == PreviewState.Image;
+        public bool IsImageLoading => ImagePreviewState == PreviewState.Loading;
         public bool IsContentStatusVisible => IsStatus(ContentPreviewState);
         public bool IsImageStatusVisible => IsStatus(ImagePreviewState);
         public bool IsDualView => IsContentPreviewVisible && IsImagePreviewVisible;

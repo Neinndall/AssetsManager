@@ -36,8 +36,7 @@ public sealed class VfxSharedDrawGpuTests
             System.IO.Path.GetTempPath(), 7, 3, new VfxOwnerSceneContext("", "", 1) { SubmeshConditions = new[] { condition } });
         // Consume the initial session purge before assigning the test image.
         session.ProcessPendingGpuState();
-        var image = System.Windows.Media.Imaging.BitmapSource.Create(1, 1, 96, 96,
-            System.Windows.Media.PixelFormats.Bgra32, null, new byte[] { 255, 255, 255, 255 }, 4);
+        var image = AvaloniaTestBitmapHelpers.CreateBgra32Bitmap(1, 1, new byte[] { 255, 255, 255, 255 }, 4);
         image.Freeze();
         var idle = session.Graphs[0];
         idle.Root.Emitters[0].PendingTexture = image;
@@ -81,8 +80,7 @@ public sealed class VfxSharedDrawGpuTests
         var definition = Definition(VfxPrimitiveKind.CameraUnitQuad) with { TexturePath = "" };
         var systems = new Dictionary<uint, VfxSystemDefinition> { [9] = new(9, "reuse", "reuse", new[] { definition }) };
         var effect = new VfxIdleEffectDefinition(1, "", "", 0, "", 0, Vector3.Zero);
-        var image = System.Windows.Media.Imaging.BitmapSource.Create(1, 1, 96, 96,
-            System.Windows.Media.PixelFormats.Bgra32, null, new byte[] { 255, 255, 255, 255 }, 4);
+        var image = AvaloniaTestBitmapHelpers.CreateBgra32Bitmap(1, 1, new byte[] { 255, 255, 255, 255 }, 4);
         image.Freeze();
         var cube = new CubeMapData(1, 1, new byte[][]
         {

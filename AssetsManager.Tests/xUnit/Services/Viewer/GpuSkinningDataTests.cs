@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Windows.Media.Media3D;
+using AssetsManager.Utils.Viewport;
 using CommunityToolkit.HighPerformance.Buffers;
 using AssetsManager.Views.Models.Viewer;
 using LeagueToolkit.Core.Animation;

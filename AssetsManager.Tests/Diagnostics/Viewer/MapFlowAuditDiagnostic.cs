@@ -130,7 +130,7 @@ namespace AssetsManager.Tests.Diagnostics.Viewer
                     var levels = TextureUtils.LoadViewerTextureMipChain(textureStream, extension, 512);
                     Console.WriteLine(
                         $"[MapFlow] first texture decode origin={asset.Origin} ext={extension} levels={levels.Count} " +
-                        $"size={(levels.Count > 0 ? $"{levels[0].PixelWidth}x{levels[0].PixelHeight}" : "-")}.");
+                        $"size={(levels.Count > 0 ? $"{levels[0].PixelSize.Width}x{levels[0].PixelSize.Height}" : "-")}.");
 
                     try
                     {
