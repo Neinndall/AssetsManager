@@ -3,6 +3,7 @@ AssetsManager - League of Legends | v4.2.0.1
 Improvements
   - 3D Studio / Expanded the 3D viewport and timeline deck edge-to-edge with hairline dividers, a softer obsidian viewport background, and borderless active toggle icons.
   - Notification Hub / Added unread visual hierarchy with NEW badges, dynamic category icons, per-category unread counters, click-to-mark-read, and dimmed Read states.
+  - Output Console / Removed pill boxes around log levels in favor of clean borderless colored labels.
 
 Bug Fixes
   - 3D Studio / Prevented the Asset Browser scrollbar from overlapping folder count badges and the Add to Scene button.
