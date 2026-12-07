@@ -2,6 +2,8 @@ using System;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using System.Text.Json.Serialization;
+using Avalonia.Media;
+using Avalonia.Media.Immutable;
 
 namespace AssetsManager.Views.Models.Notifications
 {
@@ -62,6 +64,13 @@ namespace AssetsManager.Views.Models.Notifications
         [JsonIgnore]
         public Action OnClickAction { get; set; }
 
+        private static readonly IBrush UnreadCardBg = new ImmutableSolidColorBrush(Color.Parse("#131C2B"));
+        private static readonly IBrush ReadCardBg = new ImmutableSolidColorBrush(Color.Parse("#0D121A"));
+        private static readonly IBrush UnreadCardBorder = new ImmutableSolidColorBrush(Color.Parse("#2B4A6F"));
+        private static readonly IBrush ReadCardBorder = new ImmutableSolidColorBrush(Color.Parse("#1C2433"));
+        private static readonly IBrush UnreadTitleFg = new ImmutableSolidColorBrush(Color.Parse("#F8FAFC"));
+        private static readonly IBrush ReadTitleFg = new ImmutableSolidColorBrush(Color.Parse("#94A3B8"));
+
         public bool IsRead
         {
             get => _isRead;
@@ -71,9 +80,29 @@ namespace AssetsManager.Views.Models.Notifications
                 {
                     _isRead = value;
                     OnPropertyChanged();
+                    OnPropertyChanged(nameof(IsUnread));
+                    OnPropertyChanged(nameof(CardOpacity));
+                    OnPropertyChanged(nameof(CardBackground));
+                    OnPropertyChanged(nameof(CardBorderBrush));
+                    OnPropertyChanged(nameof(TitleForeground));
                 }
             }
         }
+
+        [JsonIgnore]
+        public bool IsUnread => !_isRead;
+
+        [JsonIgnore]
+        public double CardOpacity => _isRead ? 0.62 : 1.0;
+
+        [JsonIgnore]
+        public IBrush CardBackground => _isRead ? ReadCardBg : UnreadCardBg;
+
+        [JsonIgnore]
+        public IBrush CardBorderBrush => _isRead ? ReadCardBorder : UnreadCardBorder;
+
+        [JsonIgnore]
+        public IBrush TitleForeground => _isRead ? ReadTitleFg : UnreadTitleFg;
 
         public bool HasProgress
         {

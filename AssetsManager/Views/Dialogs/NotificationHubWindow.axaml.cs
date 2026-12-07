@@ -1,6 +1,8 @@
 using System;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.VisualTree;
 using AssetsManager.Services.Core;
 using AssetsManager.Views.Models.Notifications;
 
@@ -51,6 +53,24 @@ namespace AssetsManager.Views.Dialogs
         private void MarkAllRead_Click(object sender, RoutedEventArgs e) => ViewModel?.MarkAllRead();
         private void Clear_Click(object sender, RoutedEventArgs e) => ViewModel?.ClearSelectedCategory();
         private void Close_Click(object sender, RoutedEventArgs e) => Close();
+
+        private void MarkNotificationRead_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is Button btn && btn.DataContext is NotificationModel note)
+            {
+                ViewModel?.MarkAsRead(note);
+            }
+        }
+
+        private void NotificationCard_PointerPressed(object sender, PointerPressedEventArgs e)
+        {
+            if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
+            if (e.Source is Avalonia.Visual v && (v is Button || v.FindAncestorOfType<Button>() != null)) return;
+            if (sender is Control ctl && ctl.DataContext is NotificationModel note && note.IsUnread)
+            {
+                ViewModel?.MarkAsRead(note);
+            }
+        }
 
         private void RemoveNotification_Click(object sender, RoutedEventArgs e)
         {

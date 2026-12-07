@@ -93,6 +93,20 @@ namespace AssetsManager.Services.Core
 
         public int UnreadCount => _notifications.Count(n => !n.IsRead);
 
+        public void MarkAsRead(NotificationModel notification)
+        {
+            if (notification == null || notification.IsRead) return;
+
+            RunOnUiThread(() =>
+            {
+                if (notification.IsRead) return;
+                notification.IsRead = true;
+                NotificationsMarkedAsRead?.Invoke(notification);
+                CountsChanged?.Invoke();
+                SaveHistory();
+            });
+        }
+
         public void MarkAllAsRead()
         {
             RunOnUiThread(() =>
