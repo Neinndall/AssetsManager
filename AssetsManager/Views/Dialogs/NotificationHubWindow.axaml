@@ -134,13 +134,23 @@
                         Cursor="Hand"
                         PointerPressed="NotificationCard_PointerPressed">
                   <Grid ColumnDefinitions="Auto,*">
-                    <!-- Unread Left Accent Bar -->
+                    <!-- Dynamic Category Icon Badge (bright cyan when unread, muted slate when read) -->
                     <Border Grid.Column="0"
-                            Width="3"
-                            CornerRadius="2"
-                            Background="#38BDF8"
-                            Margin="0,2,10,2"
-                            IsVisible="{Binding IsUnread}" />
+                            Width="34"
+                            Height="34"
+                            CornerRadius="8"
+                            Background="{Binding CategoryIconBackground}"
+                            BorderBrush="{Binding CardBorderBrush}"
+                            BorderThickness="1"
+                            Margin="0,2,12,0"
+                            VerticalAlignment="Top">
+                      <icons:MaterialIcon Kind="{Binding CategoryIconKind}"
+                                          Width="17"
+                                          Height="17"
+                                          Foreground="{Binding CategoryIconForeground}"
+                                          HorizontalAlignment="Center"
+                                          VerticalAlignment="Center" />
+                    </Border>
 
                     <Grid Grid.Column="1" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto">
                       <StackPanel Grid.Row="0" Grid.Column="0" Orientation="Horizontal" Spacing="8">

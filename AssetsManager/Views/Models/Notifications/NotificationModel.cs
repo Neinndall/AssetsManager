@@ -4,6 +4,7 @@ using System.Runtime.CompilerServices;
 using System.Text.Json.Serialization;
 using Avalonia.Media;
 using Avalonia.Media.Immutable;
+using Material.Icons;
 
 namespace AssetsManager.Views.Models.Notifications
 {
@@ -70,6 +71,10 @@ namespace AssetsManager.Views.Models.Notifications
         private static readonly IBrush ReadCardBorder = new ImmutableSolidColorBrush(Color.Parse("#1C2433"));
         private static readonly IBrush UnreadTitleFg = new ImmutableSolidColorBrush(Color.Parse("#F8FAFC"));
         private static readonly IBrush ReadTitleFg = new ImmutableSolidColorBrush(Color.Parse("#94A3B8"));
+        private static readonly IBrush UnreadIconBg = new ImmutableSolidColorBrush(Color.Parse("#1F38BDF8"));
+        private static readonly IBrush ReadIconBg = new ImmutableSolidColorBrush(Color.Parse("#141B26"));
+        private static readonly IBrush UnreadIconFg = new ImmutableSolidColorBrush(Color.Parse("#38BDF8"));
+        private static readonly IBrush ReadIconFg = new ImmutableSolidColorBrush(Color.Parse("#64748B"));
 
         public bool IsRead
         {
@@ -85,6 +90,8 @@ namespace AssetsManager.Views.Models.Notifications
                     OnPropertyChanged(nameof(CardBackground));
                     OnPropertyChanged(nameof(CardBorderBrush));
                     OnPropertyChanged(nameof(TitleForeground));
+                    OnPropertyChanged(nameof(CategoryIconBackground));
+                    OnPropertyChanged(nameof(CategoryIconForeground));
                 }
             }
         }
@@ -103,6 +110,28 @@ namespace AssetsManager.Views.Models.Notifications
 
         [JsonIgnore]
         public IBrush TitleForeground => _isRead ? ReadTitleFg : UnreadTitleFg;
+
+        [JsonIgnore]
+        public MaterialIconKind CategoryIconKind => Category switch
+        {
+            NotificationCategory.Updates => MaterialIconKind.CloudDownloadOutline,
+            NotificationCategory.Watcher => MaterialIconKind.EyeOutline,
+            NotificationCategory.Tracker => MaterialIconKind.Radar,
+            NotificationCategory.News => MaterialIconKind.NewspaperVariantOutline,
+            _ => Type switch
+            {
+                NotificationType.Success => MaterialIconKind.CheckCircleOutline,
+                NotificationType.Warning => MaterialIconKind.AlertOutline,
+                NotificationType.Error => MaterialIconKind.AlertCircleOutline,
+                _ => MaterialIconKind.BellOutline
+            }
+        };
+
+        [JsonIgnore]
+        public IBrush CategoryIconBackground => _isRead ? ReadIconBg : UnreadIconBg;
+
+        [JsonIgnore]
+        public IBrush CategoryIconForeground => _isRead ? ReadIconFg : UnreadIconFg;
 
         public bool HasProgress
         {
