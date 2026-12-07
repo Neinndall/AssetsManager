@@ -1,10 +1,11 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:icons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+             xmlns:helpers="clr-namespace:AssetsManager.Views.Helpers"
              xmlns:models="clr-namespace:AssetsManager.Views.Models.Explorer"
              x:Class="AssetsManager.Views.Controls.Explorer.FileExplorerControl">
 
-  <Grid RowDefinitions="Auto,Auto,Auto,Auto,*">
+  <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,*">
     <!-- ROW 0: MINIMALIST PAKFORGE-STYLE EXPLORER HEADER + SOURCE SWITCHER -->
     <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="12,10,10,6">
       <TextBlock Grid.Column="0"
@@ -23,8 +24,51 @@
       </Border>
     </Grid>
 
-    <!-- ROW 1: SEARCH & PATH JUMP INPUT -->
-    <Grid Grid.Row="1" Margin="10,0,10,6">
+    <!-- ROW 1: ACTIVE RESULT / BACKUP MODE BANNER -->
+    <Border x:Name="ResultModeBanner"
+            Grid.Row="1"
+            Background="#142DD4BF"
+            BorderBrush="#332DD4BF"
+            BorderThickness="1"
+            CornerRadius="6"
+            Padding="8,5"
+            Margin="10,0,10,6"
+            IsVisible="False">
+      <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto">
+        <icons:MaterialIcon Grid.Column="0" Kind="History" Width="13" Height="13" Foreground="#2DD4BF" VerticalAlignment="Center" Margin="0,0,6,0" />
+        <Border Grid.Column="1" Background="#262DD4BF" CornerRadius="4" Padding="5,1" Margin="0,0,6,0" VerticalAlignment="Center">
+          <TextBlock Text="RESULT" FontSize="9.5" FontWeight="Bold" Foreground="#2DD4BF" />
+        </Border>
+        <TextBlock x:Name="TxtResultFileName"
+                   Grid.Column="2"
+                   FontSize="11"
+                   FontWeight="Medium"
+                   Foreground="#E2E8F0"
+                   TextTrimming="CharacterEllipsis"
+                   VerticalAlignment="Center" />
+        <Button x:Name="BtnToggleBackupSort"
+                Grid.Column="3"
+                Classes="ghost"
+                Padding="4,2"
+                Margin="4,0,0,0"
+                Click="ToggleBackupSort_Click"
+                ToolTip.Tip="Group by Diff Status (New / Modified / Removed / Renamed)">
+          <icons:MaterialIcon x:Name="IconBackupSort" Kind="FolderMultipleOutline" Width="13" Height="13" Foreground="#94A3B8" />
+        </Button>
+        <Button x:Name="BtnExitResultMode"
+                Grid.Column="4"
+                Classes="ghost"
+                Padding="4,2"
+                Margin="2,0,0,0"
+                Click="ExitResultMode_Click"
+                ToolTip.Tip="Exit Result Mode">
+          <icons:MaterialIcon Kind="Close" Width="12" Height="12" Foreground="#94A3B8" />
+        </Button>
+      </Grid>
+    </Border>
+
+    <!-- ROW 2: SEARCH & PATH JUMP INPUT -->
+    <Grid Grid.Row="2" Margin="10,0,10,6">
       <TextBox x:Name="TxtSearch"
                Padding="28,5,26,5"
                FontSize="12"
@@ -45,14 +89,14 @@
       </Button>
     </Grid>
 
-    <!-- ROW 2: COMPLETE EXPLORER TOOLS STRIP -->
-    <Border Grid.Row="2" BorderBrush="#161E2C" BorderThickness="0,0,0,1" Padding="8,2,8,6" Margin="0,0,0,2">
+    <!-- ROW 3: COMPLETE EXPLORER TOOLS STRIP -->
+    <Border Grid.Row="3" BorderBrush="#161E2C" BorderThickness="0,0,0,1" Padding="8,2,8,6" Margin="0,0,0,2">
       <StackPanel Orientation="Horizontal" Spacing="2">
         <Button Classes="ghost" Padding="6,4" Click="CollapseAll_Click" ToolTip.Tip="Collapse All Folders">
           <icons:MaterialIcon Kind="ArrowCollapseAll" Width="15" Height="15" Foreground="#94A3B8" />
         </Button>
-        <Button Classes="ghost" Padding="6,4" Click="LoadResults_Click" ToolTip.Tip="Load Archived Comparison Results (.json)">
-          <icons:MaterialIcon Kind="History" Width="15" Height="15" Foreground="#F59E0B" />
+        <Button x:Name="BtnLoadResults" Classes="ghost" Padding="6,4" Click="LoadResults_Click" ToolTip.Tip="Load Archived Comparison Results (.json) into Explorer">
+          <icons:MaterialIcon x:Name="IconLoadResults" Kind="History" Width="15" Height="15" Foreground="#F59E0B" />
         </Button>
 
         <Border Width="1" Height="14" Background="#1C2433" Margin="3,0" VerticalAlignment="Center" />
@@ -78,9 +122,9 @@
       </StackPanel>
     </Border>
 
-    <!-- ROW 3: PAKFORGE-STYLE COLLAPSIBLE PINNED FAVORITES -->
+    <!-- ROW 4: PAKFORGE-STYLE COLLAPSIBLE PINNED FAVORITES -->
     <Border x:Name="FavoritesSection"
-            Grid.Row="3"
+            Grid.Row="4"
             Background="#0B0F17"
             BorderBrush="#1C2433"
             BorderThickness="0,0,0,1"
@@ -123,30 +167,38 @@
       </StackPanel>
     </Border>
 
-    <!-- ROW 4: BORDERLESS VIRTUAL TREE VIEW + LOADING OVERLAY -->
-    <Grid Grid.Row="4">
+    <!-- ROW 5: BORDERLESS VIRTUAL TREE VIEW + LOADING OVERLAY -->
+    <Grid Grid.Row="5">
       <TreeView x:Name="FileTreeView"
                 Padding="4,2,4,8"
                 Background="Transparent"
                 BorderThickness="0"
+                KeyDown="FileTreeView_KeyDown"
                 SelectionChanged="FileTreeView_SelectionChanged">
         <TreeView.Styles>
           <Style Selector="TreeViewItem" x:DataType="models:FileSystemNodeModel">
             <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />
             <Setter Property="IsVisible" Value="{Binding IsVisible}" />
+            <Setter Property="helpers:SelectionBehavior.IsMultiSelected" Value="{Binding IsMultiSelected}" />
           </Style>
         </TreeView.Styles>
         <TreeView.ItemTemplate>
           <TreeDataTemplate DataType="models:FileSystemNodeModel" ItemsSource="{Binding Children}">
-            <Grid ColumnDefinitions="Auto,*" Margin="0,1,6,1" Background="Transparent" DoubleTapped="TreeNode_DoubleTapped">
+            <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,1,6,1" Background="Transparent" DoubleTapped="TreeNode_DoubleTapped">
               <Grid.ContextMenu>
-                <ContextMenu>
-                  <MenuItem Header="Pin to Tabs" Click="CtxPinNode_Click">
+                <ContextMenu Opening="TreeNodeContextMenu_Opening">
+                  <MenuItem Header="View Changes" Tag="ViewChanges" Click="CtxViewChanges_Click">
+                    <MenuItem.Icon>
+                      <icons:MaterialIcon Kind="CompareHorizontal" Width="14" Height="14" Foreground="#2DD4BF" />
+                    </MenuItem.Icon>
+                  </MenuItem>
+                  <Separator Tag="ViewChangesSep" />
+                  <MenuItem Header="Pin to Tabs" Tag="PinNode" Click="CtxPinNode_Click">
                     <MenuItem.Icon>
                       <icons:MaterialIcon Kind="PinOutline" Width="14" Height="14" Foreground="#38BDF8" />
                     </MenuItem.Icon>
                   </MenuItem>
-                  <MenuItem Header="Add to Favorites" Click="CtxAddFavorite_Click">
+                  <MenuItem Header="Add to Favorites" Tag="AddFavorite" Click="CtxAddFavorite_Click">
                     <MenuItem.Icon>
                       <icons:MaterialIcon Kind="StarOutline" Width="14" Height="14" Foreground="#F59E0B" />
                     </MenuItem.Icon>
@@ -168,7 +220,7 @@
                       <icons:MaterialIcon Kind="ImagePlusOutline" Width="14" Height="14" Foreground="#A78BFA" />
                     </MenuItem.Icon>
                   </MenuItem>
-                  <MenuItem Header="Watch in Asset Watcher" Click="CtxWatchAsset_Click">
+                  <MenuItem Header="Watch in Asset Watcher" Tag="WatchAsset" Click="CtxWatchAsset_Click">
                     <MenuItem.Icon>
                       <icons:MaterialIcon Kind="EyePlusOutline" Width="14" Height="14" Foreground="#38BDF8" />
                     </MenuItem.Icon>
@@ -194,7 +246,7 @@
               <TextBlock Grid.Column="1"
                          Text="{Binding Name}"
                          FontSize="12"
-                         Foreground="#E2E8F0"
+                         Foreground="{Binding NodeNameBrush}"
                          TextTrimming="CharacterEllipsis"
                          IsVisible="{Binding !HasMatch}"
                          VerticalAlignment="Center" />
@@ -202,7 +254,7 @@
               <!-- Highlighted search match -->
               <TextBlock Grid.Column="1"
                          FontSize="12"
-                         Foreground="#E2E8F0"
+                         Foreground="{Binding NodeNameBrush}"
                          TextTrimming="CharacterEllipsis"
                          IsVisible="{Binding HasMatch}"
                          VerticalAlignment="Center">
@@ -210,6 +262,20 @@
                 <Run Text="{Binding Match}" Foreground="#38BDF8" FontWeight="Bold" />
                 <Run Text="{Binding PostMatch}" />
               </TextBlock>
+
+              <!-- Semantic Diff Status Pill (Backup / Result mode) -->
+              <Border Grid.Column="2"
+                      IsVisible="{Binding HasStatusBadge}"
+                      Background="{Binding StatusBadgeBackground}"
+                      CornerRadius="4"
+                      Padding="5,1"
+                      Margin="6,0,0,0"
+                      VerticalAlignment="Center">
+                <TextBlock Text="{Binding StatusBadgeText}"
+                           Foreground="{Binding StatusBadgeForeground}"
+                           FontSize="9"
+                           FontWeight="Bold" />
+              </Border>
             </Grid>
           </TreeDataTemplate>
         </TreeView.ItemTemplate>

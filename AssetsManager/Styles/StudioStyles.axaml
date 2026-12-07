@@ -58,8 +58,8 @@
     <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
   </Style>
   <Style Selector="ToggleButton.studio-icon:checked /template/ ContentPresenter">
-    <Setter Property="Background" Value="#2438BDF8" />
-    <Setter Property="BorderBrush" Value="#5538BDF8" />
+    <Setter Property="Background" Value="#2038BDF8" />
+    <Setter Property="BorderBrush" Value="Transparent" />
     <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
   </Style>
   <Style Selector="ToggleButton.studio-icon:checked:pointerover /template/ ContentPresenter">

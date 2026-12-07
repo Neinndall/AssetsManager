@@ -136,12 +136,8 @@ namespace AssetsManager.Views.Controls.Viewer
         private void UpdateViewportClip()
         {
             if (StudioViewportView.ViewportClipGrid == null) return;
-            double w = StudioViewportView.ViewportClipGrid.Bounds.Width;
-            double h = StudioViewportView.ViewportClipGrid.Bounds.Height;
-            if (w > 0 && h > 0)
-            {
-                StudioViewportView.ViewportClipGrid.Clip = new RectangleGeometry(new Rect(0, 0, w, h), 10, 10);
-            }
+            // Edge-to-edge viewport relies on ViewportClipGrid.ClipToBounds="True" without rounded corner clipping.
+            StudioViewportView.ViewportClipGrid.Clip = null;
         }
 
         /// <summary>

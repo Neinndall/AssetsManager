@@ -50,7 +50,7 @@
         <explorer:FilePreviewerControl x:Name="FilePreviewer" />
 
         <!-- THUMBNAIL GALLERY / GRID VIEW (Overlays right pane when Grid Mode is ON and a folder is active) -->
-        <Border x:Name="GridGalleryPane" Background="#0E131B" IsVisible="False">
+        <Border x:Name="GridGalleryPane" Background="#0E131B" IsVisible="False" Focusable="True" KeyDown="GridGalleryPane_KeyDown">
           <Grid RowDefinitions="Auto,Auto,*">
             <!-- Gallery Header -->
             <Border Grid.Row="0" Background="#0D121B" BorderBrush="#1C2433" BorderThickness="0,0,0,1" Padding="10,6">
@@ -83,7 +83,7 @@
             </Border>
 
             <!-- Content Browser Style Thumbnail Cards + Floating Multi-Select Action Bar -->
-            <Grid Grid.Row="2">
+            <Grid Grid.Row="2" Background="Transparent" PointerPressed="GalleryBackground_PointerPressed">
               <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="12">
                 <ItemsControl x:Name="GalleryItemsControl">
                   <ItemsControl.ItemsPanel>
@@ -93,11 +93,59 @@
                   </ItemsControl.ItemsPanel>
                   <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="models:FileGridViewModel">
-                      <Border Classes="gallery-tile" Width="116" Margin="0,0,10,10" ClipToBounds="True" PointerPressed="GalleryItem_PointerPressed">
+                      <Border Classes="gallery-tile" Width="116" Margin="0,0,10,10" PointerPressed="GalleryItem_PointerPressed">
+                        <Border.ContextMenu>
+                          <ContextMenu Opening="GalleryCardContextMenu_Opening">
+                            <MenuItem Header="View Changes" Tag="ViewChanges" Click="GalleryCtxViewChanges_Click">
+                              <MenuItem.Icon>
+                                <icons:MaterialIcon Kind="CompareHorizontal" Width="14" Height="14" Foreground="#2DD4BF" />
+                              </MenuItem.Icon>
+                            </MenuItem>
+                            <Separator Tag="ViewChangesSep" />
+                            <MenuItem Header="Pin to Tabs" Tag="PinNode" Click="GalleryCtxPinNode_Click">
+                              <MenuItem.Icon>
+                                <icons:MaterialIcon Kind="PinOutline" Width="14" Height="14" Foreground="#38BDF8" />
+                              </MenuItem.Icon>
+                            </MenuItem>
+                            <MenuItem Header="Add to Favorites" Tag="AddFavorite" Click="GalleryCtxAddFavorite_Click">
+                              <MenuItem.Icon>
+                                <icons:MaterialIcon Kind="StarOutline" Width="14" Height="14" Foreground="#F59E0B" />
+                              </MenuItem.Icon>
+                            </MenuItem>
+                            <Separator />
+                            <MenuItem Header="Export (Smart)" Click="GalleryCtxExportSmart_Click">
+                              <MenuItem.Icon>
+                                <icons:MaterialIcon Kind="ContentSaveOutline" Width="14" Height="14" Foreground="#34D399" />
+                              </MenuItem.Icon>
+                            </MenuItem>
+                            <MenuItem Header="Export Original (RAW)" Click="GalleryCtxExportRaw_Click">
+                              <MenuItem.Icon>
+                                <icons:MaterialIcon Kind="PackageDown" Width="14" Height="14" Foreground="#818CF8" />
+                              </MenuItem.Icon>
+                            </MenuItem>
+                            <Separator />
+                            <MenuItem Header="Add to Image Merger" Click="GalleryCtxAddMerger_Click">
+                              <MenuItem.Icon>
+                                <icons:MaterialIcon Kind="ImagePlusOutline" Width="14" Height="14" Foreground="#A78BFA" />
+                              </MenuItem.Icon>
+                            </MenuItem>
+                            <MenuItem Header="Watch in Asset Watcher" Tag="WatchAsset" Click="GalleryCtxWatchAsset_Click">
+                              <MenuItem.Icon>
+                                <icons:MaterialIcon Kind="EyePlusOutline" Width="14" Height="14" Foreground="#38BDF8" />
+                              </MenuItem.Icon>
+                            </MenuItem>
+                            <Separator />
+                            <MenuItem Header="Copy Virtual Path" Click="GalleryCtxCopyPath_Click">
+                              <MenuItem.Icon>
+                                <icons:MaterialIcon Kind="ContentCopy" Width="14" Height="14" Foreground="#94A3B8" />
+                              </MenuItem.Icon>
+                            </MenuItem>
+                          </ContextMenu>
+                        </Border.ContextMenu>
                         <Grid>
                           <StackPanel>
-                            <!-- Full-bleed preview surface -->
-                            <Border Height="82" ClipToBounds="True">
+                            <!-- Full-bleed preview surface with matching top 10px corners -->
+                            <Border Height="82" CornerRadius="10,10,0,0">
                               <Border.Background>
                                 <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
                                   <GradientStop Color="#141C2B" Offset="0" />
@@ -114,33 +162,45 @@
                                 <Image Source="{Binding ImagePreview}"
                                        RenderOptions.BitmapInterpolationMode="HighQuality"
                                        Stretch="Uniform"
-                                       Margin="4" />
+                                       Margin="5" />
                                 <Border VerticalAlignment="Top"
                                         HorizontalAlignment="Right"
-                                        Margin="5"
+                                        Margin="6"
                                         Padding="5,1"
                                         CornerRadius="4"
                                         Background="#B3090C11"
                                         IsVisible="{Binding Node.Extension, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
                                   <TextBlock Text="{Binding Node.Extension}" FontSize="8.5" FontWeight="Bold" Foreground="#94A3B8" />
                                 </Border>
+                                <Border VerticalAlignment="Bottom"
+                                        HorizontalAlignment="Right"
+                                        Margin="6"
+                                        Padding="5,1"
+                                        CornerRadius="4"
+                                        Background="{Binding Node.StatusBadgeBackground}"
+                                        IsVisible="{Binding Node.HasStatusBadge}">
+                                  <TextBlock Text="{Binding Node.StatusBadgeText}" FontSize="8.5" FontWeight="Bold" Foreground="{Binding Node.StatusBadgeForeground}" />
+                                </Border>
                               </Grid>
                             </Border>
                             <!-- Clean caption strip -->
-                            <Border BorderBrush="#1C2433" BorderThickness="0,1,0,0" Padding="7,6">
+                            <Border BorderBrush="#1C2433" BorderThickness="0,1,0,0" CornerRadius="0,0,10,10" Padding="7,6">
                               <TextBlock Text="{Binding Node.Name}"
                                          FontSize="11"
                                          FontWeight="Medium"
-                                         Foreground="#E2E8F0"
+                                         Foreground="{Binding Node.NodeNameBrush}"
                                          TextTrimming="CharacterEllipsis"
                                          HorizontalAlignment="Center"
                                          ToolTip.Tip="{Binding Node.Name}" />
                             </Border>
                           </StackPanel>
 
+                          <!-- Overlay border (default & hover) — crisp 10px corners, never clipped -->
+                          <Border Classes="gallery-tile-outline" />
+
                           <!-- Multi-select overlay border & check badge -->
-                          <Border BorderBrush="#38BDF8" BorderThickness="1.8" CornerRadius="8" IsVisible="{Binding IsMultiSelected}" IsHitTestVisible="False" />
-                          <Border VerticalAlignment="Top" HorizontalAlignment="Left" Margin="5" Background="#0D1929" BorderBrush="#38BDF8" BorderThickness="1" CornerRadius="10" Width="18" Height="18" IsVisible="{Binding IsMultiSelected}" IsHitTestVisible="False">
+                          <Border BorderBrush="#38BDF8" BorderThickness="1.8" CornerRadius="10" IsVisible="{Binding IsMultiSelected}" IsHitTestVisible="False" />
+                          <Border VerticalAlignment="Top" HorizontalAlignment="Left" Margin="6" Background="#0D1929" BorderBrush="#38BDF8" BorderThickness="1" CornerRadius="10" Width="18" Height="18" IsVisible="{Binding IsMultiSelected}" IsHitTestVisible="False">
                             <icons:MaterialIcon Kind="Check" Width="11" Height="11" Foreground="#38BDF8" HorizontalAlignment="Center" VerticalAlignment="Center" />
                           </Border>
                         </Grid>

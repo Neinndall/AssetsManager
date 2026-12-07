@@ -51,7 +51,7 @@
   <SolidColorBrush x:Key="SidebarBackground" Color="{StaticResource BgSidebarColor}" />
   <SolidColorBrush x:Key="CardBackground" Color="{StaticResource BgSurfaceColor}" />
   <SolidColorBrush x:Key="DarkBackground" Color="{StaticResource BgDeepColor}" />
-  <SolidColorBrush x:Key="ViewportBackground" Color="#090C11" />
+  <SolidColorBrush x:Key="ViewportBackground" Color="#0C1018" />
   <SolidColorBrush x:Key="BorderColor" Color="{StaticResource BorderHairlineColor}" />
   <SolidColorBrush x:Key="HoverColor" Color="{StaticResource BgHoverColor}" />
   <SolidColorBrush x:Key="AccentBrush" Color="{StaticResource AccentCyanColor}" />

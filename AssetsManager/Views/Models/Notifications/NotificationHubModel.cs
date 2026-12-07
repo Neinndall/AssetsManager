@@ -95,6 +95,12 @@ namespace AssetsManager.Views.Models.Notifications
         public int UnreadUpdatesCount => Notifications.Count(n => !n.IsRead && n.Category == NotificationCategory.Updates);
         public int UnreadNewsCount => Notifications.Count(n => !n.IsRead && n.Category == NotificationCategory.News);
 
+        public bool HasUnreadSystem => UnreadSystemCount > 0;
+        public bool HasUnreadWatcher => UnreadWatcherCount > 0;
+        public bool HasUnreadTracker => UnreadTrackerCount > 0;
+        public bool HasUnreadUpdates => UnreadUpdatesCount > 0;
+        public bool HasUnreadNews => UnreadNewsCount > 0;
+
         public int SelectedUnreadCount => _selectedCategory switch
         {
             NotificationCategory.System => UnreadSystemCount,
@@ -127,6 +133,11 @@ namespace AssetsManager.Views.Models.Notifications
             OnPropertyChanged(nameof(UnreadTrackerCount));
             OnPropertyChanged(nameof(UnreadUpdatesCount));
             OnPropertyChanged(nameof(UnreadNewsCount));
+            OnPropertyChanged(nameof(HasUnreadSystem));
+            OnPropertyChanged(nameof(HasUnreadWatcher));
+            OnPropertyChanged(nameof(HasUnreadTracker));
+            OnPropertyChanged(nameof(HasUnreadUpdates));
+            OnPropertyChanged(nameof(HasUnreadNews));
             RefreshFiltered();
         }
 
@@ -167,6 +178,7 @@ namespace AssetsManager.Views.Models.Notifications
             }
         }
 
+        public void MarkAsRead(NotificationModel notification) => _notificationService.MarkAsRead(notification);
         public void MarkAllRead() => _notificationService.MarkAllAsRead();
         public void RemoveNotification(NotificationModel note) => _notificationService.RemoveNotification(note);
         public void ExecuteNotificationAction(NotificationModel note) => _notificationService.ExecuteNotificationAction(note);
