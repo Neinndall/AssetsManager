@@ -249,31 +249,41 @@
         </Border>
       </Grid>
 
-      <!-- RUN COMPARISON CTA -->
-      <Border Classes="well" Padding="18,14">
-        <Grid ColumnDefinitions="Auto,*,Auto">
-          <Border Grid.Column="0" Background="#111926" BorderBrush="#1C2433" BorderThickness="1" CornerRadius="10" Width="40" Height="40" Margin="0,0,14,0" VerticalAlignment="Center">
-            <icons:MaterialIcon Kind="InformationVariant" Width="20" Height="20" Foreground="#38BDF8" HorizontalAlignment="Center" VerticalAlignment="Center" />
-          </Border>
+      <!-- RUN COMPARISON CTA (Monitor-style Action Card) -->
+      <Grid ColumnDefinitions="*,14,176">
+        <Border Grid.Column="0" Classes="well" MinHeight="76" Padding="18,14">
+          <Grid ColumnDefinitions="Auto,*">
+            <Border Grid.Column="0" Background="#111926" BorderBrush="#1C2433" BorderThickness="1" CornerRadius="10" Width="40" Height="40" Margin="0,0,14,0" VerticalAlignment="Center">
+              <icons:MaterialIcon Kind="InformationVariant" Width="20" Height="20" Foreground="#38BDF8" HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Border>
 
-          <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="3">
-            <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-              <TextBlock Text="Analysis Strategy" FontSize="13.5" FontWeight="SemiBold" Foreground="#F1F5F9" VerticalAlignment="Center" />
-              <Border Background="#0D2620" BorderBrush="#145344" BorderThickness="1" CornerRadius="4" Padding="6,1" VerticalAlignment="Center">
-                <TextBlock Text="SMART SYNC" FontSize="8.5" FontWeight="Bold" Foreground="#34D399" />
-              </Border>
+            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="3">
+              <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                <TextBlock Text="Analysis Strategy" FontSize="13.5" FontWeight="SemiBold" Foreground="#F1F5F9" VerticalAlignment="Center" />
+                <Border Background="#0D2620" BorderBrush="#145344" BorderThickness="1" CornerRadius="4" Padding="6,1" VerticalAlignment="Center">
+                  <TextBlock Text="SMART SYNC" FontSize="8.5" FontWeight="Bold" Foreground="#34D399" />
+                </Border>
+              </StackPanel>
+              <TextBlock Text="Identifies new, modified, renamed, and removed assets. Automatically aligns version twins and relative subdirectories." FontSize="11.5" Foreground="#94A3B8" TextWrapping="Wrap" />
             </StackPanel>
-            <TextBlock Text="Identifies new, modified, renamed, and removed assets. Automatically aligns version twins and relative subdirectories." FontSize="11.5" Foreground="#94A3B8" TextWrapping="Wrap" />
+          </Grid>
+        </Border>
+
+        <Button x:Name="BtnCompare"
+                Grid.Column="2"
+                Classes="util-card"
+                MinHeight="76"
+                Padding="14,10"
+                HorizontalAlignment="Stretch"
+                HorizontalContentAlignment="Center"
+                VerticalContentAlignment="Center"
+                Click="RunComparison_Click">
+          <StackPanel Spacing="6" HorizontalAlignment="Center" VerticalAlignment="Center">
+            <icons:MaterialIcon Kind="Flash" Width="20" Height="20" Foreground="#38BDF8" HorizontalAlignment="Center" />
+            <TextBlock Text="Start Comparison" FontSize="12.5" FontWeight="SemiBold" Foreground="#F1F5F9" HorizontalAlignment="Center" />
           </StackPanel>
-
-          <Button x:Name="BtnCompare" Grid.Column="2" Classes="accent" Margin="16,0,0,0" Padding="22,10" Click="RunComparison_Click" VerticalAlignment="Center">
-            <StackPanel Orientation="Horizontal" Spacing="8">
-              <icons:MaterialIcon Kind="Flash" Width="17" Height="17" Foreground="#FFFFFF" />
-              <TextBlock Text="Start Comparison" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
-            </StackPanel>
-          </Button>
-        </Grid>
-      </Border>
+        </Button>
+      </Grid>
     </StackPanel>
   </ScrollViewer>
 </UserControl>
