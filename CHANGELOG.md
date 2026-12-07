@@ -1,5 +1,8 @@
 AssetsManager - League of Legends | v4.2.0.1
 
+HOTFIX UPDATE
+This hotfix restores archived comparison backup browsing inside Explorer in RESULT mode, brings back native full-row multi-selection and context menu actions across the Explorer tree and GridView Gallery, expands the 3D Studio viewport edge-to-edge with scrollbar and toggle polish, and upgrades Notification Hub and Output Console visual feedback.
+
 Improvements
   - 3D Studio / Expanded the 3D viewport and timeline deck edge-to-edge with hairline dividers, a softer obsidian viewport background, and borderless active toggle icons.
   - Notification Hub / Added unread visual hierarchy with NEW badges, dynamic category icons, per-category unread counters, click-to-mark-read, and dimmed Read states.
