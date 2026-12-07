@@ -1,7 +1,7 @@
 AssetsManager - League of Legends | v4.2.0.0
 
 MAJOR UPDATE
-This major release migrates AssetsManager from WPF to Avalonia UI 11.2.5 on .NET 10 with a cohesive Luxury Obsidian IDE redesign, a PakForge-inspired Asset Explorer, a unified Monitor Suite, and native Windows 11 dark titlebars while preserving 100% of League of Legends WAD, comparison, monitoring, audio, and 3D workflows.
+This major release completes the full migration of AssetsManager from WPF to Avalonia UI 11.2.5 on .NET 10, introducing the Luxury Obsidian IDE redesign with native Windows 11 dark titlebars, a PakForge-inspired Asset Explorer, a unified Monitor Suite, a rebuilt 3D Studio and Chroma Library, a redesigned 3D Mesh Analyzer, and deferred diff loading—alongside a comprehensive stability pass across Explorer, Comparator, Diff Viewers, Audio Player, Hash Guessing Lab, Manage Versions, and Asset Watcher.
 
 New Features
   - UI Engine / Migrated the entire application from WPF to Avalonia UI 11.2.5 on .NET 10 with native Windows 11 dark titlebars and the Luxury Obsidian IDE design system.
@@ -22,9 +22,13 @@ Improvements
   - API Center / Restored dynamic per-tab action cards (Fetch Sales, Fetch Mythic, Fetch Pass, Fetch Catalog, Check Images, Download Page, and Export PNG) with conditional Event Pass configuration.
   - WAD Comparator / Redesigned the Analysis Context header with a Directory | WAD File switcher, aligned Quick Pick selectors, full Metadata panel, and Smart Sync.
   - Model Viewer Launcher / Styled the Open Project and Enter Studio launcher cards under the Luxury Obsidian theme and normalized recent project paths to prevent duplicate entries.
-  - Status Bar / Refined active task indicators with clean borderless progress percentages and a discreet hover-accented cancel icon.
+  - Status Bar / Refined active task indicators with clean borderless progress percentages, a discreet hover-accented cancel icon, and immediate cancellation status feedback.
   - Settings & Help / Opened Settings and Help as dedicated modal windows so active Explorer or 3D Studio sessions stay intact, and updated About with the official AssetsManager logo.
   - Utilities / Refreshed Audio Player, Image Merger, Universal Converter, Notification Hub, and Quick Notepad under the unified dark theme.
+  - Audio Player / Auto-select the first track when pressing Play with nothing selected and allow double-clicking a track to play.
+  - Image Merger / Disable Clear All and Export buttons when no images or preview are ready.
+  - Universal Converter / Disable Clear All when empty and allow clicking the drop zone to browse files.
+  - Image Diff / Add Ctrl+0, Ctrl++, Ctrl+- zoom shortcuts and double-click to reset zoom.
 
 Changes
   - Moved the release history from AssetsManager/changelogs.txt to CHANGELOG.md at the repository root as a single source of truth embedded into Help > Changelogs.
@@ -33,73 +37,23 @@ Bug Fixes
   - Shutdown / Fixed closing via the X button leaving background processes running when Minimize to Tray was enabled; minimizing still hides to tray as intended.
   - Startup / Fixed Windows 11 empty window outlines on startup and background UI-thread crashes when updating Home path readiness badges.
   - Comparator / Restored post-comparison auto-save to History, auto-report generation, and auto-extraction pipelines, and fixed archived JSON backup chunk resolution and Reload Hashes re-resolving unknown hex hashes.
+  - Comparator / Report failed or missing-file WAD comparisons as errors instead of "no differences found", guard source selection and hash reloads against closed windows, and prevent duplicate base WAD auto-syncs.
   - Explorer / Fixed single-click folder expansion across all trees, hid the Breadcrumb bar when no node is selected, fixed Watch in Asset Watcher and Favorites tree paths, and prevented tab/favorite icon clicks from triggering unintended selection.
-  - Audio Player / Fixed ObjectDisposedException on WebView2 playback messages and restored seek slider dragging via tunneling pointer handlers.
-  - Diff Viewers / Fixed Wipe, Fade, and Cut alpha compositing in Image Diff, cross-thread UI mutation in SKN Diff, and Ritobin diff formatting for local .bin files.
-  - 3D Studio / Fixed GPU renderer cleanup on OpenGL context deinit, 4K snapshot WriteableBitmap memory leaks, Chroma Library source path persistence, T-Pose binding detachment, WASD focus-loss key sticking, and gizmo pointer-capture loss.
-  - Backups / Removed the premature progress bar above the backups list and deferred operation/status-bar activation until after confirming the storage dialog so cancelling no longer leaves the Cancel button stuck.
-  - Monitor & Notifications / Fixed cross-thread SolidColorBrush crashes in MonitoredAsset, restored Update Now notifications and Notification Hub auto-close on action, restarted background monitors when saving Settings, fixed Sales filtering and LCU disconnect token cleanup, and stopped unshown ProgressDetailsWindow timer leaks.
-  - Hash Guessing Lab / Wired BIN/RST guessing and Unknown Scan progress reporting to the global Status Bar and Progress Details window.
-  - Asset Tracker / Fixed Pending items prematurely loading CDN images before scanning by binding thumbnails strictly to verified Thumbnail URLs and unsubscribed category handlers on unload.
-  - Manage Versions / Fixed locale toggle labels stripping underscores and restored manifest publication dates.
-
->>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
-
-AssetsManager - League of Legends | v4.1.0.13
-
-HOTFIX UPDATE
-
-New Features
-
-Improvements
-  - Audio Player / Auto-select the first track when pressing Play with nothing selected and allow double-clicking a track to play.
-  - Image Merger / Disable Clear All and Export buttons when no images or preview are ready.
-  - Universal Converter / Disable Clear All when empty and allow clicking the drop zone to browse files.
-  - Image Diff / Add Ctrl+0, Ctrl++, Ctrl+- zoom shortcuts and double-click to reset zoom.
-
-Changes
-
-Bug Fixes
-  - Notifications / Dispatch tray alerts safely on the UI thread and close the Notification Hub while highlighting News when opening a news alert.
-  - Comparator / Report failed or missing-file WAD comparisons as errors instead of "no differences found".
-  - Audio Player / Validate track URLs, stop playback cleanly when loading playlists, and prevent audio from starting after closing the window.
-  - Diff Viewers / Prevent crashes when searching backward in empty documents or toggling Word-Level Diff in Inline mode.
-  - Logs / Fix clickable path slicing when the link label differs from the logged path.
-  - 3D Studio / Ignore cancelled folder expansions instead of crashing the project browser.
-  - Image Merger / Fix concurrent preview cancellation races and support uppercase .TEX and .DDS file extensions.
-  - Dialogs / Respect single-line input mode so Enter confirms prompts and auto-select pre-filled text on open.
-  - Universal Converter / Switch the Convert All button label to "Processing..." while conversions are running.
-  - Image Diff / Center toolbar and slider zoom on the active panel in Side-by-Side mode, refresh Slider split bounds when switching batch image sizes, and log timeline exports.
-  - Diff Viewers / Guard deferred diff-map redraws against cleanup or mode switches.
-  - News Center / Prevent slow article or banner loads from overwriting newly opened articles and disable category switching while loading.
-  - SKN Diff / Prevent Combined Mode from toggling on single-sided new or removed models.
-  - 3D Studio / Reset timeline loop and ruler drags if mouse capture is lost.
-  - Monitor / Guard API fetch and LCU polling handlers against stuck busy states and overlapping checks, and display GitHub rate-limit reset times in local time.
-  - Comparator / Guard hash reloads and diff launches against closed windows or unexpected errors.
-  - Asset Watcher / Save the initial baseline hash to disk after the first check so updates are not missed after restarting.
-  - Asset Watcher / Prevent crashes when adding, removing, or clearing watched assets while an update check is running.
-  - Asset Watcher / Store unique cache filenames per monitored asset path so files with identical names do not overwrite each other.
-  - Manage Versions / Delete only the selected client category manifest file when League Client and Game Client share a version filename.
-  - Manage Versions / Guard version fetches, installation refreshes, and temp cleanup against unhandled async errors.
-  - Explorer / Handle malformed or unsupported audio banks safely without crashing or leaving nodes stuck on "Loading...".
-  - Explorer / Prevent image previews from failing when a configured LoL client directory is missing or moved.
+  - Explorer / Handle malformed audio banks safely without getting stuck on "Loading...", fix Smart Export for loose local files, preserve search filters when expanding SoundBanks, hide Favorites when browsing local folders or backups, and guard missing client directories and WebView2 preview cancellation.
+  - Audio Player / Fixed ObjectDisposedException on WebView2 playback messages, restored seek slider dragging, validated track URLs, stopped playback cleanly when loading playlists, and prevented audio from starting after closing.
   - Audio Diff / Route clicked .wpk packages as WPK audio instead of parsing them as BNK banks.
-  - Explorer / Fix Smart Export for loose local files (textures, data, JS, Lua, and audio) instead of skipping them silently.
-  - Hashes / Synchronize hash cache reloads and clear disposed memory-mapped accessors to prevent crashes during reloads.
-  - Video Export / Allow WebM-to-MP4 transcoding to succeed on threads already initialized in STA COM mode.
-  - Explorer / Preserve active search filters and match highlights when expanding SoundBank nodes.
-  - Explorer / Guard media WebView2 initialization against closing or cancelling previews mid-load.
-  - Explorer / Hide the Favorites toolbar toggle when browsing local directories or backup comparison results.
-  - Parsers / Validate stringtable data bounds and truncated TRENC entries instead of crashing or reading past the buffer.
-  - Manage Versions / Cancel sibling bundle downloads immediately on failure and fix file progress counting for resized files.
-  - Settings / Include the default 60-minute interval in the Asset Tracker frequency selector and reset Data Export Format on Reset Defaults.
-  - Hash Guessing Lab / Refresh the BIN and RST unknown hash count immediately after a guessing run completes.
-  - Hash Guessing Lab / Save resolved hashes to disk before removing them from the unknown list so matches are not lost on cancellation or save errors.
-  - Formatting / Prevent the fast JavaScript formatter from inserting raw newlines inside string literals.
-  - Comparator / Guard source selection handlers against unhandled async errors and prevent duplicate base WAD auto-syncs.
+  - Diff Viewers / Fixed Wipe, Fade, and Cut alpha compositing and Side-by-Side/Slider zoom bounds in Image Diff, cross-thread UI mutation and single-sided Combined Mode in SKN Diff, Ritobin diff formatting for local .bin files, empty-document backward search, and deferred diff-map redraw guards.
+  - 3D Studio / Fixed GPU renderer cleanup on OpenGL context deinit, 4K snapshot WriteableBitmap memory leaks, Chroma Library source path persistence, T-Pose binding detachment, WASD focus-loss key sticking, gizmo/ruler/loop pointer-capture loss, and cancelled folder expansions.
+  - Backups / Removed the premature progress bar above the backups list and deferred operation/status-bar activation until after confirming the storage dialog so cancelling no longer leaves the Cancel button stuck.
+  - Monitor & Notifications / Fixed cross-thread SolidColorBrush crashes in MonitoredAsset, restored Update Now notifications and Notification Hub auto-close on action, dispatched tray alerts safely on the UI thread, restarted background monitors when saving Settings, fixed Sales filtering and LCU disconnect token cleanup, guarded API/LCU polling against stuck states, displayed GitHub rate-limit resets in local time, and stopped unshown ProgressDetailsWindow timer leaks.
+  - Asset Watcher / Save the initial baseline hash to disk after the first check, prevent crashes when mutating watched assets during a check, and store unique cache filenames per monitored asset path.
+  - Asset Tracker / Fixed Pending items prematurely loading CDN images before scanning by binding thumbnails strictly to verified Thumbnail URLs and unsubscribed category handlers on unload.
+  - Manage Versions / Fixed locale toggle labels stripping underscores, restored manifest publication dates, deleted only the selected client category manifest on shared filenames, cancelled sibling bundle downloads on failure, fixed resized file progress counting, and guarded async version operations.
+  - Hash Guessing Lab / Wired BIN/RST guessing and Unknown Scan progress reporting to the global Status Bar, refreshed unknown counts after runs, saved resolved hashes before purging unknowns, and synchronized hash cache reloads.
+  - News Center / Prevent slow article or banner loads from overwriting newly opened articles and disable category switching while loading.
+  - Utilities & Formatting / Fixed Image Merger concurrent preview races and uppercase .TEX/.DDS support, Universal Converter "Processing..." label, single-line Dialogs Enter/auto-select, clickable log path slicing, WebM-to-MP4 transcoding on STA threads, stringtable/TRENC bounds validation, Settings 60-minute tracker frequency and Data Export Format reset, and fast JS formatter newlines inside strings.
 
 >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
-
 AssetsManager - League of Legends | v4.1.0.12
 
 HOTFIX UPDATE
