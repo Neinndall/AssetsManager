@@ -205,9 +205,9 @@ namespace AssetsManager.Views.Dialogs
                     || (d.SourceWadFile ?? string.Empty).Contains(query, StringComparison.OrdinalIgnoreCase);
             }).ToList();
 
-            // Build 3-level Hierarchy Tree: WAD -> Type -> Files
+            // Build 3-level Hierarchy Tree: WAD (full relative path) -> Type -> Files
             var wadGroups = filtered
-                .GroupBy(d => string.IsNullOrEmpty(d.SourceWadFile) ? "Unknown WAD" : Path.GetFileName(d.SourceWadFile))
+                .GroupBy(d => string.IsNullOrEmpty(d.SourceWadFile) ? "Unknown WAD" : d.SourceWadFile, StringComparer.OrdinalIgnoreCase)
                 .OrderBy(g => g.Key, StringComparer.OrdinalIgnoreCase)
                 .Select(wg =>
                 {

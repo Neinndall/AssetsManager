@@ -5,6 +5,9 @@ Improvements
   - Explorer / Simplified the empty preview caption and unified the pane splitter to a 2px hairline matching 3D Studio.
   - Output Console / Tightened log level spacing and added a clean separator between the level tag and message.
 
+Bug Fixes
+  - Comparison Results / Grouped WAD containers by full relative path instead of filename so identically named plugin WADs (e.g. assets.wad) no longer merge into a single group.
+
 >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
 
 AssetsManager - League of Legends | v4.2.0.1
