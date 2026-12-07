@@ -17,7 +17,7 @@
     <Grid x:Name="WorkspaceGrid" Grid.Row="0" Margin="0">
       <Grid.ColumnDefinitions>
         <ColumnDefinition Width="320" />
-        <ColumnDefinition Width="1" />
+        <ColumnDefinition Width="2" />
         <ColumnDefinition Width="*" />
         <ColumnDefinition Width="Auto" />
         <ColumnDefinition Width="Auto" />
@@ -28,7 +28,7 @@
         <viewer:StudioBrowserControl x:Name="StudioBrowserView" />
       </Border>
 
-      <GridSplitter Grid.Column="1" Width="1" HorizontalAlignment="Stretch" Background="{StaticResource BorderColor}" ResizeDirection="Columns" />
+      <GridSplitter Grid.Column="1" Classes="hairline" Width="2" HorizontalAlignment="Stretch" ResizeDirection="Columns" />
 
       <!-- CENTER PANEL: edge-to-edge workspace tabs + 3D viewport + timeline deck -->
       <Grid x:Name="CenterGrid" Grid.Column="2" Margin="0">
@@ -101,9 +101,9 @@
         <viewer:StudioViewportControl x:Name="StudioViewportView" Grid.Row="1" />
 
         <!-- SPLITTER (Viewport vs Timeline) -->
-        <GridSplitter Grid.Row="2" Height="4" HorizontalAlignment="Stretch" VerticalAlignment="Center"
+        <GridSplitter Grid.Row="2" Classes="hairline" Height="2" HorizontalAlignment="Stretch" VerticalAlignment="Center"
                       IsVisible="{Binding TimelineVisible}"
-                      Background="{StaticResource SidebarBackground}" Cursor="SizeNorthSouth" ResizeDirection="Rows" />
+                      Cursor="SizeNorthSouth" ResizeDirection="Rows" />
 
         <!-- 2. TIMELINE & TRANSPORT DECK -->
         <Border Grid.Row="3" Background="{StaticResource CardBackground}" CornerRadius="0"
@@ -113,8 +113,8 @@
         </Border>
       </Grid>
 
-      <GridSplitter x:Name="InspectorSplitter" Grid.Column="3" Width="1" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
-                    Background="{StaticResource BorderColor}" Cursor="SizeWestEast" ResizeDirection="Columns"
+      <GridSplitter x:Name="InspectorSplitter" Grid.Column="3" Classes="hairline" Width="2" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                    Cursor="SizeWestEast" ResizeDirection="Columns"
                     DragCompleted="InspectorSplitter_DragCompleted"
                     IsVisible="{Binding IsInspectorPanelVisible}" />
 
