@@ -9,6 +9,7 @@ Improvements
   - Output Console / Tightened log level spacing and added a clean separator between the level tag and message.
 
 Bug Fixes
+  - Explorer / Moved comparison backup JSON deserialization and tree construction off the UI thread so large backups load smoothly without freezing the interface.
   - Comparison Results & Explorer / Grouped WAD containers by full path while displaying concise filenames for Game WADs and relative Plugins\ paths for plugin archives (e.g. assets.wad).
   - Comparison Results / Enabled Ctrl+Click, Shift+Click range selection, Ctrl+A, and batch context menu actions in the Hierarchy tree.
 

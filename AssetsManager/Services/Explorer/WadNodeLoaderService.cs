@@ -38,7 +38,7 @@ namespace AssetsManager.Services.Explorer
                 Converters = { new JsonStringEnumConverter() }
             };
 
-            string jsonContent = await File.ReadAllTextAsync(jsonPath, cancellationToken);
+            string jsonContent = await File.ReadAllTextAsync(jsonPath, cancellationToken).ConfigureAwait(false);
             cancellationToken.ThrowIfCancellationRequested();
 
             var comparisonData = JsonSerializer.Deserialize<WadComparisonData>(jsonContent, options);
