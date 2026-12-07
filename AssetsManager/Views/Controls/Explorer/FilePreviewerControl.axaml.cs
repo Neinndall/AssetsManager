@@ -38,7 +38,7 @@ namespace AssetsManager.Views.Controls.Explorer
             InitializeComponent();
             DataContext = ViewModel;
             Loaded += FilePreviewerControl_Loaded;
-            KeyDown += FilePreviewerControl_KeyDown;
+            AddHandler(InputElement.KeyDownEvent, FilePreviewerControl_KeyDown, RoutingStrategies.Tunnel);
             ViewModel.PropertyChanged += OnViewModelPropertyChanged;
             ViewModel.PinnedFilesManager.PinnedFiles.CollectionChanged += OnPinnedFilesChanged;
         }
@@ -234,6 +234,19 @@ namespace AssetsManager.Views.Controls.Explorer
             {
                 LogService?.LogError(ex, "Failed to close all preview tabs.");
             }
+        }
+
+        private void OpenFindBar_Click(object sender, RoutedEventArgs e)
+        {
+            if (ViewModel.IsTextEditorVisible)
+            {
+                FindBar.Open(CodeTextEditor);
+            }
+        }
+
+        private void ToggleWordWrap_Click(object sender, RoutedEventArgs e)
+        {
+            CodeTextEditor.WordWrap = BtnWordWrap.IsChecked == true;
         }
 
         private async void CopyText_Click(object sender, RoutedEventArgs e)

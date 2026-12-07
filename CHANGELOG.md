@@ -6,6 +6,7 @@ This hotfix improves WAD Comparator, Explorer, Comparison Results, and Output Co
 Improvements
   - WAD Comparator / Replaced the Start Comparison button with a Monitor-style action card aligned beside Analysis Strategy.
   - Explorer & Comparison Results / Simplified the empty preview caption and unified pane splitters to a 2px hairline matching 3D Studio.
+  - Explorer / Routed Ctrl+F to the custom Luxury Obsidian Find bar, added Find and Word Wrap buttons to the code inspector header, and fixed clipped SearchPanel input styling.
   - Output Console / Tightened log level spacing and added a clean separator between the level tag and message.
 
 Bug Fixes
