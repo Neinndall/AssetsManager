@@ -21,6 +21,7 @@ using AssetsManager.Services.Explorer;
 using AssetsManager.Services.Hashes;
 using AssetsManager.Services.Monitor;
 using AssetsManager.Utils;
+using AssetsManager.Views.Helpers;
 using AssetsManager.Views.Models.Dialogs;
 using AssetsManager.Views.Models.Dialogs.Controls;
 using AssetsManager.Views.Models.Wad;
@@ -52,6 +53,7 @@ namespace AssetsManager.Views.Dialogs
         private CancellationTokenSource _thumbCts = new();
         private readonly SemaphoreSlim _thumbGate = new(4, 4);
         private readonly ConcurrentDictionary<SerializableChunkDiff, byte> _thumbRequested = new();
+        private readonly SelectionSession<ISelectableTreeNode> _treeSelection = new();
 
         private static readonly IBrush ActiveNavFg = new SolidColorBrush(Color.Parse("#38BDF8"));
         private static readonly IBrush InactiveNavFg = new SolidColorBrush(Color.Parse("#94A3B8"));
@@ -206,14 +208,14 @@ namespace AssetsManager.Views.Dialogs
             }).ToList();
 
             // Build 3-level Hierarchy Tree: WAD (full relative path) -> Type -> Files
+            _treeSelection.Clear(resetAnchor: true);
             var wadGroups = filtered
                 .GroupBy(d => string.IsNullOrEmpty(d.SourceWadFile) ? "Unknown WAD" : d.SourceWadFile, StringComparer.OrdinalIgnoreCase)
-                .OrderBy(g => g.Key, StringComparer.OrdinalIgnoreCase)
                 .Select(wg =>
                 {
                     var group = new WadGroupViewModel
                     {
-                        WadName = wg.Key,
+                        WadName = PathUtils.FormatWadDisplayName(wg.Key),
                         DiffCount = wg.Count()
                     };
 
@@ -234,6 +236,8 @@ namespace AssetsManager.Views.Dialogs
                     group.Types.ReplaceRange(typeGroups);
                     return group;
                 })
+                .OrderBy(g => g.WadName.StartsWith("Plugins\\", StringComparison.OrdinalIgnoreCase) ? 1 : 0)
+                .ThenBy(g => g.WadName, StringComparer.OrdinalIgnoreCase)
                 .ToList();
 
             ViewModel.SetResults(filtered, wadGroups);
@@ -348,20 +352,47 @@ namespace AssetsManager.Views.Dialogs
             }
         }
 
+        private List<ISelectableTreeNode> CollectVisibleHierarchyNodes()
+            => SelectionBehavior.CollectVisibleTreeItems<ISelectableTreeNode>(ViewModel.TreeModel.WadGroups);
+
+        private void ResultsTreeView_KeyDown(object sender, KeyEventArgs e)
+            => _treeSelection.HandleKeyDown(e, CollectVisibleHierarchyNodes);
+
         private void ResultsTreeView_PointerPressed(object sender, PointerPressedEventArgs e)
         {
-            if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
+            var props = e.GetCurrentPoint(this).Properties;
+            if (!props.IsLeftButtonPressed && !props.IsRightButtonPressed) return;
+
             if (e.Source is Visual v)
             {
                 if (v is Button or ToggleButton || v.FindAncestorOfType<Button>() != null || v.FindAncestorOfType<ToggleButton>() != null)
                     return;
 
                 var tvi = v as TreeViewItem ?? v.FindAncestorOfType<TreeViewItem>();
-                if (tvi != null && tvi.DataContext is WadGroupViewModel or DiffTypeGroupViewModel)
+                if (tvi?.DataContext is ISelectableTreeNode selectable)
                 {
-                    ResultsTreeView.SelectedItem = tvi.DataContext;
-                    tvi.IsExpanded = !tvi.IsExpanded;
-                    e.Handled = true;
+                    if (props.IsRightButtonPressed)
+                    {
+                        if (_treeSelection.HandleRightClick(selectable))
+                        {
+                            ResultsTreeView.SelectedItem = selectable;
+                        }
+                        return;
+                    }
+
+                    if (_treeSelection.HandleLeftClick(selectable, e.KeyModifiers, CollectVisibleHierarchyNodes, ResultsTreeView.SelectedItem as ISelectableTreeNode))
+                    {
+                        ResultsTreeView.SelectedItem = selectable;
+                        e.Handled = true;
+                        return;
+                    }
+
+                    if (selectable is WadGroupViewModel or DiffTypeGroupViewModel)
+                    {
+                        ResultsTreeView.SelectedItem = selectable;
+                        tvi.IsExpanded = !tvi.IsExpanded;
+                        e.Handled = true;
+                    }
                 }
             }
         }
@@ -407,32 +438,71 @@ namespace AssetsManager.Views.Dialogs
         private SerializableChunkDiff ResolveCtxDiff(object sender)
             => (sender as Control)?.DataContext as SerializableChunkDiff ?? ViewModel.SelectedItem;
 
+        private List<SerializableChunkDiff> ResolveBatchDiffs(object sender)
+        {
+            var contextNode = (sender as Control)?.DataContext as ISelectableTreeNode
+                ?? ResultsTreeView.SelectedItem as ISelectableTreeNode;
+            var targets = _treeSelection.ResolveBatchTargets(contextNode);
+
+            var result = new List<SerializableChunkDiff>();
+            var seen = new HashSet<SerializableChunkDiff>();
+            void AddDiff(SerializableChunkDiff d)
+            {
+                if (d != null && seen.Add(d)) result.Add(d);
+            }
+
+            foreach (var target in targets)
+            {
+                switch (target)
+                {
+                    case SerializableChunkDiff diff:
+                        AddDiff(diff);
+                        break;
+                    case DiffTypeGroupViewModel typeGroup:
+                        foreach (var d in typeGroup.Diffs) AddDiff(d);
+                        break;
+                    case WadGroupViewModel wadGroup:
+                        foreach (var tg in wadGroup.Types)
+                            foreach (var d in tg.Diffs) AddDiff(d);
+                        break;
+                }
+            }
+
+            return result;
+        }
+
         private async void CtxViewDiff_Click(object sender, RoutedEventArgs e) => await OpenDiffForItemAsync(ResolveCtxDiff(sender));
 
         private async void CtxExtractRaw_Click(object sender, RoutedEventArgs e)
         {
-            var diff = ResolveCtxDiff(sender);
-            if (diff != null) await HandleBatchExportAsync(new List<SerializableChunkDiff> { diff }, smart: false);
+            var diffs = ResolveBatchDiffs(sender);
+            if (diffs.Count > 0) await HandleBatchExportAsync(diffs, smart: false);
         }
 
         private async void CtxSaveSmart_Click(object sender, RoutedEventArgs e)
         {
-            var diff = ResolveCtxDiff(sender);
-            if (diff != null) await HandleBatchExportAsync(new List<SerializableChunkDiff> { diff }, smart: true);
+            var diffs = ResolveBatchDiffs(sender);
+            if (diffs.Count > 0) await HandleBatchExportAsync(diffs, smart: true);
         }
 
         private async void CtxCopyName_Click(object sender, RoutedEventArgs e)
         {
-            var diff = ResolveCtxDiff(sender);
+            var diffs = ResolveBatchDiffs(sender);
             var top = TopLevel.GetTopLevel(this);
-            if (diff != null && top?.Clipboard != null) await top.Clipboard.SetTextAsync(diff.FileName);
+            if (diffs.Count > 0 && top?.Clipboard != null)
+            {
+                await top.Clipboard.SetTextAsync(string.Join(Environment.NewLine, diffs.Select(d => d.FileName)));
+            }
         }
 
         private async void CtxCopyPath_Click(object sender, RoutedEventArgs e)
         {
-            var diff = ResolveCtxDiff(sender);
+            var diffs = ResolveBatchDiffs(sender);
             var top = TopLevel.GetTopLevel(this);
-            if (diff != null && top?.Clipboard != null) await top.Clipboard.SetTextAsync(diff.DisplayPath);
+            if (diffs.Count > 0 && top?.Clipboard != null)
+            {
+                await top.Clipboard.SetTextAsync(string.Join(Environment.NewLine, diffs.Select(d => d.DisplayPath)));
+            }
         }
 
         private async void ReloadHashes_Click(object sender, RoutedEventArgs e)

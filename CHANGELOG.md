@@ -6,7 +6,8 @@ Improvements
   - Output Console / Tightened log level spacing and added a clean separator between the level tag and message.
 
 Bug Fixes
-  - Comparison Results / Grouped WAD containers by full relative path instead of filename so identically named plugin WADs (e.g. assets.wad) no longer merge into a single group.
+  - Comparison Results & Explorer / Grouped WAD containers by full path while displaying concise filenames for Game WADs and relative Plugins\ paths for plugin archives (e.g. assets.wad).
+  - Comparison Results / Enabled Ctrl+Click, Shift+Click range selection, Ctrl+A, and batch context menu actions in the Hierarchy tree.
 
 >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
 
