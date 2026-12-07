@@ -19,6 +19,7 @@ using AssetsManager.Services.Explorer.Tree;
 using AssetsManager.Services.Hashes;
 using AssetsManager.Services.Monitor;
 using AssetsManager.Utils;
+using AssetsManager.Views.Helpers;
 using AssetsManager.Views.Models.Explorer;
 
 namespace AssetsManager.Views
@@ -34,8 +35,7 @@ namespace AssetsManager.Views
         private FileSystemNodeModel _currentGalleryFolder;
         private List<FileGridViewModel> _allGalleryItems = new();
         private List<FileGridViewModel> _filteredGalleryItems = new();
-        private readonly List<FileGridViewModel> _selectedGalleryItems = new();
-        private FileGridViewModel _galleryAnchorItem;
+        private readonly SelectionSession<FileGridViewModel> _gallerySelection = new();
         private string _activeGalleryFilter = "All";
 
         private static readonly IBrush CrumbNormalFg = new SolidColorBrush(Color.Parse("#94A3B8"));
@@ -267,8 +267,7 @@ namespace AssetsManager.Views
 
         private void ApplyGalleryFilter()
         {
-            ClearGallerySelection();
-            _galleryAnchorItem = null;
+            ClearGallerySelection(resetAnchor: true);
             _filteredGalleryItems = _activeGalleryFilter == "All"
                 ? _allGalleryItems.ToList()
                 : _allGalleryItems.Where(i => SupportedFileTypes.MatchesFilter(_activeGalleryFilter, i.Node.Extension)).ToList();
@@ -297,16 +296,15 @@ namespace AssetsManager.Views
             else btn.Classes.Remove("active");
         }
 
-        private void ClearGallerySelection()
+        private void ClearGallerySelection(bool resetAnchor = false)
         {
-            foreach (var item in _selectedGalleryItems) item.IsMultiSelected = false;
-            _selectedGalleryItems.Clear();
+            _gallerySelection.Clear(resetAnchor);
             GalleryActionBar.IsVisible = false;
         }
 
         private void UpdateGalleryActionBar()
         {
-            int count = _selectedGalleryItems.Count;
+            int count = _gallerySelection.Count;
             GalleryActionBar.IsVisible = count > 0;
             TxtGallerySelectedCount.Text = count == 1 ? "1 selected" : $"{count} selected";
         }
@@ -317,8 +315,7 @@ namespace AssetsManager.Views
             _galleryThumbCts?.Dispose();
             _galleryThumbCts = null;
 
-            ClearGallerySelection();
-            _galleryAnchorItem = null;
+            ClearGallerySelection(resetAnchor: true);
             _filteredGalleryItems.Clear();
             foreach (var item in _allGalleryItems) item.Dispose();
             _allGalleryItems.Clear();
@@ -328,19 +325,19 @@ namespace AssetsManager.Views
 
         private async void GalleryExtractRaw_Click(object sender, RoutedEventArgs e)
         {
-            var nodes = _selectedGalleryItems.Select(i => i.Node).Where(n => n != null).ToList();
+            var nodes = _gallerySelection.SelectedItems.Select(i => i.Node).Where(n => n != null).ToList();
             if (nodes.Count > 0) await FileExplorer.ExportNodesBatchAsync(nodes, smart: false);
         }
 
         private async void GallerySaveSmart_Click(object sender, RoutedEventArgs e)
         {
-            var nodes = _selectedGalleryItems.Select(i => i.Node).Where(n => n != null).ToList();
+            var nodes = _gallerySelection.SelectedItems.Select(i => i.Node).Where(n => n != null).ToList();
             if (nodes.Count > 0) await FileExplorer.ExportNodesBatchAsync(nodes, smart: true);
         }
 
         private async void GalleryAddMerger_Click(object sender, RoutedEventArgs e)
         {
-            var nodes = _selectedGalleryItems.Select(i => i.Node).Where(n => n != null).ToList();
+            var nodes = _gallerySelection.SelectedItems.Select(i => i.Node).Where(n => n != null).ToList();
             if (nodes.Count > 0) await FileExplorer.AddNodesToMergerAsync(nodes);
         }
 
@@ -359,39 +356,17 @@ namespace AssetsManager.Views
             }
         }
 
-        private void SelectGalleryItem(FileGridViewModel item, bool selected)
-        {
-            if (item == null) return;
-            item.IsMultiSelected = selected;
-            if (selected)
-            {
-                if (!_selectedGalleryItems.Contains(item)) _selectedGalleryItems.Add(item);
-            }
-            else
-            {
-                _selectedGalleryItems.Remove(item);
-            }
-        }
-
         private void GridGalleryPane_KeyDown(object sender, KeyEventArgs e)
         {
-            if (e.Key == Key.A && e.KeyModifiers.HasFlag(KeyModifiers.Control))
+            if (_gallerySelection.HandleKeyDown(e, () => _filteredGalleryItems))
             {
-                foreach (var item in _filteredGalleryItems) SelectGalleryItem(item, true);
-                if (_filteredGalleryItems.Count > 0) _galleryAnchorItem = _filteredGalleryItems[0];
                 UpdateGalleryActionBar();
-                e.Handled = true;
-            }
-            else if (e.Key == Key.Escape && _selectedGalleryItems.Count > 0)
-            {
-                ClearGallerySelection();
-                e.Handled = true;
             }
         }
 
         private void GalleryBackground_PointerPressed(object sender, PointerPressedEventArgs e)
         {
-            if (!e.Handled && e.GetCurrentPoint(this).Properties.IsLeftButtonPressed && _selectedGalleryItems.Count > 0)
+            if (!e.Handled && e.GetCurrentPoint(this).Properties.IsLeftButtonPressed && _gallerySelection.Count > 0)
             {
                 ClearGallerySelection();
             }
@@ -406,11 +381,9 @@ namespace AssetsManager.Views
 
             if (props.IsRightButtonPressed)
             {
-                // Keep multi-selection if right-clicking an already selected card; otherwise select just this card
-                if (!item.IsMultiSelected)
+                if (_gallerySelection.HandleRightClick(item))
                 {
-                    ClearGallerySelection();
-                    _galleryAnchorItem = item;
+                    UpdateGalleryActionBar();
                 }
                 return;
             }
@@ -418,50 +391,13 @@ namespace AssetsManager.Views
             if (!props.IsLeftButtonPressed) return;
             e.Handled = true;
 
-            bool isCtrl = e.KeyModifiers.HasFlag(KeyModifiers.Control);
-            bool isShift = e.KeyModifiers.HasFlag(KeyModifiers.Shift);
-
-            if (isShift)
+            if (_gallerySelection.HandleLeftClick(item, e.KeyModifiers, () => _filteredGalleryItems))
             {
-                int targetIdx = _filteredGalleryItems.IndexOf(item);
-                int anchorIdx = _galleryAnchorItem != null ? _filteredGalleryItems.IndexOf(_galleryAnchorItem) : -1;
-
-                if (!isCtrl) ClearGallerySelection();
-
-                if (targetIdx >= 0 && anchorIdx >= 0)
-                {
-                    int start = Math.Min(anchorIdx, targetIdx);
-                    int end = Math.Max(anchorIdx, targetIdx);
-                    for (int i = start; i <= end; i++)
-                    {
-                        SelectGalleryItem(_filteredGalleryItems[i], true);
-                    }
-                }
-                else
-                {
-                    SelectGalleryItem(item, true);
-                    _galleryAnchorItem = item;
-                }
-
                 UpdateGalleryActionBar();
                 return;
             }
 
-            if (isCtrl)
-            {
-                if (_selectedGalleryItems.Count == 0 && _galleryAnchorItem != null && !ReferenceEquals(_galleryAnchorItem, item))
-                {
-                    SelectGalleryItem(_galleryAnchorItem, true);
-                }
-
-                SelectGalleryItem(item, !item.IsMultiSelected);
-                _galleryAnchorItem = item;
-                UpdateGalleryActionBar();
-                return;
-            }
-
-            ClearGallerySelection();
-            _galleryAnchorItem = item;
+            UpdateGalleryActionBar();
             await FileExplorer.ActivateNodeFromGalleryAsync(item.Node, pinTab: e.ClickCount >= 2);
         }
 
@@ -470,14 +406,10 @@ namespace AssetsManager.Views
             => ((sender as Control)?.DataContext as FileGridViewModel)?.Node;
 
         private List<FileSystemNodeModel> ResolveGalleryBatchNodes(object sender)
-        {
-            var clicked = (sender as Control)?.DataContext as FileGridViewModel;
-            if (clicked != null && clicked.IsMultiSelected && _selectedGalleryItems.Count > 0)
-            {
-                return _selectedGalleryItems.Select(i => i.Node).Where(n => n != null).ToList();
-            }
-            return clicked?.Node != null ? new List<FileSystemNodeModel> { clicked.Node } : new List<FileSystemNodeModel>();
-        }
+            => _gallerySelection.ResolveBatchTargets((sender as Control)?.DataContext as FileGridViewModel)
+                .Select(i => i.Node)
+                .Where(n => n != null)
+                .ToList();
 
         private void GalleryCardContextMenu_Opening(object sender, System.ComponentModel.CancelEventArgs e)
         {

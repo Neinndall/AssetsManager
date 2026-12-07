@@ -24,6 +24,7 @@ using AssetsManager.Services.Hashes;
 using AssetsManager.Services.Monitor;
 using AssetsManager.Utils;
 using AssetsManager.Utils.Framework;
+using AssetsManager.Views.Helpers;
 using AssetsManager.Views.Models.Explorer;
 using AssetsManager.Views.Models.Settings;
 
@@ -83,8 +84,7 @@ namespace AssetsManager.Views.Controls.Explorer
         private readonly HashSet<FileSystemNodeModel> _expandedAudioBanks = new();
         private readonly HashSet<FileSystemNodeModel> _loadingNodes = new();
         private readonly HashSet<TreeViewItem> _wiredContainers = new();
-        private readonly HashSet<FileSystemNodeModel> _multiSelectedNodes = new();
-        private FileSystemNodeModel _selectionAnchorNode;
+        private readonly SelectionSession<FileSystemNodeModel> _treeSelection = new();
 
         public bool IsBackupMode => _isBackupMode;
         public bool IsWadSourceMode => _currentMode is "PBE" or "LIVE";
@@ -261,8 +261,7 @@ namespace AssetsManager.Views.Controls.Explorer
             _isLoading = true;
 
             _expandedAudioBanks.Clear();
-            ClearMultiSelection();
-            _selectionAnchorNode = null;
+            _treeSelection.Clear(resetAnchor: true);
             WadSearchBoxService?.InvalidateIndex(RootNodes);
             RootNodes.Clear();
             _currentRootPath = rootPath;
@@ -424,8 +423,7 @@ namespace AssetsManager.Views.Controls.Explorer
             RefreshFavoritesVisibility();
 
             _expandedAudioBanks.Clear();
-            ClearMultiSelection();
-            _selectionAnchorNode = null;
+            _treeSelection.Clear(resetAnchor: true);
             WadSearchBoxService?.InvalidateIndex(RootNodes);
             RootNodes.Clear();
 
@@ -680,57 +678,11 @@ namespace AssetsManager.Views.Controls.Explorer
             }
         }
 
-        private void ClearMultiSelection()
-        {
-            foreach (var n in _multiSelectedNodes)
-            {
-                n.IsMultiSelected = false;
-            }
-            _multiSelectedNodes.Clear();
-        }
-
-        private void SetNodeMultiSelected(FileSystemNodeModel node, bool selected)
-        {
-            if (node == null) return;
-            node.IsMultiSelected = selected;
-            if (selected) _multiSelectedNodes.Add(node);
-            else _multiSelectedNodes.Remove(node);
-        }
-
         private List<FileSystemNodeModel> CollectVisibleTreeNodes()
-        {
-            var result = new List<FileSystemNodeModel>();
-            void Walk(IEnumerable<FileSystemNodeModel> nodes)
-            {
-                if (nodes == null) return;
-                foreach (var n in nodes)
-                {
-                    if (!n.IsVisible || n.Name == "Loading...") continue;
-                    result.Add(n);
-                    if (n.IsExpanded && n.HasLoadedChildren)
-                    {
-                        Walk(n.LoadedChildren);
-                    }
-                }
-            }
-            Walk(RootNodes);
-            return result;
-        }
+            => SelectionBehavior.CollectVisibleTreeItems(RootNodes, n => n.Name != "Loading...");
 
         private void FileTreeView_KeyDown(object sender, KeyEventArgs e)
-        {
-            if (e.Key == Key.A && e.KeyModifiers.HasFlag(KeyModifiers.Control))
-            {
-                var visible = CollectVisibleTreeNodes();
-                foreach (var n in visible) SetNodeMultiSelected(n, true);
-                e.Handled = true;
-            }
-            else if (e.Key == Key.Escape && _multiSelectedNodes.Count > 0)
-            {
-                ClearMultiSelection();
-                e.Handled = true;
-            }
-        }
+            => _treeSelection.HandleKeyDown(e, CollectVisibleTreeNodes);
 
         private async void FileTreeView_PointerPressed(object sender, PointerPressedEventArgs e)
         {
@@ -747,67 +699,19 @@ namespace AssetsManager.Views.Controls.Explorer
                 {
                     if (props.IsRightButtonPressed)
                     {
-                        // Preserve existing multi-selection when right-clicking a selected item
-                        if (!_multiSelectedNodes.Contains(node))
+                        if (_treeSelection.HandleRightClick(node))
                         {
-                            ClearMultiSelection();
-                            _selectionAnchorNode = node;
                             FileTreeView.SelectedItem = node;
                         }
                         return;
                     }
 
-                    bool isCtrl = e.KeyModifiers.HasFlag(KeyModifiers.Control);
-                    bool isShift = e.KeyModifiers.HasFlag(KeyModifiers.Shift);
-
-                    if (isShift)
+                    if (_treeSelection.HandleLeftClick(node, e.KeyModifiers, CollectVisibleTreeNodes, FileTreeView.SelectedItem as FileSystemNodeModel))
                     {
-                        var visible = CollectVisibleTreeNodes();
-                        var anchor = _selectionAnchorNode ?? FileTreeView.SelectedItem as FileSystemNodeModel;
-                        int targetIdx = visible.IndexOf(node);
-                        int anchorIdx = anchor != null ? visible.IndexOf(anchor) : -1;
-
-                        if (!isCtrl) ClearMultiSelection();
-
-                        if (targetIdx >= 0 && anchorIdx >= 0)
-                        {
-                            int start = Math.Min(anchorIdx, targetIdx);
-                            int end = Math.Max(anchorIdx, targetIdx);
-                            for (int i = start; i <= end; i++)
-                            {
-                                SetNodeMultiSelected(visible[i], true);
-                            }
-                        }
-                        else
-                        {
-                            SetNodeMultiSelected(node, true);
-                            _selectionAnchorNode = node;
-                        }
-
                         FileTreeView.SelectedItem = node;
                         e.Handled = true;
                         return;
                     }
-
-                    if (isCtrl)
-                    {
-                        if (_multiSelectedNodes.Count == 0 &&
-                            FileTreeView.SelectedItem is FileSystemNodeModel prevSelected &&
-                            !ReferenceEquals(prevSelected, node))
-                        {
-                            SetNodeMultiSelected(prevSelected, true);
-                        }
-
-                        SetNodeMultiSelected(node, !node.IsMultiSelected);
-                        _selectionAnchorNode = node;
-                        FileTreeView.SelectedItem = node;
-                        e.Handled = true;
-                        return;
-                    }
-
-                    // Normal left click clears multi-selection and sets new anchor
-                    if (_multiSelectedNodes.Count > 0) ClearMultiSelection();
-                    _selectionAnchorNode = node;
 
                     if (IsAudioBankNode(node))
                     {
