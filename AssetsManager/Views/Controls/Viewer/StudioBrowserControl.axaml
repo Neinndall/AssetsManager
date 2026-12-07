@@ -216,8 +216,10 @@
       <TreeView x:Name="StudioBrowser" Classes="studio-browser"
                 ItemsSource="{Binding BrowserRoots}"
                 Margin="2,0,0,0"
+                Padding="0,0,10,0"
                 SelectionChanged="StudioBrowser_SelectionChanged"
                 BorderThickness="0" Background="Transparent"
+                ScrollViewer.AllowAutoHide="False"
                 ScrollViewer.HorizontalScrollBarVisibility="Disabled">
         <TreeView.Styles>
           <Style Selector="TreeViewItem">
