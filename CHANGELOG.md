@@ -1,8 +1,11 @@
 AssetsManager - League of Legends | v4.2.0.2
 
+HOTFIX UPDATE
+This hotfix improves WAD Comparator, Explorer, Comparison Results, and Output Console polish—introducing a Monitor-style Start Comparison action card, unified 2px splitters, smart WAD naming (concise Game filenames and full Plugins\ paths without merging), and native Hierarchy multi-selection with batch actions.
+
 Improvements
   - WAD Comparator / Replaced the Start Comparison button with a Monitor-style action card aligned beside Analysis Strategy.
-  - Explorer / Simplified the empty preview caption and unified the pane splitter to a 2px hairline matching 3D Studio.
+  - Explorer & Comparison Results / Simplified the empty preview caption and unified pane splitters to a 2px hairline matching 3D Studio.
   - Output Console / Tightened log level spacing and added a clean separator between the level tag and message.
 
 Bug Fixes
