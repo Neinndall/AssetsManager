@@ -132,6 +132,12 @@
   <Style Selector="TreeViewItem:selected /template/ Border#PART_LayoutRoot:pointerover">
     <Setter Property="Background" Value="#1C3F63" />
   </Style>
+  <Style Selector="TreeViewItem.multi-selected /template/ Border#PART_LayoutRoot">
+    <Setter Property="Background" Value="#16324F" />
+  </Style>
+  <Style Selector="TreeViewItem.multi-selected /template/ Border#PART_LayoutRoot:pointerover">
+    <Setter Property="Background" Value="#1C3F63" />
+  </Style>
 
   <!-- PakForge-style Hairline GridSplitter -->
   <Style Selector="GridSplitter.hairline">

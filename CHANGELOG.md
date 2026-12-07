@@ -1,9 +1,14 @@
 AssetsManager - League of Legends | v4.2.0.1
 
+Improvements
+  - 3D Studio / Expanded the 3D viewport and timeline deck edge-to-edge across the center pane with hairline dividers.
+
 Bug Fixes
   - Explorer / Restored loading archived comparison backups directly into the Explorer tree in RESULT mode with status badges, status-grouping toggle, and View Changes context menu action.
-  - Explorer / Restored Ctrl+Click, Shift+Click range selection, Ctrl+A, and batch context menu actions across both the Explorer tree and GridView Gallery.
+  - Explorer / Restored native full-row Ctrl+Click, Shift+Click range selection, Ctrl+A, and batch context menu actions across both the Explorer tree and GridView Gallery.
   - Explorer / Added full Explorer context menu actions to GridView Gallery cards and fixed clipped hover borders with crisp rounded 10px corners.
+
+>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
 
 AssetsManager - League of Legends | v4.2.0.0
 

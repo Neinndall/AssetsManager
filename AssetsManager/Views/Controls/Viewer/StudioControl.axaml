@@ -17,22 +17,21 @@
     <Grid x:Name="WorkspaceGrid" Grid.Row="0" Margin="0">
       <Grid.ColumnDefinitions>
         <ColumnDefinition Width="320" />
-        <ColumnDefinition Width="4" />
+        <ColumnDefinition Width="1" />
         <ColumnDefinition Width="*" />
         <ColumnDefinition Width="Auto" />
         <ColumnDefinition Width="Auto" />
       </Grid.ColumnDefinitions>
 
       <!-- LEFT PANEL: project browser -->
-      <Border Grid.Column="0" Background="{StaticResource SidebarBackground}"
-              BorderBrush="{StaticResource BorderColor}" BorderThickness="0,0,1,0">
+      <Border Grid.Column="0" Background="{StaticResource SidebarBackground}">
         <viewer:StudioBrowserControl x:Name="StudioBrowserView" />
       </Border>
 
-      <GridSplitter Grid.Column="1" Width="4" HorizontalAlignment="Center" Background="Transparent" ResizeDirection="Columns" />
+      <GridSplitter Grid.Column="1" Width="1" HorizontalAlignment="Stretch" Background="{StaticResource BorderColor}" ResizeDirection="Columns" />
 
-      <!-- CENTER PANEL: workspace tabs + 3D viewport + independent timeline deck -->
-      <Grid x:Name="CenterGrid" Grid.Column="2" Margin="6,8,10,10">
+      <!-- CENTER PANEL: edge-to-edge workspace tabs + 3D viewport + timeline deck -->
+      <Grid x:Name="CenterGrid" Grid.Column="2" Margin="0">
         <Grid.RowDefinitions>
           <RowDefinition Height="Auto" />
           <RowDefinition Height="3*" MinHeight="220" />
@@ -41,7 +40,8 @@
         </Grid.RowDefinitions>
 
         <!-- Open Skin / MAP workspace tabs -->
-        <Border Grid.Row="0" Margin="0,0,0,6" Padding="0,0,0,1"
+        <Border Grid.Row="0" Margin="0" Padding="6,2,6,1"
+                Background="{StaticResource SidebarBackground}"
                 BorderBrush="{StaticResource BorderColor}" BorderThickness="0,0,0,1"
                 IsVisible="{Binding HasWorkspaceTabs}">
           <Grid ColumnDefinitions="Auto,*,Auto" Height="34">
@@ -101,26 +101,26 @@
         <viewer:StudioViewportControl x:Name="StudioViewportView" Grid.Row="1" />
 
         <!-- SPLITTER (Viewport vs Timeline) -->
-        <GridSplitter Grid.Row="2" Height="8" HorizontalAlignment="Stretch" VerticalAlignment="Center"
+        <GridSplitter Grid.Row="2" Height="4" HorizontalAlignment="Stretch" VerticalAlignment="Center"
                       IsVisible="{Binding TimelineVisible}"
-                      Background="Transparent" Cursor="SizeNorthSouth" ResizeDirection="Rows" />
+                      Background="{StaticResource SidebarBackground}" Cursor="SizeNorthSouth" ResizeDirection="Rows" />
 
         <!-- 2. TIMELINE & TRANSPORT DECK -->
-        <Border Grid.Row="3" Background="{StaticResource CardBackground}" CornerRadius="10"
+        <Border Grid.Row="3" Background="{StaticResource CardBackground}" CornerRadius="0"
                 IsVisible="{Binding TimelineVisible}"
-                BorderBrush="{StaticResource BorderColor}" BorderThickness="1" Padding="10,8">
+                BorderBrush="{StaticResource BorderColor}" BorderThickness="0,1,0,0" Padding="10,8">
           <viewer:StudioTimelineControl x:Name="StudioTimelineView" />
         </Border>
       </Grid>
 
-      <GridSplitter x:Name="InspectorSplitter" Grid.Column="3" Width="4" HorizontalAlignment="Center" VerticalAlignment="Stretch"
-                    Background="Transparent" Cursor="SizeWestEast" ResizeDirection="Columns"
+      <GridSplitter x:Name="InspectorSplitter" Grid.Column="3" Width="1" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                    Background="{StaticResource BorderColor}" Cursor="SizeWestEast" ResizeDirection="Columns"
                     DragCompleted="InspectorSplitter_DragCompleted"
                     IsVisible="{Binding IsInspectorPanelVisible}" />
 
       <Border x:Name="InspectorPanelBorder" Grid.Column="4" MinWidth="260"
-              Background="{StaticResource SidebarBackground}" BorderBrush="{StaticResource BorderColor}"
-              BorderThickness="1,0,0,0" Padding="12"
+              Background="{StaticResource SidebarBackground}"
+              Padding="12"
               IsVisible="{Binding IsInspectorPanelVisible}">
         <viewer:StudioInspectorControl x:Name="StudioInspectorView" />
       </Border>

@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Input;
 
 namespace AssetsManager.Views.Helpers
@@ -11,6 +13,19 @@ namespace AssetsManager.Views.Helpers
     /// </summary>
     public static class SelectionBehavior
     {
+        public static readonly AttachedProperty<bool> IsMultiSelectedProperty =
+            AvaloniaProperty.RegisterAttached<Control, bool>("IsMultiSelected", typeof(SelectionBehavior));
+
+        static SelectionBehavior()
+        {
+            IsMultiSelectedProperty.Changed.AddClassHandler<Control>((control, e) =>
+            {
+                control.Classes.Set("multi-selected", e.GetNewValue<bool>());
+            });
+        }
+
+        public static bool GetIsMultiSelected(Control control) => control.GetValue(IsMultiSelectedProperty);
+        public static void SetIsMultiSelected(Control control, bool value) => control.SetValue(IsMultiSelectedProperty, value);
         public static List<TNode> CollectVisibleTreeItems<TNode>(
             IEnumerable<TNode> roots,
             Func<TNode, bool> predicate = null)

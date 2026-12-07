@@ -7,9 +7,9 @@
              x:Class="AssetsManager.Views.Controls.Viewer.StudioViewportControl">
 
   <Grid>
-    <!-- Base background with rounded corners -->
+    <!-- Edge-to-edge viewport background surface -->
     <Border x:Name="ViewportBackgroundSurface"
-            Background="{StaticResource ViewportBackground}" CornerRadius="10" />
+            Background="{StaticResource ViewportBackground}" CornerRadius="0" />
 
     <!-- Viewport surface -->
     <Grid x:Name="ViewportClipGrid" ClipToBounds="True" SizeChanged="ViewportClipGrid_SizeChanged">
@@ -363,7 +363,5 @@
       </ToggleButton>
     </Grid>
 
-    <!-- Rounded Border Stroke Overlay -->
-    <Border CornerRadius="10" BorderBrush="{StaticResource BorderColor}" BorderThickness="1" IsHitTestVisible="False" />
   </Grid>
 </UserControl>

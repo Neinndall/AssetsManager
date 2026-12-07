@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:icons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+             xmlns:helpers="clr-namespace:AssetsManager.Views.Helpers"
              xmlns:models="clr-namespace:AssetsManager.Views.Models.Explorer"
              x:Class="AssetsManager.Views.Controls.Explorer.FileExplorerControl">
 
@@ -178,21 +179,12 @@
           <Style Selector="TreeViewItem" x:DataType="models:FileSystemNodeModel">
             <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />
             <Setter Property="IsVisible" Value="{Binding IsVisible}" />
+            <Setter Property="helpers:SelectionBehavior.IsMultiSelected" Value="{Binding IsMultiSelected}" />
           </Style>
         </TreeView.Styles>
         <TreeView.ItemTemplate>
           <TreeDataTemplate DataType="models:FileSystemNodeModel" ItemsSource="{Binding Children}">
-            <Grid Margin="0,1,4,1">
-              <!-- Multi-selection highlight overlay (Ctrl+Click / Shift+Click / Ctrl+A) -->
-              <Border CornerRadius="5"
-                      Background="#2438BDF8"
-                      BorderBrush="#6638BDF8"
-                      BorderThickness="1"
-                      Margin="-4,-1,-2,-1"
-                      IsVisible="{Binding IsMultiSelected}"
-                      IsHitTestVisible="False" />
-
-              <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,0,2,0" Background="Transparent" DoubleTapped="TreeNode_DoubleTapped">
+            <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,1,6,1" Background="Transparent" DoubleTapped="TreeNode_DoubleTapped">
               <Grid.ContextMenu>
                 <ContextMenu Opening="TreeNodeContextMenu_Opening">
                   <MenuItem Header="View Changes" Tag="ViewChanges" Click="CtxViewChanges_Click">
@@ -284,7 +276,6 @@
                            FontSize="9"
                            FontWeight="Bold" />
               </Border>
-              </Grid>
             </Grid>
           </TreeDataTemplate>
         </TreeView.ItemTemplate>
