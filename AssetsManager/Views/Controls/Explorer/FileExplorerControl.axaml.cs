@@ -891,16 +891,22 @@ namespace AssetsManager.Views.Controls.Explorer
         public async Task ExportNodesBatchAsync(List<FileSystemNodeModel> nodes, bool smart)
         {
             if (nodes == null || nodes.Count == 0 || ExtractionService == null) return;
-            var top = TopLevel.GetTopLevel(this);
-            if (top?.StorageProvider == null) return;
 
-            var folders = await top.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
+            string dest = ResolveConfiguredExtractionDirectory(AppSettings?.DefaultExtractedSelectDirectory);
+            if (string.IsNullOrEmpty(dest))
             {
-                Title = smart ? "Export (Smart) Destination Folder" : "Export Original (RAW) Destination Folder"
-            });
-            if (folders.Count == 0) return;
+                var top = TopLevel.GetTopLevel(this);
+                if (top?.StorageProvider == null) return;
 
-            string dest = folders[0].Path.LocalPath;
+                var folders = await top.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
+                {
+                    Title = smart ? "Export (Smart) Destination Folder" : "Export Original (RAW) Destination Folder"
+                });
+                if (folders.Count == 0) return;
+
+                dest = folders[0].Path.LocalPath;
+            }
+
             var ct = TaskCancellationManager.PrepareNewOperation();
             try
             {
@@ -910,10 +916,19 @@ namespace AssetsManager.Views.Controls.Explorer
                     await ExtractionService.ExtractNodesAsync(nodes, dest, RootNodes, _currentRootPath, ct);
 
                 string label = nodes.Count == 1 ? $"'{nodes[0].Name}'" : $"{nodes.Count} items";
-                LogService?.LogInteractiveSuccess($"Exported {label} to {Path.GetFileName(dest)}.", dest, Path.GetFileName(dest));
+                string destName = Path.GetFileName(dest.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
+                if (string.IsNullOrEmpty(destName)) destName = dest;
+                LogService?.LogInteractiveSuccess($"Exported {label} to {destName}.", dest, destName);
             }
             catch (OperationCanceledException) { LogService?.LogWarning("Export cancelled."); }
             catch (Exception ex) { LogService?.LogError(ex, "Export failed."); }
+        }
+
+        internal static string ResolveConfiguredExtractionDirectory(string configuredDirectory)
+        {
+            if (string.IsNullOrWhiteSpace(configuredDirectory)) return null;
+            string trimmed = configuredDirectory.Trim();
+            return Directory.Exists(trimmed) ? trimmed : null;
         }
 
         public async Task AddNodesToMergerAsync(List<FileSystemNodeModel> nodes)
