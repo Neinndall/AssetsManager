@@ -90,8 +90,13 @@ namespace AssetsManager.Services.Explorer.Tree
 
         public async Task<(ObservableRangeCollection<FileSystemNodeModel> Nodes, string NewLolPath, string OldLolPath)> BuildTreeFromBackupAsync(string jsonPath, bool isSortingEnabled, CancellationToken cancellationToken)
         {
-            var (nodes, newLolPath, oldLolPath) = await _wadNodeLoaderService.LoadFromBackupAsync(jsonPath, isSortingEnabled, cancellationToken);
-            return (new ObservableRangeCollection<FileSystemNodeModel>(nodes), newLolPath, oldLolPath);
+            return await Task.Run(async () =>
+            {
+                var (nodes, newLolPath, oldLolPath) = await _wadNodeLoaderService
+                    .LoadFromBackupAsync(jsonPath, isSortingEnabled, cancellationToken)
+                    .ConfigureAwait(false);
+                return (new ObservableRangeCollection<FileSystemNodeModel>(nodes), newLolPath, oldLolPath);
+            }, cancellationToken);
         }
 
         private static Task RunOnUiThreadAsync(Action action)

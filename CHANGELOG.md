@@ -1,3 +1,22 @@
+AssetsManager - League of Legends | v4.2.0.2
+
+HOTFIX UPDATE
+This hotfix improves WAD Comparator, Explorer, Comparison Results, and Output Console polish—introducing a Monitor-style Start Comparison action card, unified 2px splitters, smart WAD naming (concise Game filenames and full Plugins\ paths without merging), and native Hierarchy multi-selection with batch actions.
+
+Improvements
+  - WAD Comparator / Replaced the Start Comparison button with a Monitor-style action card aligned beside Analysis Strategy.
+  - Explorer & Comparison Results / Simplified the empty preview caption and unified pane splitters to a 2px hairline matching 3D Studio.
+  - Explorer / Routed Ctrl+F to the custom Luxury Obsidian Find bar, added Find and Word Wrap buttons to the code inspector header, and fixed clipped SearchPanel input styling.
+  - Output Console / Tightened log level spacing and added a clean separator between the level tag and message.
+
+Bug Fixes
+  - Explorer / Moved comparison backup JSON deserialization and tree construction off the UI thread so large backups load smoothly without freezing the interface.
+  - Comparison Results & Explorer / Grouped WAD containers by full path while displaying concise filenames for Game WADs and relative Plugins\ paths for plugin archives (e.g. assets.wad).
+  - Comparison Results / Enabled Ctrl+Click, Shift+Click range selection, Ctrl+A, and batch context menu actions in the Hierarchy tree.
+  - Explorer / Restored exporting directly to the configured Default Extraction Directory without prompting for a folder on every export.
+
+>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
+
 AssetsManager - League of Legends | v4.2.0.1
 
 HOTFIX UPDATE

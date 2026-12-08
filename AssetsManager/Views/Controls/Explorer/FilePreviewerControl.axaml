@@ -89,7 +89,7 @@
                   IsVisible="{Binding IsWelcomeVisible}">
         <icons:MaterialIcon Kind="FileSearchOutline" Width="46" Height="46" Foreground="#253247" HorizontalAlignment="Center" />
         <TextBlock Text="Select an asset to inspect" FontSize="15" FontWeight="SemiBold" Foreground="#94A3B8" HorizontalAlignment="Center" />
-        <TextBlock Text="Textures (.tex, .dds, .png), data (.bin, .json, .lua, .stringtable), audio (.wem, .ogg) and video (.webm) preview live here."
+        <TextBlock Text="Choose a file from the Explorer to preview its contents here."
                    FontSize="12"
                    Foreground="#64748B"
                    TextWrapping="Wrap"
@@ -113,12 +113,20 @@
             <Border Grid.Row="0" Background="#0D121B" BorderBrush="#1C2433" BorderThickness="0,0,0,1" Padding="12,6">
               <Grid ColumnDefinitions="*,Auto">
                 <TextBlock Grid.Column="0" Text="DATA / CODE INSPECTOR" FontSize="10" FontWeight="Bold" Foreground="#64748B" VerticalAlignment="Center" />
-                <Button Grid.Column="1" Classes="subtle" Padding="9,4" Click="CopyText_Click">
-                  <StackPanel Orientation="Horizontal" Spacing="5">
-                    <icons:MaterialIcon Kind="ContentCopy" Width="13" Height="13" Foreground="#94A3B8" />
-                    <TextBlock Text="Copy" FontSize="11" VerticalAlignment="Center" />
-                  </StackPanel>
-                </Button>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                  <Button Classes="ghost" Padding="6,4" Click="OpenFindBar_Click" ToolTip.Tip="Find in Document (Ctrl+F)">
+                    <icons:MaterialIcon Kind="Magnify" Width="14" Height="14" Foreground="#94A3B8" />
+                  </Button>
+                  <ToggleButton x:Name="BtnWordWrap" Classes="studio-icon" Width="26" Height="24" Padding="0" Click="ToggleWordWrap_Click" ToolTip.Tip="Toggle Word Wrap">
+                    <icons:MaterialIcon Kind="Wrap" Width="14" Height="14" />
+                  </ToggleButton>
+                  <Button Classes="subtle" Padding="9,4" Click="CopyText_Click">
+                    <StackPanel Orientation="Horizontal" Spacing="5">
+                      <icons:MaterialIcon Kind="ContentCopy" Width="13" Height="13" Foreground="#94A3B8" />
+                      <TextBlock Text="Copy" FontSize="11" VerticalAlignment="Center" />
+                    </StackPanel>
+                  </Button>
+                </StackPanel>
               </Grid>
             </Border>
 

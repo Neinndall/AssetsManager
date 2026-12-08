@@ -252,46 +252,66 @@
 
   <!-- Compact Luxury Obsidian SearchPanel for AvaloniaEdit (Ctrl+F) -->
   <Style Selector="aes|SearchPanel">
-    <Setter Property="Background" Value="#0D121B" />
-    <Setter Property="BorderBrush" Value="#243044" />
+    <Setter Property="Background" Value="#0E141F" />
+    <Setter Property="BorderBrush" Value="#2A364B" />
     <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="Margin" Value="0,6,12,0" />
-    <Setter Property="FontSize" Value="11.5" />
+    <Setter Property="Margin" Value="0,8,14,0" />
+    <Setter Property="FontSize" Value="12" />
   </Style>
-  <Style Selector="aes|SearchPanel Border">
-    <Setter Property="Background" Value="#0D121B" />
-    <Setter Property="BorderBrush" Value="#243044" />
-    <Setter Property="CornerRadius" Value="7" />
-    <Setter Property="Padding" Value="5,4" />
+  <Style Selector="aes|SearchPanel /template/ Border#PART_Border">
+    <Setter Property="Background" Value="#0E141F" />
+    <Setter Property="BorderBrush" Value="#2A364B" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="Padding" Value="8,6" />
+    <Setter Property="BoxShadow" Value="0 8 24 0 #88000000" />
   </Style>
   <Style Selector="aes|SearchPanel TextBox">
-    <Setter Property="FontSize" Value="11.5" />
-    <Setter Property="MinHeight" Value="24" />
-    <Setter Property="Height" Value="24" />
-    <Setter Property="Padding" Value="7,2" />
-    <Setter Property="Width" Value="185" />
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="MinHeight" Value="28" />
+    <Setter Property="Height" Value="28" />
+    <Setter Property="Padding" Value="8,3,4,3" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="Width" Value="245" />
+    <Setter Property="Background" Value="#090C11" />
+    <Setter Property="BorderBrush" Value="#1C2433" />
+    <Setter Property="CornerRadius" Value="5" />
   </Style>
   <Style Selector="aes|SearchPanel Button">
-    <Setter Property="Width" Value="24" />
-    <Setter Property="Height" Value="24" />
-    <Setter Property="MinWidth" Value="24" />
-    <Setter Property="MinHeight" Value="24" />
+    <Setter Property="Width" Value="26" />
+    <Setter Property="Height" Value="26" />
+    <Setter Property="MinWidth" Value="26" />
+    <Setter Property="MinHeight" Value="26" />
     <Setter Property="Padding" Value="4" />
-    <Setter Property="CornerRadius" Value="4" />
+    <Setter Property="CornerRadius" Value="5" />
     <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="#94A3B8" />
     <Setter Property="BorderThickness" Value="0" />
   </Style>
   <Style Selector="aes|SearchPanel Button:pointerover /template/ ContentPresenter">
     <Setter Property="Background" Value="#172336" />
+    <Setter Property="Foreground" Value="#F1F5F9" />
   </Style>
   <Style Selector="aes|SearchPanel ToggleButton">
     <Setter Property="Width" Value="22" />
     <Setter Property="Height" Value="22" />
     <Setter Property="MinWidth" Value="22" />
     <Setter Property="MinHeight" Value="22" />
-    <Setter Property="Padding" Value="2" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="Margin" Value="1,0" />
     <Setter Property="FontSize" Value="10" />
     <Setter Property="CornerRadius" Value="4" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Foreground" Value="#94A3B8" />
+  </Style>
+  <Style Selector="aes|SearchPanel ToggleButton:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="#1C2A3F" />
+    <Setter Property="Foreground" Value="#F1F5F9" />
+  </Style>
+  <Style Selector="aes|SearchPanel ToggleButton:checked /template/ ContentPresenter">
+    <Setter Property="Background" Value="#2438BDF8" />
+    <Setter Property="Foreground" Value="#38BDF8" />
   </Style>
   <Style Selector="aes|SearchPanel Path">
     <Setter Property="Width" Value="11" />

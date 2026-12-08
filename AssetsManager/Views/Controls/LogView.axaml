@@ -129,7 +129,7 @@
         <ItemsControl x:Name="LogItemsControl">
           <ItemsControl.ItemTemplate>
             <DataTemplate x:DataType="core:LogService+LogEntry">
-              <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,2">
+              <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,2">
                 <TextBlock Text="{Binding TimestampText}"
                            FontFamily="Cascadia Mono, Consolas, monospace"
                            FontSize="11"
@@ -145,7 +145,11 @@
                            FontSize="11"
                            FontWeight="SemiBold"
                            Foreground="{Binding LevelBrush}"
-                           Width="56"
+                           VerticalAlignment="Center" />
+                <TextBlock Text="|"
+                           FontFamily="Cascadia Mono, Consolas, monospace"
+                           FontSize="11"
+                           Foreground="#2A364B"
                            VerticalAlignment="Center" />
                 <SelectableTextBlock Text="{Binding MessagePrefix}"
                                      FontFamily="Cascadia Mono, Consolas, monospace"

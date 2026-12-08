@@ -1,6 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:icons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+        xmlns:helpers="clr-namespace:AssetsManager.Views.Helpers"
         xmlns:controls="using:AssetsManager.Views.Dialogs.Controls"
         xmlns:models="using:AssetsManager.Views.Models.Dialogs.Controls"
         xmlns:wad="using:AssetsManager.Views.Models.Wad"
@@ -157,7 +158,7 @@
         <Grid x:Name="ViewHierarchy" IsVisible="True">
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="45*" MinWidth="320" />
-            <ColumnDefinition Width="4" />
+            <ColumnDefinition Width="2" />
             <ColumnDefinition Width="55*" MinWidth="360" />
           </Grid.ColumnDefinitions>
 
@@ -176,7 +177,14 @@
                       Background="Transparent"
                       BorderThickness="0"
                       ItemsSource="{Binding TreeModel.WadGroups}"
+                      KeyDown="ResultsTreeView_KeyDown"
                       SelectionChanged="ResultsTreeView_SelectionChanged">
+              <TreeView.Styles>
+                <Style Selector="TreeViewItem">
+                  <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay, FallbackValue=False}" />
+                  <Setter Property="helpers:SelectionBehavior.IsMultiSelected" Value="{Binding IsMultiSelected, FallbackValue=False}" />
+                </Style>
+              </TreeView.Styles>
               <TreeView.DataTemplates>
                 <!-- Level 1: WAD Package -->
                 <TreeDataTemplate DataType="models:WadGroupViewModel" ItemsSource="{Binding Types}">
@@ -231,7 +239,7 @@
             </TreeView>
           </Grid>
 
-          <GridSplitter Grid.Column="1" Classes="hairline" ResizeDirection="Columns" />
+          <GridSplitter Grid.Column="1" Classes="hairline" Width="2" ResizeDirection="Columns" />
 
           <!-- RIGHT: ASSET INSPECTOR (WadDiffDetails) -->
           <Grid Grid.Column="2" RowDefinitions="Auto,*" Background="#0E131B">

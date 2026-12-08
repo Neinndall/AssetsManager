@@ -9,6 +9,31 @@ namespace AssetsManager.Utils
     public static class PathUtils
     {
         /// <summary>
+        /// Formats a WAD source path for UI trees: preserves the relative Plugins\... path so
+        /// identically named plugin archives (e.g. assets.wad) stay distinguishable, while keeping
+        /// Game WADs concise by filename.
+        /// </summary>
+        public static string FormatWadDisplayName(string sourceWadFile)
+        {
+            if (string.IsNullOrWhiteSpace(sourceWadFile)) return "Unknown WAD";
+
+            string normalized = sourceWadFile.Replace('/', '\\').TrimStart('\\');
+            if (normalized.StartsWith("Plugins\\", StringComparison.OrdinalIgnoreCase))
+            {
+                return normalized;
+            }
+
+            int pluginsIdx = normalized.IndexOf("\\Plugins\\", StringComparison.OrdinalIgnoreCase);
+            if (pluginsIdx >= 0)
+            {
+                return normalized.Substring(pluginsIdx + 1);
+            }
+
+            string fileName = Path.GetFileName(normalized);
+            return string.IsNullOrEmpty(fileName) ? normalized : fileName;
+        }
+
+        /// <summary>
         /// Normalizes a Riot asset URL to a relative WAD path.
         /// e.g. "/lol-game-data/assets/ASSETS/Images/icon.png" -> "plugins/rcp-be-lol-game-data/global/default/assets/ASSETS/Images/icon.png"
         /// </summary>

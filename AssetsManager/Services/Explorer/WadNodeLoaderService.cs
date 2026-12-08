@@ -38,7 +38,7 @@ namespace AssetsManager.Services.Explorer
                 Converters = { new JsonStringEnumConverter() }
             };
 
-            string jsonContent = await File.ReadAllTextAsync(jsonPath, cancellationToken);
+            string jsonContent = await File.ReadAllTextAsync(jsonPath, cancellationToken).ConfigureAwait(false);
             cancellationToken.ThrowIfCancellationRequested();
 
             var comparisonData = JsonSerializer.Deserialize<WadComparisonData>(jsonContent, options);
@@ -75,8 +75,8 @@ namespace AssetsManager.Services.Explorer
                     }
                 }
 
-                string wadNameOnly = Path.GetFileName(wadGroup.Key);
-                var wadNode = new FileSystemNodeModel($"{wadNameOnly} ({wadGroup.Count()})", true, wadGroup.Key, wadGroup.Key);
+                string wadDisplayName = PathUtils.FormatWadDisplayName(wadGroup.Key);
+                var wadNode = new FileSystemNodeModel($"{wadDisplayName} ({wadGroup.Count()})", true, wadGroup.Key, wadGroup.Key);
 
                 if (isSortingEnabled)
                 {
