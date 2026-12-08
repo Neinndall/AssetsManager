@@ -466,6 +466,7 @@ namespace AssetsManager.Views
             int sessionTargets = 0;
             var displayedMatchHashes = new HashSet<ulong>();
             var stopwatch = Stopwatch.StartNew();
+            bool acceptProgressUpdates = true;
 
             _progressUIManager?.OnHashGuessingStarted(_viewModel.SelectedMethod?.Name ?? mode.ToString(), currentStage);
 
@@ -473,6 +474,7 @@ namespace AssetsManager.Views
             {
                 var uiProgress = new Progress<HashGuessProgress>(value =>
                 {
+                    if (!acceptProgressUpdates) return;
                     currentStage = !string.IsNullOrEmpty(value.CurrentWad) ? value.CurrentWad : currentStage;
                     foundMatches = Math.Max(foundMatches, value.FoundMatches);
                     if (value.RemainingUnknowns >= 0)
@@ -528,7 +530,7 @@ namespace AssetsManager.Views
                 }
                 finally
                 {
-                    progressLimiter.Flush();
+                    acceptProgressUpdates = false;
                     await matchProgress.DrainAsync();
                 }
 
@@ -594,6 +596,7 @@ namespace AssetsManager.Views
 
             var displayedMatchHashes = new HashSet<ulong>();
             var stopwatch = Stopwatch.StartNew();
+            bool acceptProgressUpdates = true;
             _progressUIManager?.OnHashGuessingStarted($"{domainName} {action}", "Preparing Hashes...");
 
             try
@@ -606,6 +609,7 @@ namespace AssetsManager.Views
 
                 var uiProgress = new Progress<InternalHashProgress>(p =>
                 {
+                    if (!acceptProgressUpdates) return;
                     if (p.TotalWads > 0)
                     {
                         _viewModel.IsProgressIndeterminate = false;
@@ -635,7 +639,7 @@ namespace AssetsManager.Views
                 }
                 finally
                 {
-                    limiter.Flush();
+                    acceptProgressUpdates = false;
                     await matchProgress.DrainAsync();
                 }
 
@@ -692,6 +696,7 @@ namespace AssetsManager.Views
             _viewModel.StatusText = $"Scanning {domainName} WADs for unknown chunks...";
             _progressUIManager?.OnHashGuessingStarted($"Scanning {domainName} Unknowns", "Preparing WADs...");
             var stopwatch = Stopwatch.StartNew();
+            bool acceptProgressUpdates = true;
 
             try
             {
@@ -700,6 +705,7 @@ namespace AssetsManager.Views
                     var domain = domainIndex == 0 ? HashGuessDomain.Game : HashGuessDomain.Lcu;
                     var uiProgress = new Progress<HashGuessProgress>(p =>
                     {
+                        if (!acceptProgressUpdates) return;
                         if (p.TotalWads > 0)
                         {
                             _viewModel.IsProgressIndeterminate = false;
@@ -711,8 +717,9 @@ namespace AssetsManager.Views
                     });
                     var limiter = new ProgressUpdateLimiter<HashGuessProgress>(uiProgress, HashLabProgressUpdateInterval);
                     var count = await Task.Run(() => _hashGuessingService.ScanUnknownHashesAsync(domain, rootPath, limiter, effectiveToken), effectiveToken);
-                    limiter.Flush();
+                    acceptProgressUpdates = false;
                     stopwatch.Stop();
+                    _viewModel.IsProgressIndeterminate = false;
                     _viewModel.ProgressValue = 100;
                     _viewModel.ProgressText = "100%";
                     _viewModel.StatusText = $"Completed in {FormatElapsedTime(stopwatch.Elapsed)}: {count:N0} unknown hashes pending.";
@@ -723,6 +730,7 @@ namespace AssetsManager.Views
                     bool includeRst = domainIndex == 3;
                     var uiProgress = new Progress<InternalHashProgress>(p =>
                     {
+                        if (!acceptProgressUpdates) return;
                         if (p.TotalWads > 0)
                         {
                             _viewModel.IsProgressIndeterminate = false;
@@ -734,9 +742,10 @@ namespace AssetsManager.Views
                     });
                     var limiter = new ProgressUpdateLimiter<InternalHashProgress>(uiProgress, HashLabProgressUpdateInterval);
                     await Task.Run(() => _binRstHashGuessingService.BuildInventoryAsync(rootPath, includeBin, includeRst, limiter, effectiveToken), effectiveToken);
-                    limiter.Flush();
+                    acceptProgressUpdates = false;
                     var summary = await Task.Run(() => _binRstHashGuessingService.GetSummaryAsync(effectiveToken), effectiveToken);
                     stopwatch.Stop();
+                    _viewModel.IsProgressIndeterminate = false;
                     _viewModel.ProgressValue = 100;
                     _viewModel.ProgressText = "100%";
                     _viewModel.StatusText = includeBin
@@ -746,16 +755,19 @@ namespace AssetsManager.Views
             }
             catch (OperationCanceledException)
             {
+                acceptProgressUpdates = false;
                 _viewModel.StatusText = "Scan cancelled.";
             }
             catch (Exception ex)
             {
+                acceptProgressUpdates = false;
                 _logService.LogError(ex, "Unknown-hash scan failed.");
                 _viewModel.StatusText = $"Error: {ex.Message}";
                 _messageBoxService.ShowError("Hash Guessing Lab", ex.Message, owner);
             }
             finally
             {
+                acceptProgressUpdates = false;
                 _viewModel.IsRunning = false;
                 _viewModel.IsProgressIndeterminate = false;
                 _cancellationTokenSource = null;

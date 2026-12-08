@@ -171,7 +171,6 @@ namespace AssetsManager.Services.Hashes
             var remainingUnknowns = runResult.Item3;
             await PersistRunResultsAsync(domain, resultMatches, remainingUnknowns, scope);
 
-            _logService.LogSuccess($"Hash Lab {domain} GREP completed: {resultMatches.Count} paths resolved from {unknownHashes.Count + resultMatches.Count} unknown hashes.");
             return new HashGuessRunResult
             {
                 Domain = domain,
