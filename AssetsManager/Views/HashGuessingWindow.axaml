@@ -32,7 +32,7 @@
             <Button x:Name="BtnDomainRst" Classes="pill" Content="RST" Tag="3" Click="DomainButton_Click" />
           </StackPanel>
 
-          <ComboBox x:Name="ScopeSelector" Width="118" SelectedIndex="0" SelectionChanged="ScopeSelector_SelectionChanged">
+          <ComboBox x:Name="ScopeSelector" Width="136" SelectedIndex="0" SelectionChanged="ScopeSelector_SelectionChanged">
             <ComboBoxItem Content="All Unknowns" />
             <ComboBoxItem Content="Current Patch" />
           </ComboBox>
