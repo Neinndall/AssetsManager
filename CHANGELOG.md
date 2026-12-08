@@ -3,6 +3,7 @@ AssetsManager - League of Legends | v4.2.0.3
 Improvements
   - Hash Guessing Lab / Compacted the results table (11px monospace, tighter columns, removed redundant Domain column), enabled column reordering and full-path tooltips, and added a bottom selection bar with quick Copy Path and Copy Hash actions.
   - Hash Guessing Lab / Removed the redundant GREP completion log from the Output Console.
+  - Hash Guessing Lab / Expanded GAME GrepWad with AutoAtlas item icon stem normalization, TFT damage-skin loadout BIN family probing (including Chibi themes), and iridescent/bloom material gradient and sub-model owner-folder variants.
 
 Bug Fixes
   - Hash Guessing Lab / Fixed a race condition where late progress callbacks could overwrite the completed status and leave the indeterminate progress bar animating after a strategy finished.
