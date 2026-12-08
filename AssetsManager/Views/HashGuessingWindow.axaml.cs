@@ -300,6 +300,39 @@ namespace AssetsManager.Views
             _cancellationTokenSource?.Cancel();
         }
 
+        private void ResultsDataGrid_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (ResultsDataGrid?.SelectedItem is HashMatchDisplayRow row)
+            {
+                TxtSelectedMatchPath.Text = row.DisplayValue;
+                var metaParts = new List<string>(4);
+                if (!string.IsNullOrWhiteSpace(row.HashText)) metaParts.Add(row.HashText);
+                if (!string.IsNullOrWhiteSpace(row.DomainText)) metaParts.Add(row.DomainText);
+                if (!string.IsNullOrWhiteSpace(row.StrategyText)) metaParts.Add(row.StrategyText);
+                if (!string.IsNullOrWhiteSpace(row.SourceWad)) metaParts.Add(row.SourceWad);
+                TxtSelectedMatchMeta.Text = string.Join("  •  ", metaParts);
+                SelectedMatchBar.IsVisible = true;
+            }
+            else if (SelectedMatchBar != null)
+            {
+                SelectedMatchBar.IsVisible = false;
+            }
+        }
+
+        private async void CopySelectedPath_Click(object sender, RoutedEventArgs e)
+        {
+            if (ResultsDataGrid?.SelectedItem is not HashMatchDisplayRow row || string.IsNullOrEmpty(row.DisplayValue)) return;
+            var clipboard = TopLevel.GetTopLevel(this)?.Clipboard;
+            if (clipboard != null) await clipboard.SetTextAsync(row.DisplayValue);
+        }
+
+        private async void CopySelectedHash_Click(object sender, RoutedEventArgs e)
+        {
+            if (ResultsDataGrid?.SelectedItem is not HashMatchDisplayRow row || string.IsNullOrEmpty(row.HashText)) return;
+            var clipboard = TopLevel.GetTopLevel(this)?.Clipboard;
+            if (clipboard != null) await clipboard.SetTextAsync(row.HashText);
+        }
+
         public void CleanupResources()
         {
             if (!_viewModel.IsRunning)

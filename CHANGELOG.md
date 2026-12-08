@@ -1,5 +1,8 @@
 AssetsManager - League of Legends | v4.2.0.3
 
+Improvements
+  - Hash Guessing Lab / Compacted the results table (11px monospace, tighter columns, removed redundant Domain column), enabled column reordering and full-path tooltips, and added a bottom selection bar with quick Copy Path and Copy Hash actions.
+
 >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
 
 AssetsManager - League of Legends | v4.2.0.2
