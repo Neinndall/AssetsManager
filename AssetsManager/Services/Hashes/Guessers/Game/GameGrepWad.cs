@@ -2222,6 +2222,7 @@ namespace AssetsManager.Services.Hashes.Guessers.Game
             var directTargets = new HashSet<ulong>();
             var roles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var rawSubmeshes = new HashSet<string>(StringComparer.Ordinal);
+            var parentSkinRefs = new HashSet<(string Folder, string Skin)>();
 
             var meshRoots = tree.Objects.Values.SelectMany(obj => obj.Properties.Values)
                 .Concat(tree.DataOverrides.Select(overrideData => overrideData.Property));
@@ -2237,9 +2238,21 @@ namespace AssetsManager.Services.Hashes.Guessers.Game
 
                 foreach (BinTreeString hideProp in mesh.Properties.Values.OfType<BinTreeString>())
                 {
-                    if (hideProp.NameHash == 0 || string.IsNullOrWhiteSpace(hideProp.Value) ||
-                        hideProp.Value.Contains('/') || hideProp.Value.Contains('\\'))
+                    if (hideProp.NameHash == 0 || string.IsNullOrWhiteSpace(hideProp.Value))
                         continue;
+                    if (hideProp.Value.Contains('/') || hideProp.Value.Contains('\\'))
+                    {
+                        string normRef = NormalizePath(hideProp.Value);
+                        Match parentMatch = SkinPathRegex.Match(normRef);
+                        if (parentMatch.Success)
+                        {
+                            string pChamp = parentMatch.Groups["champ"].Value.ToLowerInvariant();
+                            string pSkin = parentMatch.Groups["skin"].Value.ToLowerInvariant();
+                            if (!pSkin.Equals(skinFile, StringComparison.OrdinalIgnoreCase))
+                                parentSkinRefs.Add(($"assets/characters/{pChamp}/skins/{pSkin}", pSkin));
+                        }
+                        continue;
+                    }
                     foreach (string subToken in hideProp.Value.Split(new[] { ' ', ',' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
                     {
                         if (subToken.StartsWith("Genre", StringComparison.OrdinalIgnoreCase))
@@ -2307,6 +2320,15 @@ namespace AssetsManager.Services.Hashes.Guessers.Game
             }
             if (SkinFolderStems.TryGetValue(assetFolder, out HashSet<string> folderStems))
                 stems.UnionWith(folderStems);
+            foreach (var (parentFolder, parentSkin) in parentSkinRefs)
+            {
+                if (!SkinFolderStems.TryGetValue(parentFolder, out HashSet<string> parentStems)) continue;
+                foreach (string parentStem in parentStems)
+                {
+                    if (parentStem.Contains(parentSkin, StringComparison.OrdinalIgnoreCase))
+                        stems.Add(parentStem.Replace(parentSkin, skinFile, StringComparison.OrdinalIgnoreCase));
+                }
+            }
 
             string patchDecoration = skinFile.StartsWith("skin", StringComparison.OrdinalIgnoreCase)
                 ? $".skins_{champ}_{skinFile}"
