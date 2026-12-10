@@ -1,5 +1,8 @@
 AssetsManager - League of Legends | v4.2.0.3
 
+HOTFIX UPDATE
+This hotfix restores 3D Studio ground textures, animation clip and spell playback, and timeline readout stability, brings back native Windows desktop notifications and taskbar restore when minimized to the system tray, fixes Settings Browse pickers and scrollbar track clicking, defaults Explorer comparison results to Folder Tree view with folder-structure-aware exports, and expands Hash Guessing Lab coverage and table polish.
+
 Improvements
   - Explorer / Respected the Folder Tree / Flat List view mode when exporting comparison results and the Settings folder-structure toggle when exporting from PBE, LIVE, or Local sources.
   - Explorer / Removed repetitive status badges from the comparison tree, keeping status folders and color-coded names.
