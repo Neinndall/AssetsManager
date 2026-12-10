@@ -63,6 +63,7 @@
 
   <ItemGroup>
     <AvaloniaResource Include="Resources\Img\**" />
+    <AvaloniaResource Include="Resources\Scene\**" />
     <EmbeddedResource Include="..\CHANGELOG.md" LogicalName="AssetsManager.CHANGELOG.md" />
     <EmbeddedResource Include="Resources\Shaders\Smaa\*" />
     <EmbeddedResource Include="Resources\AudioPlayer.html" />
