@@ -146,6 +146,7 @@ namespace AssetsManager.Views
             _updateCheckService.UpdatesFound += OnUpdatesFound;
 
             SetupTrayIcon();
+            Win32Properties.AddWndProcHookCallback(this, WndProcHook);
 
             KeyDown += MainWindow_KeyDown;
             PropertyChanged += MainWindow_PropertyChanged;
@@ -266,10 +267,22 @@ namespace AssetsManager.Views
             }
         }
 
+        private IntPtr WndProcHook(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+        {
+            if (msg == SingleInstance.WM_SHOW_APP)
+            {
+                Dispatcher.UIThread.Post(ShowAppFromTray);
+                handled = true;
+            }
+            return IntPtr.Zero;
+        }
+
         private void ShowAppFromTray()
         {
             Show();
             WindowState = WindowState.Normal;
+            Topmost = true;
+            Topmost = false;
             Activate();
             if (_trayIcon != null) _trayIcon.IsVisible = false;
         }
@@ -349,6 +362,7 @@ namespace AssetsManager.Views
                 _viewerWindow = null;
             }
 
+            Win32Properties.RemoveWndProcHookCallback(this, WndProcHook);
             PropertyChanged -= MainWindow_PropertyChanged;
             _progressUIManager.Cleanup();
 
