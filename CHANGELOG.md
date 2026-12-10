@@ -6,6 +6,7 @@ Improvements
   - Hash Guessing Lab / Expanded GAME GrepWad with AutoAtlas item icon stem normalization, TFT damage-skin loadout BIN family probing (including Chibi themes), iridescent/bloom material gradient variants, direct root SkinMesh textures, parent-skin stem projection, and Pet theme/part texture templates.
 
 Bug Fixes
+  - 3D Studio / Prevented the timeline time readout from disappearing when toggling Play and Pause.
   - 3D Studio / Fixed animation clips, spells, and bind pose failing to play when selected.
   - 3D Studio / Restored the bundled ground texture in the viewport instead of rendering a solid dark plane.
   - Hash Guessing Lab / Fixed a race condition where late progress callbacks could overwrite the completed status and leave the indeterminate progress bar animating after a strategy finished.

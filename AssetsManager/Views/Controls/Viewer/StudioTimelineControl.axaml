@@ -75,11 +75,15 @@
         <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,10,0">
           <icons:MaterialIcon Kind="ClockOutline" Width="14" Height="14"
                               Foreground="{StaticResource TextMuted}" Margin="0,0,5,0" VerticalAlignment="Center" />
-          <TextBlock VerticalAlignment="Center" FontSize="10.5" FontWeight="SemiBold" FontFamily="Consolas">
-            <Run Text="{Binding CurrentTime, Mode=OneWay, StringFormat={}{0:F2}}" Foreground="{StaticResource TextPrimary}" />
-            <Run Text=" / " Foreground="{StaticResource TextMuted}" />
-            <Run Text="{Binding TotalDuration, Mode=OneWay, StringFormat={}{0:F2}s}" Foreground="{StaticResource TextMuted}" />
-          </TextBlock>
+          <TextBlock Text="{Binding CurrentTime, Mode=OneWay, StringFormat={}{0:F2}}"
+                     VerticalAlignment="Center" FontSize="10.5" FontWeight="SemiBold" FontFamily="Consolas"
+                     Foreground="{StaticResource TextPrimary}" />
+          <TextBlock Text=" / "
+                     VerticalAlignment="Center" FontSize="10.5" FontWeight="SemiBold" FontFamily="Consolas"
+                     Foreground="{StaticResource TextMuted}" />
+          <TextBlock Text="{Binding TotalDuration, Mode=OneWay, StringFormat={}{0:F2}s}"
+                     VerticalAlignment="Center" FontSize="10.5" FontWeight="SemiBold" FontFamily="Consolas"
+                     Foreground="{StaticResource TextMuted}" />
         </StackPanel>
 
         <TextBlock Text="|" Foreground="{StaticResource TextMuted}" FontSize="14" Margin="0,0,10,0" VerticalAlignment="Center" IsHitTestVisible="False" />
