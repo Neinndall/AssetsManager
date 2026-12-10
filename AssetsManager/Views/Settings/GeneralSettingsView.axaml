@@ -100,16 +100,6 @@
                           IsChecked="{Binding Settings.EnableExtraction, Mode=TwoWay}"
                           IsEnabled="{Binding !#SwGenerateReport.IsChecked}" />
           </Grid>
-
-          <Border Classes="well" Padding="14,10" IsVisible="{Binding #SwAutoExtract.IsChecked}">
-            <Grid ColumnDefinitions="*,Auto">
-              <StackPanel VerticalAlignment="Center" Spacing="2">
-                <TextBlock Text="ORGANIZE EXTRACTED ASSETS" FontSize="11" FontWeight="Bold" Foreground="#94A3B8" />
-                <TextBlock Text="Keep original directory structure during extraction" FontSize="11" Foreground="#64748B" />
-              </StackPanel>
-              <ToggleSwitch Grid.Column="1" OnContent="" OffContent="" IsChecked="{Binding Settings.OrganizeExtractedAssets, Mode=TwoWay}" />
-            </Grid>
-          </Border>
         </StackPanel>
 
         <Border Height="1" Background="#161E2C" />
@@ -180,6 +170,14 @@
             <TextBlock Text="Format for data when auto-extracting new assets" FontSize="11.5" Foreground="#64748B" />
           </StackPanel>
           <ComboBox Grid.Column="1" Width="130" ItemsSource="{Binding DataFormatOptions}" SelectedItem="{Binding SelectedDataFormat, Mode=TwoWay}" DisplayMemberBinding="{Binding Name}" />
+        </Grid>
+
+        <Grid ColumnDefinitions="*,Auto">
+          <StackPanel VerticalAlignment="Center" Spacing="2">
+            <TextBlock Text="Preserve folder structure on export" FontWeight="SemiBold" FontSize="13" Foreground="#F1F5F9" />
+            <TextBlock Text="Keep original directory structure in Explorer and Comparator exports (disable for flat export)" FontSize="11.5" Foreground="#64748B" />
+          </StackPanel>
+          <ToggleSwitch Grid.Column="1" OnContent="" OffContent="" IsChecked="{Binding Settings.OrganizeExtractedAssets, Mode=TwoWay}" />
         </Grid>
 
         <Grid ColumnDefinitions="*,Auto">
