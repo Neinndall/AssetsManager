@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -39,6 +40,9 @@ namespace AssetsManager.Views.Dialogs
         private SknVertexInspectionBatch[] _newInspection = Array.Empty<SknVertexInspectionBatch>();
         private List<MeshPartToggleItem> _partItems = new();
 
+        public SknDiffWindow() { InitializeComponent(); }
+
+        [ActivatorUtilitiesConstructor]
         public SknDiffWindow(SknLoadingService sknLoadingService, LogService logService, AppSettings appSettings)
         {
             InitializeComponent();

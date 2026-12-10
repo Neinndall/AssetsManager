@@ -57,6 +57,9 @@ namespace AssetsManager.Views
         private static readonly IBrush ActiveIconBrush = new SolidColorBrush(Color.Parse("#38BDF8"));
         private static readonly IBrush InactiveIconBrush = new SolidColorBrush(Color.Parse("#94A3B8"));
 
+        public MainWindow() { InitializeComponent(); }
+
+        [ActivatorUtilitiesConstructor]
         public MainWindow(
             IServiceProvider serviceProvider,
             LogService logService,

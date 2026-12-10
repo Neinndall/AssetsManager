@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection;
 using System;
 using Avalonia;
 using Avalonia.Controls;
@@ -13,6 +14,9 @@ namespace AssetsManager.Views.Dialogs
         private readonly DispatcherTimer _autoCloseTimer;
         private bool _activated;
 
+        public TrayToastWindow() { InitializeComponent(); }
+
+        [ActivatorUtilitiesConstructor]
         public TrayToastWindow(string title, string message, Action onActivated)
         {
             InitializeComponent();

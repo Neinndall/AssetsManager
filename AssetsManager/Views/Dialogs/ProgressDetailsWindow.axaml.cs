@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection;
 using System;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
@@ -26,6 +27,9 @@ namespace AssetsManager.Views.Dialogs
             set => HeaderIconControl.Kind = value;
         }
 
+        public ProgressDetailsWindow() { InitializeComponent(); }
+
+        [ActivatorUtilitiesConstructor]
         public ProgressDetailsWindow(LogService logService, string windowTitle, TaskCancellationManager taskCancellationManager)
         {
             InitializeComponent();

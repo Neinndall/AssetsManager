@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection;
 using System;
 using System.Collections.Specialized;
 using System.ComponentModel;
@@ -14,6 +15,9 @@ namespace AssetsManager.Views.Dialogs
         private readonly ImageMergerService _imageMergerService;
         public ImageMergerModel ViewModel { get; }
 
+        public ImageMergerWindow() { InitializeComponent(); }
+
+        [ActivatorUtilitiesConstructor]
         public ImageMergerWindow(ImageMergerService imageMergerService)
         {
             _imageMergerService = imageMergerService;

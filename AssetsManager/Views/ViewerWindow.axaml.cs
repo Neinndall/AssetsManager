@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -31,6 +32,9 @@ namespace AssetsManager.Views
         private ChromaSelectionControl _homeChromas;
         private bool _isCleanedUp;
 
+        public ViewerWindow() { InitializeComponent(); }
+
+        [ActivatorUtilitiesConstructor]
         public ViewerWindow(
             LogService logService,
             AppSettings appSettings,

@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -42,6 +43,9 @@ namespace AssetsManager.Views
         private static readonly IBrush CrumbActiveFg = new SolidColorBrush(Color.Parse("#F1F5F9"));
         private static readonly IBrush CrumbChevronFg = new SolidColorBrush(Color.Parse("#475569"));
 
+        public ExplorerWindow() { InitializeComponent(); }
+
+        [ActivatorUtilitiesConstructor]
         public ExplorerWindow(
             LogService logService,
             CustomMessageBoxService customMessageBoxService,

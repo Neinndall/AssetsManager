@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection;
 using System;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
@@ -25,6 +26,9 @@ namespace AssetsManager.Views
 
         public event EventHandler<SettingsChangedEventArgs> SettingsChanged;
 
+        public SettingsWindow() { InitializeComponent(); }
+
+        [ActivatorUtilitiesConstructor]
         public SettingsWindow(
             AppSettings appSettings,
             GeneralSettingsView generalSettingsView,

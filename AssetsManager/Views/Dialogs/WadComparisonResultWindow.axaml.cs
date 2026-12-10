@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection;
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -58,6 +59,9 @@ namespace AssetsManager.Views.Dialogs
         private static readonly IBrush ActiveNavFg = new SolidColorBrush(Color.Parse("#38BDF8"));
         private static readonly IBrush InactiveNavFg = new SolidColorBrush(Color.Parse("#94A3B8"));
 
+        public WadComparisonResultWindow() { InitializeComponent(); }
+
+        [ActivatorUtilitiesConstructor]
         public WadComparisonResultWindow(
             LogService logService,
             DiffViewService diffViewService,

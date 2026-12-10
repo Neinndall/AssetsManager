@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using AssetsManager.Views.Help;
@@ -13,6 +14,9 @@ namespace AssetsManager.Views
         private readonly BugReportsView _bugReportsView;
         private readonly Button[] _navButtons;
 
+        public HelpWindow() { InitializeComponent(); }
+
+        [ActivatorUtilitiesConstructor]
         public HelpWindow(
             AboutView aboutView,
             UpdatesView updatesView,
