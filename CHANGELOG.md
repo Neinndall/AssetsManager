@@ -1,6 +1,7 @@
 AssetsManager - League of Legends | v4.2.0.4
 
 Improvements
+  - API Center / Added an offline-cache-disabled notice with a one-click Load Cached action when saved snapshots exist on disk while Offline Cache Persistence is off.
   - API Center / Redesigned Sales Catalog, Mythic Shop, and Event Passes with artwork cards, pricing/tier badges, in-place reward editing, and full-grid PNG exports.
   - Explorer / Automatically reloaded the open PBE or LIVE tree when Preferred Directory or the active installation path changes in Settings.
 

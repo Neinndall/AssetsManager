@@ -141,6 +141,8 @@ namespace AssetsManager.Views.Controls.Monitor
                     await EnsureCachedDataLoadedAsync();
                 }
 
+                UpdateApiStates();
+
                 if (ViewModel.Paginator.FullList.Count > 0)
                 {
                     _ = ExtractSkinImagesInBackgroundAsync(ViewModel.Paginator.FullList, "sales");
@@ -1079,11 +1081,73 @@ namespace AssetsManager.Views.Controls.Monitor
         private void TabPasses_Click(object sender, RoutedEventArgs e) => SelectApiTab(2);
         private void TabCdn_Click(object sender, RoutedEventArgs e) => SelectApiTab(3);
 
+        private async void LoadCachedSales_Click(object sender, RoutedEventArgs e)
+        {
+            if (DirectoriesCreator == null) return;
+            await LoadSalesCacheAsync();
+            UpdateApiStates();
+        }
+
+        private async void LoadCachedMythic_Click(object sender, RoutedEventArgs e)
+        {
+            if (DirectoriesCreator == null) return;
+            await LoadMythicShopCacheAsync();
+            UpdateApiStates();
+        }
+
+        private async void LoadCachedPasses_Click(object sender, RoutedEventArgs e)
+        {
+            if (DirectoriesCreator == null) return;
+            await LoadAvailablePassesAsync();
+            await LoadPassRewardsCacheAsync();
+            if (ViewModel.PassRewards.Count == 0 && ViewModel.AvailablePasses.Count > 0)
+            {
+                ViewModel.SelectedPass = ViewModel.AvailablePasses[0];
+            }
+            UpdateApiStates();
+        }
+
         private void UpdateApiStates()
         {
             EmptySalesState.IsVisible = ViewModel.SalesCatalog.Count == 0;
             EmptyMythicState.IsVisible = ViewModel.MythicShopCategories.Count == 0;
             EmptyPassState.IsVisible = ViewModel.PassRewards.Count == 0;
+
+            bool cacheDisabled = AppSettings?.ApiSettings?.OfflineCachePersistence == false;
+            string cacheDir = DirectoriesCreator?.ApiCachePath;
+
+            if (EmptySalesState.IsVisible)
+            {
+                bool hasSalesCache = cacheDisabled && !string.IsNullOrEmpty(cacheDir) && File.Exists(Path.Combine(cacheDir, "sales.json"));
+                TxtEmptySalesTitle.Text = hasSalesCache ? "Offline cache is disabled" : "No store sales loaded";
+                TxtEmptySalesSubtitle.Text = hasSalesCache
+                    ? "Cached store sales are available on disk. Click Fetch Sales for live data or load the saved snapshot."
+                    : "Connect to the League client and click Fetch Sales above to load active offers.";
+                BtnLoadCachedSales.IsVisible = hasSalesCache;
+            }
+
+            if (EmptyMythicState.IsVisible)
+            {
+                bool hasMythicCache = cacheDisabled && !string.IsNullOrEmpty(cacheDir) && File.Exists(Path.Combine(cacheDir, "mythic_shop.json"));
+                TxtEmptyMythicTitle.Text = hasMythicCache ? "Offline cache is disabled" : "No Mythic Shop rotation loaded";
+                TxtEmptyMythicSubtitle.Text = hasMythicCache
+                    ? "Cached Mythic Shop data is available on disk. Click Fetch Mythic for live data or load the saved snapshot."
+                    : "Click Fetch Mythic above to inspect current Mythic Essence offerings.";
+                BtnLoadCachedMythic.IsVisible = hasMythicCache;
+            }
+
+            if (EmptyPassState.IsVisible)
+            {
+                bool hasPassCache = cacheDisabled && !string.IsNullOrEmpty(cacheDir)
+                    && File.Exists(Path.Combine(cacheDir, "pass_rewards.json"))
+                    && (File.Exists(Path.Combine(cacheDir, "pass_progression.json"))
+                        || (Directory.Exists(cacheDir) && Directory.EnumerateFiles(cacheDir, "*_progression.json").Any()));
+                TxtEmptyPassTitle.Text = hasPassCache ? "Offline cache is disabled" : "No event pass rewards loaded";
+                TxtEmptyPassSubtitle.Text = hasPassCache
+                    ? "Cached Event Pass rewards are available on disk. Click Fetch Pass for live data or load the saved snapshot."
+                    : "Select a cached pass or click Fetch Pass above to inspect battle pass progression.";
+                BtnLoadCachedPasses.IsVisible = hasPassCache;
+            }
 
             if (_activeApiTab == 0 && ViewModel.Paginator.TotalPages > 1)
             {

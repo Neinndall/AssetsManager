@@ -400,10 +400,16 @@
           </ItemsControl>
         </ScrollViewer>
 
-        <StackPanel x:Name="EmptySalesState" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8" IsHitTestVisible="False">
+        <StackPanel x:Name="EmptySalesState" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8" IsVisible="False">
           <icons:MaterialIcon Kind="TagOutline" Width="40" Height="40" Foreground="#2A364B" HorizontalAlignment="Center" />
-          <TextBlock Text="No store sales loaded" FontSize="14" FontWeight="SemiBold" Foreground="#94A3B8" HorizontalAlignment="Center" />
-          <TextBlock Text="Connect to the League client and click Fetch Sales above to load active offers." FontSize="12" Foreground="#64748B" HorizontalAlignment="Center" />
+          <TextBlock x:Name="TxtEmptySalesTitle" Text="No store sales loaded" FontSize="14" FontWeight="SemiBold" Foreground="#94A3B8" HorizontalAlignment="Center" />
+          <TextBlock x:Name="TxtEmptySalesSubtitle" Text="Connect to the League client and click Fetch Sales above to load active offers." FontSize="12" Foreground="#64748B" HorizontalAlignment="Center" TextAlignment="Center" MaxWidth="440" TextWrapping="Wrap" />
+          <Button x:Name="BtnLoadCachedSales" Classes="subtle" Padding="14,7" Margin="0,6,0,0" HorizontalAlignment="Center" IsVisible="False" Click="LoadCachedSales_Click">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <icons:MaterialIcon Kind="DatabaseOutline" Width="15" Height="15" Foreground="#38BDF8" />
+              <TextBlock Text="Load Cached Sales" FontSize="11.5" FontWeight="SemiBold" VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
         </StackPanel>
       </Grid>
 
@@ -472,10 +478,16 @@
           </ItemsControl>
         </ScrollViewer>
 
-        <StackPanel x:Name="EmptyMythicState" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8" IsHitTestVisible="False">
+        <StackPanel x:Name="EmptyMythicState" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8" IsVisible="False">
           <icons:MaterialIcon Kind="DiamondStone" Width="40" Height="40" Foreground="#2A364B" HorizontalAlignment="Center" />
-          <TextBlock Text="No Mythic Shop rotation loaded" FontSize="14" FontWeight="SemiBold" Foreground="#94A3B8" HorizontalAlignment="Center" />
-          <TextBlock Text="Click Fetch Mythic above to inspect current Mythic Essence offerings." FontSize="12" Foreground="#64748B" HorizontalAlignment="Center" />
+          <TextBlock x:Name="TxtEmptyMythicTitle" Text="No Mythic Shop rotation loaded" FontSize="14" FontWeight="SemiBold" Foreground="#94A3B8" HorizontalAlignment="Center" />
+          <TextBlock x:Name="TxtEmptyMythicSubtitle" Text="Click Fetch Mythic above to inspect current Mythic Essence offerings." FontSize="12" Foreground="#64748B" HorizontalAlignment="Center" TextAlignment="Center" MaxWidth="440" TextWrapping="Wrap" />
+          <Button x:Name="BtnLoadCachedMythic" Classes="subtle" Padding="14,7" Margin="0,6,0,0" HorizontalAlignment="Center" IsVisible="False" Click="LoadCachedMythic_Click">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <icons:MaterialIcon Kind="DatabaseOutline" Width="15" Height="15" Foreground="#A78BFA" />
+              <TextBlock Text="Load Cached Mythic Shop" FontSize="11.5" FontWeight="SemiBold" VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
         </StackPanel>
       </Grid>
 
@@ -550,10 +562,16 @@
           </ItemsControl>
         </ScrollViewer>
 
-        <StackPanel x:Name="EmptyPassState" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8" IsHitTestVisible="False">
+        <StackPanel x:Name="EmptyPassState" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8" IsVisible="False">
           <icons:MaterialIcon Kind="TicketConfirmationOutline" Width="40" Height="40" Foreground="#2A364B" HorizontalAlignment="Center" />
-          <TextBlock Text="No event pass rewards loaded" FontSize="14" FontWeight="SemiBold" Foreground="#94A3B8" HorizontalAlignment="Center" />
-          <TextBlock Text="Select a cached pass or click Fetch Pass above to inspect battle pass progression." FontSize="12" Foreground="#64748B" HorizontalAlignment="Center" />
+          <TextBlock x:Name="TxtEmptyPassTitle" Text="No event pass rewards loaded" FontSize="14" FontWeight="SemiBold" Foreground="#94A3B8" HorizontalAlignment="Center" />
+          <TextBlock x:Name="TxtEmptyPassSubtitle" Text="Select a cached pass or click Fetch Pass above to inspect battle pass progression." FontSize="12" Foreground="#64748B" HorizontalAlignment="Center" TextAlignment="Center" MaxWidth="440" TextWrapping="Wrap" />
+          <Button x:Name="BtnLoadCachedPasses" Classes="subtle" Padding="14,7" Margin="0,6,0,0" HorizontalAlignment="Center" IsVisible="False" Click="LoadCachedPasses_Click">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <icons:MaterialIcon Kind="DatabaseOutline" Width="15" Height="15" Foreground="#34D399" />
+              <TextBlock Text="Load Cached Pass" FontSize="11.5" FontWeight="SemiBold" VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
         </StackPanel>
       </Grid>
 
