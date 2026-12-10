@@ -49,15 +49,19 @@
         <Button x:Name="BtnToggleBackupSort"
                 Grid.Column="3"
                 Classes="ghost"
-                Padding="4,2"
+                Cursor="Hand"
+                Padding="5,3"
                 Margin="4,0,0,0"
+                CornerRadius="4"
+                BorderThickness="1"
                 Click="ToggleBackupSort_Click"
-                ToolTip.Tip="Group by Diff Status (New / Modified / Removed / Renamed)">
-          <icons:MaterialIcon x:Name="IconBackupSort" Kind="FolderMultipleOutline" Width="13" Height="13" Foreground="#94A3B8" />
+                ToolTip.Tip="Folder Tree view (click to switch to Flat List)">
+          <icons:MaterialIcon x:Name="IconBackupSort" Kind="FileTree" Width="13" Height="13" Foreground="#2DD4BF" />
         </Button>
         <Button x:Name="BtnExitResultMode"
                 Grid.Column="4"
                 Classes="ghost"
+                Cursor="Hand"
                 Padding="4,2"
                 Margin="2,0,0,0"
                 Click="ExitResultMode_Click"

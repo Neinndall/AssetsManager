@@ -69,7 +69,7 @@ namespace AssetsManager.Views.Controls.Explorer
         private string _currentMode = "PBE";
         private string _previousSourceMode = "PBE";
         private bool _isBackupMode;
-        private bool _isBackupSortingEnabled;
+        private bool _isBackupSortingEnabled = true;
         private string _backupJsonPath;
         private string _newLolPath;
         private string _oldLolPath;
@@ -489,7 +489,22 @@ namespace AssetsManager.Views.Controls.Explorer
 
         private void UpdateBackupSortIcon()
         {
-            IconBackupSort.Foreground = new SolidColorBrush(Color.Parse(_isBackupSortingEnabled ? "#2DD4BF" : "#94A3B8"));
+            if (_isBackupSortingEnabled)
+            {
+                IconBackupSort.Kind = MaterialIconKind.FileTree;
+                IconBackupSort.Foreground = new SolidColorBrush(Color.Parse("#2DD4BF"));
+                BtnToggleBackupSort.Background = new SolidColorBrush(Color.Parse("#262DD4BF"));
+                BtnToggleBackupSort.BorderBrush = new SolidColorBrush(Color.Parse("#552DD4BF"));
+                ToolTip.SetTip(BtnToggleBackupSort, "Folder Tree view (click to switch to Flat List)");
+            }
+            else
+            {
+                IconBackupSort.Kind = MaterialIconKind.FormatListBulleted;
+                IconBackupSort.Foreground = new SolidColorBrush(Color.Parse("#64748B"));
+                BtnToggleBackupSort.Background = Brushes.Transparent;
+                BtnToggleBackupSort.BorderBrush = new SolidColorBrush(Color.Parse("#26FFFFFF"));
+                ToolTip.SetTip(BtnToggleBackupSort, "Flat List view (click to switch to Folder Tree)");
+            }
         }
 
         private async void ExitResultMode_Click(object sender, RoutedEventArgs e)
