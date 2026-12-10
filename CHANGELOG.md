@@ -5,6 +5,7 @@ Improvements
   - Explorer / Automatically reloaded the open PBE or LIVE tree when Preferred Directory or the active installation path changes in Settings.
 
 Bug Fixes
+  - API Center / Fixed clipped top rounded borders on Sales, Mythic Shop, and Event Pass cards and resolved Mythic Shop items with internal slug names via content ID lookup.
   - API Center / Fixed a null reference crash when authenticating after opening API Center before the League client was running.
   - API Center / Restored automatic offline cache loading, background skin/reward image extraction, Event Pass reward loading, and cached pass selection.
   - Monitor / Restored the category prefix separator (`Comparison |`, `Watcher |`, `WadFile |`), delete divider, and Watcher rename/version metadata in History cards.

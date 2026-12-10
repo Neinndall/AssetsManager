@@ -498,18 +498,28 @@ namespace AssetsManager.Views.Controls.Monitor
                             MythicShopModel m => m.Name,
                             _ => null
                         };
-                        if (string.IsNullOrEmpty(name)) continue;
+                        string contentId = item is MythicShopModel mythicItem ? mythicItem.ItemId : null;
+                        if (string.IsNullOrEmpty(name) && string.IsNullOrEmpty(contentId)) continue;
 
-                        var assetPath = await RiotApiService.GetMythicAssetPathAsync(name);
-                        if (string.IsNullOrEmpty(assetPath)) continue;
+                        var assetPath = await RiotApiService.GetMythicAssetPathAsync(name, contentId);
+                        string resolvedName = !string.IsNullOrEmpty(contentId) && name != null && name.Contains('_')
+                            ? RiotApiService.TryGetDisplayNameByContentId(contentId)
+                            : null;
 
-                        var localPath = await RiotApiService.ExtractMythicIconAsync(assetPath, subDir);
-                        if (string.IsNullOrEmpty(localPath)) continue;
+                        string localPath = !string.IsNullOrEmpty(assetPath)
+                            ? await RiotApiService.ExtractMythicIconAsync(assetPath, subDir)
+                            : null;
+
+                        if (string.IsNullOrEmpty(localPath) && string.IsNullOrEmpty(resolvedName)) continue;
 
                         await Dispatcher.UIThread.InvokeAsync(() =>
                         {
-                            if (item is CatalogItem c) c.ImagePath = localPath;
-                            else if (item is MythicShopModel m) m.ImagePath = localPath;
+                            if (item is CatalogItem c && !string.IsNullOrEmpty(localPath)) c.ImagePath = localPath;
+                            else if (item is MythicShopModel m)
+                            {
+                                if (!string.IsNullOrEmpty(resolvedName)) m.Name = resolvedName;
+                                if (!string.IsNullOrEmpty(localPath)) m.ImagePath = localPath;
+                            }
                         });
                     }
                     catch { /* Silent skip for individual items */ }

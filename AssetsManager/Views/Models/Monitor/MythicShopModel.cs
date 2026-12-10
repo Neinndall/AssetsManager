@@ -89,6 +89,9 @@ namespace AssetsManager.Views.Models.Monitor
     {
         [JsonPropertyName("name")]
         public string Name { get; set; }
+
+        [JsonPropertyName("itemId")]
+        public string ItemId { get; set; }
     }
 
     public class MythicShopCategory : INotifyPropertyChanged
@@ -112,6 +115,8 @@ namespace AssetsManager.Views.Models.Monitor
     {
         private string _name;
         public string Name { get => _name; set => SetProperty(ref _name, value); }
+
+        public string ItemId { get; set; }
 
         private int _price;
         public int Price { get => _price; set => SetProperty(ref _price, value); }
