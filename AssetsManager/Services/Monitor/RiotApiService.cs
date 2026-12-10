@@ -318,13 +318,19 @@ namespace AssetsManager.Services.Monitor
             return $"Basic {base64String}";
         }
 
+        private TokenInfo EnsureToken()
+        {
+            _appSettings.ApiSettings ??= new ApiSettings();
+            return _appSettings.ApiSettings.Token ??= new TokenInfo();
+        }
+
         public async Task<bool> AuthenticateForUiDisplayAsync()
         {
             string token = await GetTokenFromEndpoint("entitlementsToken");
             if (!string.IsNullOrEmpty(token))
             {
                 // This token's parsed info will be the one displayed in the UI.
-                _appSettings.ApiSettings.Token.Jwt = token;
+                EnsureToken().Jwt = token;
                 ParseJwtPayload(token); // This method already saves the settings
                 _logService.LogSuccess("UI authentication token has been set from entitlements endpoint.");
                 return true;
@@ -393,28 +399,29 @@ namespace AssetsManager.Services.Monitor
 
         private void ParseJwtPayload(string token)
         {
+            var tokenInfo = EnsureToken();
             try
             {
                 var parsedInfo = JwtUtils.ParsePayload(token);
 
-                _appSettings.ApiSettings.Token.Expiration = parsedInfo.Expiration;
-                _appSettings.ApiSettings.Token.IssuedAt = parsedInfo.IssuedAt;
-                _appSettings.ApiSettings.Token.Puuid = parsedInfo.Puuid ?? "Unknown";
-                _appSettings.ApiSettings.Token.Platform = parsedInfo.Platform ?? "Unknown";
-                _appSettings.ApiSettings.Token.Region = parsedInfo.Region ?? "Unknown";
-                _appSettings.ApiSettings.Token.SummonerId = parsedInfo.SummonerId;
+                tokenInfo.Expiration = parsedInfo.Expiration;
+                tokenInfo.IssuedAt = parsedInfo.IssuedAt;
+                tokenInfo.Puuid = parsedInfo.Puuid ?? "Unknown";
+                tokenInfo.Platform = parsedInfo.Platform ?? "Unknown";
+                tokenInfo.Region = parsedInfo.Region ?? "Unknown";
+                tokenInfo.SummonerId = parsedInfo.SummonerId;
 
                 AppSettings.SaveSettings(_appSettings);
             }
             catch (Exception ex)
             {
                 _logService.LogError(ex, "Error parsing JWT payload. Default values will be used.");
-                _appSettings.ApiSettings.Token.Expiration = DateTime.UtcNow.AddHours(1);
-                _appSettings.ApiSettings.Token.Region = "Unknown";
-                _appSettings.ApiSettings.Token.Puuid = "Unknown";
-                _appSettings.ApiSettings.Token.SummonerId = 0;
-                _appSettings.ApiSettings.Token.Platform = "Unknown";
-                _appSettings.ApiSettings.Token.IssuedAt = DateTime.UtcNow;
+                tokenInfo.Expiration = DateTime.UtcNow.AddHours(1);
+                tokenInfo.Region = "Unknown";
+                tokenInfo.Puuid = "Unknown";
+                tokenInfo.SummonerId = 0;
+                tokenInfo.Platform = "Unknown";
+                tokenInfo.IssuedAt = DateTime.UtcNow;
             }
         }
 
@@ -739,10 +746,11 @@ namespace AssetsManager.Services.Monitor
                 return null;
             }
 
-            _appSettings.ApiSettings.Token.Jwt = jwt;
+            var tokenInfo = EnsureToken();
+            tokenInfo.Jwt = jwt;
             ParseJwtPayload(jwt);
             
-            var currentRegion = _appSettings.ApiSettings.Token.Region?.ToLower() ?? "unknown";
+            var currentRegion = tokenInfo.Region?.ToLower() ?? "unknown";
             if (currentRegion == "unknown")
             {
                 _logService.LogError("Could not determine region from JWT. Remote request cancelled.");

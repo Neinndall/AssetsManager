@@ -1,8 +1,11 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Text.Json.Serialization;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
+using Avalonia.Media;
+using Avalonia.Media.Imaging;
 
 namespace AssetsManager.Views.Models.Monitor
 {
@@ -87,13 +90,114 @@ namespace AssetsManager.Views.Models.Monitor
         public string Details { get => _details; set => SetProperty(ref _details, value); }
 
         private string _iconUrl;
-        public string IconUrl { get => _iconUrl; set => SetProperty(ref _iconUrl, value); }
+        private Bitmap _imageBitmap;
+
+        public string IconUrl
+        {
+            get => _iconUrl;
+            set
+            {
+                if (SetProperty(ref _iconUrl, value))
+                {
+                    LoadBitmapFromPath(value);
+                }
+            }
+        }
+
+        [JsonIgnore]
+        public Bitmap ImageBitmap
+        {
+            get => _imageBitmap;
+            private set
+            {
+                if (!ReferenceEquals(_imageBitmap, value))
+                {
+                    var previous = _imageBitmap;
+                    _imageBitmap = value;
+                    OnPropertyChanged();
+                    OnPropertyChanged(nameof(HasImage));
+                    previous?.Dispose();
+                }
+            }
+        }
+
+        [JsonIgnore]
+        public bool HasImage => _imageBitmap != null;
 
         private long _quantity;
-        public long Quantity { get => _quantity; set => SetProperty(ref _quantity, value); }
+        public long Quantity
+        {
+            get => _quantity;
+            set
+            {
+                if (SetProperty(ref _quantity, value))
+                {
+                    OnPropertyChanged(nameof(HasQuantity));
+                    OnPropertyChanged(nameof(QuantityBadgeText));
+                }
+            }
+        }
+
+        [JsonIgnore]
+        public bool HasQuantity => Quantity > 1;
+
+        [JsonIgnore]
+        public string QuantityBadgeText => $"x{Quantity}";
 
         private bool _isFree;
-        public bool IsFree { get => _isFree; set => SetProperty(ref _isFree, value); }
+        public bool IsFree
+        {
+            get => _isFree;
+            set
+            {
+                if (SetProperty(ref _isFree, value))
+                {
+                    OnPropertyChanged(nameof(TierLabel));
+                    OnPropertyChanged(nameof(TierAccentBrush));
+                    OnPropertyChanged(nameof(TierBadgeBackground));
+                    OnPropertyChanged(nameof(TierBadgeBorder));
+                }
+            }
+        }
+
+        [JsonIgnore]
+        public string TierLabel => IsFree ? "FREE" : "PASS";
+
+        private static readonly IBrush FreeAccentBrush = new SolidColorBrush(Color.Parse("#34D399"));
+        private static readonly IBrush PassAccentBrush = new SolidColorBrush(Color.Parse("#F59E0B"));
+        private static readonly IBrush FreeBadgeBg = new SolidColorBrush(Color.Parse("#0D2820"));
+        private static readonly IBrush PassBadgeBg = new SolidColorBrush(Color.Parse("#241D0E"));
+        private static readonly IBrush FreeBadgeBorder = new SolidColorBrush(Color.Parse("#1A4D3E"));
+        private static readonly IBrush PassBadgeBorder = new SolidColorBrush(Color.Parse("#4D3B12"));
+
+        [JsonIgnore]
+        public IBrush TierAccentBrush => IsFree ? FreeAccentBrush : PassAccentBrush;
+
+        [JsonIgnore]
+        public IBrush TierBadgeBackground => IsFree ? FreeBadgeBg : PassBadgeBg;
+
+        [JsonIgnore]
+        public IBrush TierBadgeBorder => IsFree ? FreeBadgeBorder : PassBadgeBorder;
+
+        private void LoadBitmapFromPath(string path)
+        {
+            if (string.IsNullOrWhiteSpace(path) || !File.Exists(path))
+            {
+                ImageBitmap = null;
+                return;
+            }
+
+            try
+            {
+                byte[] bytes = File.ReadAllBytes(path);
+                using var ms = new MemoryStream(bytes);
+                ImageBitmap = new Bitmap(ms);
+            }
+            catch
+            {
+                ImageBitmap = null;
+            }
+        }
 
         private string _originalTitle;
         public string OriginalTitle { get => _originalTitle; set => SetProperty(ref _originalTitle, value); }

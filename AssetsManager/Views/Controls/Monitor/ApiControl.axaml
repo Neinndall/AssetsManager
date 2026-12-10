@@ -5,6 +5,103 @@
              xmlns:monitor="clr-namespace:AssetsManager.Views.Controls.Monitor"
              x:Class="AssetsManager.Views.Controls.Monitor.ApiControl">
 
+  <UserControl.Resources>
+    <!-- Export-ready card templates (clean, non-interactive, used by off-screen Export PNG) -->
+    <DataTemplate x:Key="SalesCardExportTemplate" x:DataType="models:CatalogItem">
+      <Border Background="#111622" BorderBrush="#1C2433" BorderThickness="1" CornerRadius="12" ClipToBounds="True" Margin="6">
+        <Grid RowDefinitions="155,Auto">
+          <Grid Grid.Row="0" Background="#090C11" ClipToBounds="True">
+            <Image Source="{Binding ImageBitmap}" Stretch="UniformToFill" IsVisible="{Binding HasImage}" />
+            <icons:MaterialIcon Kind="ImageOutline" Width="32" Height="32" Foreground="#2A364B" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding !HasImage}" />
+            <Border VerticalAlignment="Bottom" Height="44" IsHitTestVisible="False">
+              <Border.Background>
+                <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+                  <GradientStop Color="#00090C11" Offset="0" />
+                  <GradientStop Color="#E6090C11" Offset="1" />
+                </LinearGradientBrush>
+              </Border.Background>
+            </Border>
+            <Border Background="#CC0D2820" BorderBrush="#1A4D3E" BorderThickness="1" CornerRadius="6" Padding="7,2" Margin="8" HorizontalAlignment="Right" VerticalAlignment="Top">
+              <TextBlock Text="{Binding DiscountBadgeText}" FontSize="11" FontWeight="Bold" Foreground="#34D399" />
+            </Border>
+            <Border Background="#CC090C11" BorderBrush="#1C2433" BorderThickness="1" CornerRadius="5" Padding="6,2" Margin="8" HorizontalAlignment="Left" VerticalAlignment="Bottom"
+                    IsVisible="{Binding EndDateText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+              <StackPanel Orientation="Horizontal" Spacing="4">
+                <icons:MaterialIcon Kind="ClockOutline" Width="11" Height="11" Foreground="#94A3B8" VerticalAlignment="Center" />
+                <TextBlock Text="{Binding EndDateText}" FontSize="10" Foreground="#CBD5E1" VerticalAlignment="Center" />
+              </StackPanel>
+            </Border>
+          </Grid>
+          <StackPanel Grid.Row="1" Margin="12,10" Spacing="6">
+            <TextBlock Text="{Binding Name}" FontSize="12.5" FontWeight="SemiBold" Foreground="#F1F5F9" TextTrimming="CharacterEllipsis" />
+            <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+              <Border Background="#0F2744" BorderBrush="#1E4D8C" BorderThickness="1" CornerRadius="5" Padding="7,2">
+                <TextBlock Text="{Binding SalePriceText}" FontSize="11" FontWeight="Bold" Foreground="#38BDF8" />
+              </Border>
+              <TextBlock Text="{Binding OriginalPriceText}" FontSize="11" Foreground="#64748B" TextDecorations="Strikethrough" VerticalAlignment="Center" IsVisible="{Binding HasOriginalPrice}" />
+            </StackPanel>
+          </StackPanel>
+        </Grid>
+      </Border>
+    </DataTemplate>
+
+    <DataTemplate x:Key="MythicCardExportTemplate" x:DataType="models:MythicShopModel">
+      <Border Background="#111622" BorderBrush="#1C2433" BorderThickness="1" CornerRadius="11" ClipToBounds="True" Margin="5">
+        <Grid RowDefinitions="130,Auto">
+          <Grid Grid.Row="0" Background="#090C11" ClipToBounds="True">
+            <Image Source="{Binding ImageBitmap}" Stretch="UniformToFill" IsVisible="{Binding HasImage}" />
+            <icons:MaterialIcon Kind="DiamondStone" Width="28" Height="28" Foreground="#342E6B" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding !HasImage}" />
+            <Border VerticalAlignment="Bottom" Height="38" IsHitTestVisible="False">
+              <Border.Background>
+                <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+                  <GradientStop Color="#00090C11" Offset="0" />
+                  <GradientStop Color="#E6090C11" Offset="1" />
+                </LinearGradientBrush>
+              </Border.Background>
+            </Border>
+            <Border Background="#DD1B1836" BorderBrush="#4C3D8F" BorderThickness="1" CornerRadius="6" Padding="7,2" Margin="7" HorizontalAlignment="Right" VerticalAlignment="Top">
+              <TextBlock Text="{Binding Price, StringFormat='{}{0} ME'}" FontSize="10.5" FontWeight="Bold" Foreground="#C4B5FD" />
+            </Border>
+            <Border Background="#CC090C11" BorderBrush="#1C2433" BorderThickness="1" CornerRadius="5" Padding="6,2" Margin="7" HorizontalAlignment="Left" VerticalAlignment="Bottom"
+                    IsVisible="{Binding HasEndTime}">
+              <TextBlock Text="{Binding EndTime}" FontSize="9.5" Foreground="#CBD5E1" />
+            </Border>
+          </Grid>
+          <Border Grid.Row="1" Padding="10,8" MinHeight="44">
+            <TextBlock Text="{Binding Name}" FontSize="11.5" FontWeight="SemiBold" Foreground="#F1F5F9" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+          </Border>
+        </Grid>
+      </Border>
+    </DataTemplate>
+
+    <DataTemplate x:Key="PassCardExportTemplate" x:DataType="models:PassRewardModel">
+      <Border Background="#111622" BorderBrush="#1C2433" BorderThickness="1" CornerRadius="11" ClipToBounds="True" Margin="5">
+        <Grid RowDefinitions="3,Auto,96,Auto">
+          <Border Grid.Row="0" Background="{Binding TierAccentBrush}" />
+          <Grid Grid.Row="1" ColumnDefinitions="*,Auto" Margin="9,7,9,4">
+            <TextBlock Grid.Column="0" Text="{Binding Level}" FontSize="10.5" FontWeight="Bold" Foreground="#94A3B8" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+            <Border Grid.Column="1" Background="{Binding TierBadgeBackground}" BorderBrush="{Binding TierBadgeBorder}" BorderThickness="1" CornerRadius="4" Padding="5,1">
+              <TextBlock Text="{Binding TierLabel}" FontSize="9" FontWeight="Bold" Foreground="{Binding TierAccentBrush}" />
+            </Border>
+          </Grid>
+          <Border Grid.Row="2" Background="#090C11" BorderBrush="#1A2232" BorderThickness="1" CornerRadius="8" Margin="8,2" ClipToBounds="True">
+            <Grid>
+              <Image Source="{Binding ImageBitmap}" Stretch="Uniform" Margin="6" IsVisible="{Binding HasImage}" />
+              <icons:MaterialIcon Kind="GiftOutline" Width="28" Height="28" Foreground="#2A364B" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding !HasImage}" />
+              <Border Background="#DD0F2744" BorderBrush="#1E4D8C" BorderThickness="1" CornerRadius="4" Padding="5,1" Margin="5" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                      IsVisible="{Binding HasQuantity}">
+                <TextBlock Text="{Binding QuantityBadgeText}" FontSize="10" FontWeight="Bold" Foreground="#38BDF8" />
+              </Border>
+            </Grid>
+          </Border>
+          <Border Grid.Row="3" Padding="8,6,8,9" MinHeight="40">
+            <TextBlock Text="{Binding Title}" FontSize="11" FontWeight="SemiBold" Foreground="#F1F5F9" TextAlignment="Center" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+          </Border>
+        </Grid>
+      </Border>
+    </DataTemplate>
+  </UserControl.Resources>
+
   <Grid RowDefinitions="Auto,Auto,Auto,*">
     <!-- 1. CONDITIONAL PASS CONFIGURATION CARD (Visible only on Event Passes tab) -->
     <Border x:Name="PassConfigCard" Grid.Row="0" Classes="panel" Padding="16,12" Margin="0,0,0,10" IsVisible="False">
@@ -53,7 +150,7 @@
       </StackPanel>
     </Border>
 
-    <!-- 2. MAIN CONTROL ROW: LCU STATUS CARD + COHESIVE DYNAMIC ACTION CARDS (like Versions) -->
+    <!-- 2. MAIN CONTROL ROW: LCU STATUS CARD + COHESIVE DYNAMIC ACTION CARDS -->
     <Grid Grid.Row="1" ColumnDefinitions="*,Auto,Auto" Margin="0,0,0,12">
       <!-- LEFT: LCU Service + Riot Session Token Card -->
       <Border Grid.Column="0" Classes="panel" Height="74" Padding="14,10" Margin="0,0,10,0">
@@ -245,23 +342,48 @@
           <ItemsControl x:Name="SalesListControl" ItemsSource="{Binding SalesCatalog}" Margin="0,0,8,12">
             <ItemsControl.ItemsPanel>
               <ItemsPanelTemplate>
-                <UniformGrid Columns="3" VerticalAlignment="Top" />
+                <UniformGrid Columns="4" VerticalAlignment="Top" />
               </ItemsPanelTemplate>
             </ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="models:CatalogItem">
-                <Border Classes="panel" Padding="14,12" Margin="0,0,10,10">
-                  <StackPanel Spacing="7">
-                    <TextBlock Text="{Binding Name}" FontSize="12.5" FontWeight="SemiBold" Foreground="#F1F5F9" TextTrimming="CharacterEllipsis" />
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                      <Border Background="#0F2744" BorderBrush="#1E4D8C" BorderThickness="1" CornerRadius="5" Padding="7,2">
-                        <TextBlock Text="{Binding FinalPrice, StringFormat='{}{0} RP'}" FontSize="10.5" FontWeight="Bold" Foreground="#38BDF8" />
+                <Border Classes="panel" Padding="0" CornerRadius="12" ClipToBounds="True" Margin="0,0,10,10" ToolTip.Tip="{Binding Name}">
+                  <Grid RowDefinitions="155,Auto">
+                    <!-- Skin Artwork + Badges -->
+                    <Grid Grid.Row="0" Background="#090C11" ClipToBounds="True">
+                      <Image Source="{Binding ImageBitmap}" Stretch="UniformToFill" IsVisible="{Binding HasImage}" />
+                      <icons:MaterialIcon Kind="ImageOutline" Width="32" Height="32" Foreground="#2A364B" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding !HasImage}" />
+                      <Border VerticalAlignment="Bottom" Height="44" IsHitTestVisible="False">
+                        <Border.Background>
+                          <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+                            <GradientStop Color="#00090C11" Offset="0" />
+                            <GradientStop Color="#E6090C11" Offset="1" />
+                          </LinearGradientBrush>
+                        </Border.Background>
                       </Border>
-                      <Border Background="#0D2820" BorderBrush="#1A4D3E" BorderThickness="1" CornerRadius="5" Padding="7,2">
-                        <TextBlock Text="{Binding DiscountPercent, StringFormat='-{0}%'}" FontSize="10.5" FontWeight="Bold" Foreground="#34D399" />
+                      <Border Background="#CC0D2820" BorderBrush="#1A4D3E" BorderThickness="1" CornerRadius="6" Padding="7,2" Margin="8" HorizontalAlignment="Right" VerticalAlignment="Top">
+                        <TextBlock Text="{Binding DiscountBadgeText}" FontSize="11" FontWeight="Bold" Foreground="#34D399" />
                       </Border>
+                      <Border Background="#CC090C11" BorderBrush="#1C2433" BorderThickness="1" CornerRadius="5" Padding="6,2" Margin="8" HorizontalAlignment="Left" VerticalAlignment="Bottom"
+                              IsVisible="{Binding EndDateText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                        <StackPanel Orientation="Horizontal" Spacing="4">
+                          <icons:MaterialIcon Kind="ClockOutline" Width="11" Height="11" Foreground="#94A3B8" VerticalAlignment="Center" />
+                          <TextBlock Text="{Binding EndDateText}" FontSize="10" Foreground="#CBD5E1" VerticalAlignment="Center" />
+                        </StackPanel>
+                      </Border>
+                    </Grid>
+
+                    <!-- Skin Name + Pricing -->
+                    <StackPanel Grid.Row="1" Margin="12,10" Spacing="6">
+                      <TextBlock Text="{Binding Name}" FontSize="12.5" FontWeight="SemiBold" Foreground="#F1F5F9" TextTrimming="CharacterEllipsis" />
+                      <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                        <Border Background="#0F2744" BorderBrush="#1E4D8C" BorderThickness="1" CornerRadius="5" Padding="7,2">
+                          <TextBlock Text="{Binding SalePriceText}" FontSize="11" FontWeight="Bold" Foreground="#38BDF8" />
+                        </Border>
+                        <TextBlock Text="{Binding OriginalPriceText}" FontSize="11" Foreground="#64748B" TextDecorations="Strikethrough" VerticalAlignment="Center" IsVisible="{Binding HasOriginalPrice}" />
+                      </StackPanel>
                     </StackPanel>
-                  </StackPanel>
+                  </Grid>
                 </Border>
               </DataTemplate>
             </ItemsControl.ItemTemplate>
@@ -281,24 +403,57 @@
           <ItemsControl x:Name="MythicListControl" ItemsSource="{Binding MythicShopCategories}" Margin="0,0,8,12">
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="models:MythicShopCategory">
-                <Border Classes="panel" Padding="16,12" Margin="0,0,0,10">
-                  <StackPanel Spacing="8">
-                    <TextBlock Text="{Binding CategoryName}" FontSize="13.5" FontWeight="SemiBold" Foreground="#A78BFA" />
-                    <Border Height="1" Background="#1C2433" Opacity="0.7" />
-                    <ItemsControl ItemsSource="{Binding Items}">
-                      <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="models:MythicShopModel">
-                          <Grid ColumnDefinitions="*,Auto" Margin="0,4">
-                            <TextBlock Grid.Column="0" Text="{Binding Name}" FontSize="12" Foreground="#E2E8F0" VerticalAlignment="Center" />
-                            <Border Grid.Column="1" Background="#1B1836" BorderBrush="#342E6B" BorderThickness="1" CornerRadius="5" Padding="8,2">
-                              <TextBlock Text="{Binding Price, StringFormat='{}{0} ME'}" FontSize="11" FontWeight="Bold" Foreground="#A78BFA" />
+                <StackPanel Margin="0,0,0,16" Spacing="10">
+                  <!-- Category Header -->
+                  <Border Background="#0E131D" BorderBrush="#1C2433" BorderThickness="1" CornerRadius="9" Padding="14,8">
+                    <Grid ColumnDefinitions="Auto,*,Auto">
+                      <Border Grid.Column="0" Width="3" Height="16" Background="#A78BFA" CornerRadius="2" Margin="0,0,10,0" VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="1" Text="{Binding CategoryName}" FontSize="13.5" FontWeight="Bold" Foreground="#F1F5F9" VerticalAlignment="Center" />
+                      <Border Grid.Column="2" Background="#1B1836" BorderBrush="#342E6B" BorderThickness="1" CornerRadius="6" Padding="8,2" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding Items.Count, StringFormat='{}{0} items'}" FontSize="10.5" FontWeight="SemiBold" Foreground="#C4B5FD" />
+                      </Border>
+                    </Grid>
+                  </Border>
+
+                  <!-- Category Cards Grid -->
+                  <ItemsControl ItemsSource="{Binding Items}">
+                    <ItemsControl.ItemsPanel>
+                      <ItemsPanelTemplate>
+                        <UniformGrid Columns="5" VerticalAlignment="Top" />
+                      </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="models:MythicShopModel">
+                        <Border Classes="panel" Padding="0" CornerRadius="11" ClipToBounds="True" Margin="0,0,10,10" ToolTip.Tip="{Binding Name}">
+                          <Grid RowDefinitions="130,Auto">
+                            <Grid Grid.Row="0" Background="#090C11" ClipToBounds="True">
+                              <Image Source="{Binding ImageBitmap}" Stretch="UniformToFill" IsVisible="{Binding HasImage}" />
+                              <icons:MaterialIcon Kind="DiamondStone" Width="28" Height="28" Foreground="#342E6B" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding !HasImage}" />
+                              <Border VerticalAlignment="Bottom" Height="38" IsHitTestVisible="False">
+                                <Border.Background>
+                                  <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+                                    <GradientStop Color="#00090C11" Offset="0" />
+                                    <GradientStop Color="#E6090C11" Offset="1" />
+                                  </LinearGradientBrush>
+                                </Border.Background>
+                              </Border>
+                              <Border Background="#DD1B1836" BorderBrush="#4C3D8F" BorderThickness="1" CornerRadius="6" Padding="7,2" Margin="7" HorizontalAlignment="Right" VerticalAlignment="Top">
+                                <TextBlock Text="{Binding Price, StringFormat='{}{0} ME'}" FontSize="10.5" FontWeight="Bold" Foreground="#C4B5FD" />
+                              </Border>
+                              <Border Background="#CC090C11" BorderBrush="#1C2433" BorderThickness="1" CornerRadius="5" Padding="6,2" Margin="7" HorizontalAlignment="Left" VerticalAlignment="Bottom"
+                                      IsVisible="{Binding HasEndTime}">
+                                <TextBlock Text="{Binding EndTime}" FontSize="9.5" Foreground="#CBD5E1" />
+                              </Border>
+                            </Grid>
+                            <Border Grid.Row="1" Padding="10,8" MinHeight="44">
+                              <TextBlock Text="{Binding Name}" FontSize="11.5" FontWeight="SemiBold" Foreground="#F1F5F9" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
                             </Border>
                           </Grid>
-                        </DataTemplate>
-                      </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                  </StackPanel>
-                </Border>
+                        </Border>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </StackPanel>
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
@@ -315,15 +470,65 @@
       <Grid x:Name="PanelPasses" IsVisible="False">
         <ScrollViewer VerticalScrollBarVisibility="Auto">
           <ItemsControl x:Name="PassListControl" ItemsSource="{Binding PassRewards}" Margin="0,0,8,12">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <UniformGrid Columns="6" VerticalAlignment="Top" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="models:PassRewardModel">
-                <Border Classes="panel" Padding="14,10" Margin="0,0,0,6">
-                  <Grid ColumnDefinitions="Auto,*,Auto">
-                    <Border Grid.Column="0" Background="#0F2744" BorderBrush="#1E4D8C" BorderThickness="1" CornerRadius="5" Padding="8,2" Margin="0,0,12,0">
-                      <TextBlock Text="{Binding Level, StringFormat='Lvl {0}'}" FontSize="11" FontWeight="Bold" Foreground="#38BDF8" />
+                <Border Classes="panel" Padding="0" CornerRadius="11" ClipToBounds="True" Margin="0,0,10,10"
+                        DragDrop.AllowDrop="True" ToolTip.Tip="{Binding Details}">
+                  <Grid RowDefinitions="3,Auto,98,Auto">
+                    <!-- Tier Accent Strip -->
+                    <Border Grid.Row="0" Background="{Binding TierAccentBrush}" />
+
+                    <!-- Level + FREE/PASS Badge -->
+                    <Grid Grid.Row="1" ColumnDefinitions="*,Auto" Margin="9,7,9,4">
+                      <TextBlock Grid.Column="0" Text="{Binding Level}" FontSize="10.5" FontWeight="Bold" Foreground="#94A3B8" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                      <Border Grid.Column="1" Background="{Binding TierBadgeBackground}" BorderBrush="{Binding TierBadgeBorder}" BorderThickness="1" CornerRadius="4" Padding="5,1">
+                        <TextBlock Text="{Binding TierLabel}" FontSize="9" FontWeight="Bold" Foreground="{Binding TierAccentBrush}" />
+                      </Border>
+                    </Grid>
+
+                    <!-- Reward Icon + Quantity + Edit/Revert Buttons -->
+                    <Border Grid.Row="2" Background="#090C11" BorderBrush="#1A2232" BorderThickness="1" CornerRadius="8" Margin="8,2" ClipToBounds="True">
+                      <Grid>
+                        <Image Source="{Binding ImageBitmap}" Stretch="Uniform" Margin="6" IsVisible="{Binding HasImage}" />
+                        <icons:MaterialIcon Kind="GiftOutline" Width="28" Height="28" Foreground="#2A364B" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding !HasImage}" />
+
+                        <!-- In-place image actions -->
+                        <StackPanel Orientation="Horizontal" Spacing="2" Margin="4" HorizontalAlignment="Right" VerticalAlignment="Top">
+                          <Button Classes="ghost" Width="22" Height="22" Padding="0" Tag="{Binding}" Click="ChangeRewardImage_Click" ToolTip.Tip="Change reward image (or drag &amp; drop PNG/JPG)">
+                            <icons:MaterialIcon Kind="ImageEditOutline" Width="13" Height="13" Foreground="#94A3B8" />
+                          </Button>
+                          <Button Classes="ghost" Width="22" Height="22" Padding="0" Tag="{Binding}" Click="RevertReward_Click" ToolTip.Tip="Revert title &amp; image to original">
+                            <icons:MaterialIcon Kind="Restore" Width="13" Height="13" Foreground="#94A3B8" />
+                          </Button>
+                        </StackPanel>
+
+                        <Border Background="#DD0F2744" BorderBrush="#1E4D8C" BorderThickness="1" CornerRadius="4" Padding="5,1" Margin="5" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                                IsVisible="{Binding HasQuantity}">
+                          <TextBlock Text="{Binding QuantityBadgeText}" FontSize="10" FontWeight="Bold" Foreground="#38BDF8" />
+                        </Border>
+                      </Grid>
                     </Border>
-                    <TextBlock Grid.Column="1" Text="{Binding Title}" FontSize="12.5" FontWeight="SemiBold" Foreground="#F1F5F9" VerticalAlignment="Center" />
-                    <TextBlock Grid.Column="2" Text="{Binding Description}" FontSize="11" Foreground="#94A3B8" VerticalAlignment="Center" />
+
+                    <!-- Inline Editable Reward Title -->
+                    <Border Grid.Row="3" Padding="6,4,6,8">
+                      <TextBox Text="{Binding Title, Mode=TwoWay}"
+                               FontSize="11"
+                               FontWeight="SemiBold"
+                               Foreground="#F1F5F9"
+                               Background="Transparent"
+                               BorderThickness="0"
+                               TextAlignment="Center"
+                               TextWrapping="Wrap"
+                               Padding="2,2"
+                               MinHeight="32"
+                               VerticalContentAlignment="Center"
+                               KeyDown="RewardTitle_KeyDown" />
+                    </Border>
                   </Grid>
                 </Border>
               </DataTemplate>

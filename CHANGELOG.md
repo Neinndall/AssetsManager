@@ -1,9 +1,12 @@
 AssetsManager - League of Legends | v4.2.0.4
 
 Improvements
+  - API Center / Redesigned Sales Catalog, Mythic Shop, and Event Passes with artwork cards, pricing/tier badges, in-place reward editing, and full-grid PNG exports.
   - Explorer / Automatically reloaded the open PBE or LIVE tree when Preferred Directory or the active installation path changes in Settings.
 
 Bug Fixes
+  - API Center / Fixed a null reference crash when authenticating after opening API Center before the League client was running.
+  - API Center / Restored automatic offline cache loading, background skin/reward image extraction, Event Pass reward loading, and cached pass selection.
   - Monitor / Restored the category prefix separator (`Comparison |`, `Watcher |`, `WadFile |`), delete divider, and Watcher rename/version metadata in History cards.
   - Output Console / Preserved the space immediately before clickable folder links in export logs.
 

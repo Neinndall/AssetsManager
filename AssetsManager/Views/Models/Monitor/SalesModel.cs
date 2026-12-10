@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.IO;
 using System.Text.Json.Serialization;
+using Avalonia.Media.Imaging;
 using AssetsManager.Utils;
 
 namespace AssetsManager.Views.Models.Monitor
@@ -36,6 +38,8 @@ namespace AssetsManager.Views.Models.Monitor
         public SaleInfo Sale { get; set; }
 
         private string _imagePath;
+        private Bitmap _imageBitmap;
+
         [JsonIgnore]
         public string ImagePath
         {
@@ -45,8 +49,64 @@ namespace AssetsManager.Views.Models.Monitor
                 if (_imagePath != value)
                 {
                     _imagePath = value;
+                    LoadBitmapFromPath(value);
                     OnPropertyChanged();
                 }
+            }
+        }
+
+        [JsonIgnore]
+        public Bitmap ImageBitmap
+        {
+            get => _imageBitmap;
+            private set
+            {
+                if (!ReferenceEquals(_imageBitmap, value))
+                {
+                    var previous = _imageBitmap;
+                    _imageBitmap = value;
+                    OnPropertyChanged();
+                    OnPropertyChanged(nameof(HasImage));
+                    previous?.Dispose();
+                }
+            }
+        }
+
+        [JsonIgnore]
+        public bool HasImage => _imageBitmap != null;
+
+        [JsonIgnore]
+        public string OriginalPriceText => Rp.HasValue ? $"{Rp.Value} RP" : string.Empty;
+
+        [JsonIgnore]
+        public bool HasOriginalPrice => Rp.HasValue && Rp.Value > 0;
+
+        [JsonIgnore]
+        public string SalePriceText => Sale != null ? $"{Sale.Rp} RP" : "N/A";
+
+        [JsonIgnore]
+        public string DiscountBadgeText => Sale != null ? $"-{Sale.PercentOff}%" : string.Empty;
+
+        [JsonIgnore]
+        public string EndDateText => Sale?.FormattedEndDate ?? string.Empty;
+
+        private void LoadBitmapFromPath(string path)
+        {
+            if (string.IsNullOrWhiteSpace(path) || !File.Exists(path))
+            {
+                ImageBitmap = null;
+                return;
+            }
+
+            try
+            {
+                byte[] bytes = File.ReadAllBytes(path);
+                using var ms = new MemoryStream(bytes);
+                ImageBitmap = new Bitmap(ms);
+            }
+            catch
+            {
+                ImageBitmap = null;
             }
         }
 

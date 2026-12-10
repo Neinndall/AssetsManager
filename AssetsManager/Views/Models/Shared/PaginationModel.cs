@@ -27,6 +27,7 @@ namespace AssetsManager.Views.Models.Shared
     {
         private List<T> _fullList = new List<T>();
 
+        public IReadOnlyList<T> FullList => _fullList;
         public ObservableRangeCollection<T> PagedItems { get; } = new ObservableRangeCollection<T>();
 
         private int _currentPage = 1;
