@@ -8,6 +8,7 @@ Improvements
   - Hash Guessing Lab / Expanded GAME GrepWad with AutoAtlas item icon stem normalization, TFT damage-skin loadout BIN family probing (including Chibi themes), iridescent/bloom material gradient variants, direct root SkinMesh textures, parent-skin stem projection, and Pet theme/part texture templates.
 
 Bug Fixes
+  - UI / Fixed clicking the empty scrollbar track not scrolling and widened the clickable area of slim scrollbars.
   - Settings / Fixed Browse buttons in Default Paths not updating the text fields after selecting a folder.
   - 3D Studio / Prevented the timeline time readout from disappearing when toggling Play and Pause.
   - 3D Studio / Fixed animation clips, spells, and bind pose failing to play when selected.

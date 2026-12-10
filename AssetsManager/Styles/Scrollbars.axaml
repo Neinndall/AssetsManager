@@ -15,7 +15,7 @@
     <Setter Property="MinWidth" Value="10" />
     <Setter Property="Template">
       <ControlTemplate>
-        <Border Background="Transparent" Padding="2,4">
+        <Border Background="Transparent" Padding="0,4">
           <Track Name="PART_Track"
                  Minimum="{TemplateBinding Minimum}"
                  Maximum="{TemplateBinding Maximum}"
@@ -30,7 +30,7 @@
               <RepeatButton Name="PART_PageDownButton" Classes="scrollbar-track" />
             </Track.IncreaseButton>
             <Track.Thumb>
-              <Thumb Classes="scrollbar-thumb" MinHeight="28" />
+              <Thumb Classes="scrollbar-thumb vertical" MinHeight="28" />
             </Track.Thumb>
           </Track>
         </Border>
@@ -43,7 +43,7 @@
     <Setter Property="MinHeight" Value="10" />
     <Setter Property="Template">
       <ControlTemplate>
-        <Border Background="Transparent" Padding="4,2">
+        <Border Background="Transparent" Padding="4,0">
           <Track Name="PART_Track"
                  Minimum="{TemplateBinding Minimum}"
                  Maximum="{TemplateBinding Maximum}"
@@ -58,7 +58,7 @@
               <RepeatButton Name="PART_PageDownButton" Classes="scrollbar-track" />
             </Track.IncreaseButton>
             <Track.Thumb>
-              <Thumb Classes="scrollbar-thumb" MinWidth="28" />
+              <Thumb Classes="scrollbar-thumb horizontal" MinWidth="28" />
             </Track.Thumb>
           </Track>
         </Border>
@@ -70,10 +70,16 @@
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="BorderThickness" Value="0" />
     <Setter Property="Padding" Value="0" />
+    <Setter Property="MinWidth" Value="0" />
+    <Setter Property="MinHeight" Value="0" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="VerticalAlignment" Value="Stretch" />
     <Setter Property="Focusable" Value="False" />
     <Setter Property="Template">
       <ControlTemplate>
-        <Border Background="Transparent" />
+        <Border Background="Transparent"
+                HorizontalAlignment="Stretch"
+                VerticalAlignment="Stretch" />
       </ControlTemplate>
     </Setter>
   </Style>
@@ -81,11 +87,28 @@
   <Style Selector="Thumb.scrollbar-thumb">
     <Setter Property="Background" Value="#2A364B" />
     <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="VerticalAlignment" Value="Stretch" />
+  </Style>
+  <Style Selector="Thumb.scrollbar-thumb.vertical">
     <Setter Property="Template">
       <ControlTemplate>
-        <Border x:Name="PART_ThumbPill"
-                Background="{TemplateBinding Background}"
-                CornerRadius="4" />
+        <Border Background="Transparent" Padding="2,0">
+          <Border x:Name="PART_ThumbPill"
+                  Background="{TemplateBinding Background}"
+                  CornerRadius="4" />
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="Thumb.scrollbar-thumb.horizontal">
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="Transparent" Padding="0,2">
+          <Border x:Name="PART_ThumbPill"
+                  Background="{TemplateBinding Background}"
+                  CornerRadius="4" />
+        </Border>
       </ControlTemplate>
     </Setter>
   </Style>
