@@ -70,9 +70,26 @@ namespace AssetsManager.Utils
         public int PbeStatusFrequency { get; set; }
         public int NewsUpdateFrequency { get; set; }
 
-        public string LolPbeDirectory { get; set; }
-        public string LolLiveDirectory { get; set; }
-        public string DefaultExtractedSelectDirectory { get; set; }
+        private string _lolPbeDirectory;
+        public string LolPbeDirectory
+        {
+            get => _lolPbeDirectory;
+            set => SetProperty(ref _lolPbeDirectory, value);
+        }
+
+        private string _lolLiveDirectory;
+        public string LolLiveDirectory
+        {
+            get => _lolLiveDirectory;
+            set => SetProperty(ref _lolLiveDirectory, value);
+        }
+
+        private string _defaultExtractedSelectDirectory;
+        public string DefaultExtractedSelectDirectory
+        {
+            get => _defaultExtractedSelectDirectory;
+            set => SetProperty(ref _defaultExtractedSelectDirectory, value);
+        }
         public string LastPbeStatusMessage { get; set; }
         public string LastPbeCheckTime { get; set; }
         public PreferredClient PreferredClient { get; set; } = PreferredClient.PBE;
@@ -159,12 +176,15 @@ namespace AssetsManager.Utils
         public event PropertyChangedEventHandler PropertyChanged;
         public event EventHandler ConfigurationSaved;
 
-        private void SetGroundLogoProperty<T>(ref T field, T value, [CallerMemberName] string propertyName = null)
+        private void SetProperty<T>(ref T field, T value, [CallerMemberName] string propertyName = null)
         {
             if (EqualityComparer<T>.Default.Equals(field, value)) return;
             field = value;
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
         }
+
+        private void SetGroundLogoProperty<T>(ref T field, T value, [CallerMemberName] string propertyName = null)
+            => SetProperty(ref field, value, propertyName);
 
         private const string ConfigFilePath = "config.json";
         private static readonly SemaphoreSlim _saveSemaphore = new SemaphoreSlim(1, 1);
@@ -474,6 +494,7 @@ namespace AssetsManager.Utils
             ApiSettings = defaultSettings.ApiSettings;
             SyncHashesWithCDTB = defaultSettings.SyncHashesWithCDTB;
             // Preserve the last recorded local catalog sizes.
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(string.Empty));
         }
     }
 
