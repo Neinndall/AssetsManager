@@ -35,7 +35,8 @@ namespace AssetsManager.Views.Settings
                 SuggestedStartLocation = startLocation
             });
 
-            return folders.FirstOrDefault()?.Path?.LocalPath;
+            var folder = folders.FirstOrDefault();
+            return folder?.TryGetLocalPath() ?? folder?.Path?.LocalPath;
         }
 
         private async void BtnBrowsePbe_Click(object sender, RoutedEventArgs e)
@@ -98,7 +99,8 @@ namespace AssetsManager.Views.Settings
                 }
             });
 
-            var path = files.FirstOrDefault()?.Path?.LocalPath;
+            var file = files.FirstOrDefault();
+            var path = file?.TryGetLocalPath() ?? file?.Path?.LocalPath;
             if (!string.IsNullOrEmpty(path))
             {
                 ViewModel.Settings.CustomGroundLogoPath = path;

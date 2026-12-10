@@ -132,6 +132,16 @@ namespace AssetsManager.Services.Hashes.Guessers.Game
                         CheckBinPath($"assets/{path}");
                         CheckBinPath($"data/{path}");
                     }
+                    else if (path.StartsWith("loadouts/tftdamageskins/", StringComparison.OrdinalIgnoreCase) ||
+                             path.StartsWith("loadouts/tftzoomskins/", StringComparison.OrdinalIgnoreCase))
+                    {
+                        ProbeTftLoadoutBinFamily(engine, path, sourceWadPath, sourceChunkHash);
+                    }
+                    else if (path.StartsWith("data/characters/pet", StringComparison.OrdinalIgnoreCase) ||
+                             path.StartsWith("assets/characters/pet", StringComparison.OrdinalIgnoreCase))
+                    {
+                        ProbePetThemeCandidates(engine, path, sourceWadPath, sourceChunkHash);
+                    }
                     else if (path.StartsWith("shaders/", StringComparison.OrdinalIgnoreCase) ||
                              path.StartsWith("assets/shaders/", StringComparison.OrdinalIgnoreCase) ||
                              path.StartsWith("data/shaders/", StringComparison.OrdinalIgnoreCase))
@@ -680,27 +690,43 @@ namespace AssetsManager.Services.Hashes.Guessers.Game
                     if (stem.Length > 0 && !stem.All(char.IsDigit))
                         tftLoadoutStems.Add(stem.ToLowerInvariant());
                 }
+                else if (p.StartsWith("data/characters/petchibi", StringComparison.OrdinalIgnoreCase) &&
+                         p.Contains("/animations/", StringComparison.OrdinalIgnoreCase) &&
+                         p.EndsWith(".bin", StringComparison.OrdinalIgnoreCase))
+                {
+                    int charStart = "data/characters/pet".Length;
+                    int animIdx = p.IndexOf("/animations/", charStart, StringComparison.OrdinalIgnoreCase);
+                    if (animIdx > charStart)
+                    {
+                        string chibiName = p[charStart..animIdx];
+                        string theme = Path.GetFileNameWithoutExtension(p);
+                        if (!string.IsNullOrEmpty(theme) &&
+                            !theme.Equals("base", StringComparison.OrdinalIgnoreCase) &&
+                            !theme.StartsWith("skin", StringComparison.OrdinalIgnoreCase))
+                        {
+                            tftLoadoutStems.Add($"{chibiName}_{theme}".ToLowerInvariant());
+                        }
+                    }
+                }
+                else if (p.StartsWith("assets/characters/petchibi", StringComparison.OrdinalIgnoreCase) &&
+                         p.Contains("/hud/icon_chibi", StringComparison.OrdinalIgnoreCase))
+                {
+                    int iconIdx = p.LastIndexOf("/icon_", StringComparison.OrdinalIgnoreCase);
+                    if (iconIdx >= 0)
+                    {
+                        string file = Path.GetFileNameWithoutExtension(p[(iconIdx + 6)..]);
+                        string[] parts = file.Split('_', StringSplitOptions.RemoveEmptyEntries);
+                        if (parts.Length >= 2)
+                            tftLoadoutStems.Add($"{parts[0]}_{parts[1]}".ToLowerInvariant());
+                    }
+                }
             }
-
-            string[] tftRootDirs = { "loadouts/", "global/loadouts/", "data/loadouts/", "assets/loadouts/" };
-            string[] tftTemplates =
-            {
-                "{0}.vfxdefinition.bin",
-                "{0}.resourcebin.bin",
-                "{0}_tier1.resourcebin.bin",
-                "{0}_tier2.resourcebin.bin",
-                "{0}_tier3.resourcebin.bin",
-                "{0}_tier1.cutscene.bin",
-                "{0}_tier2.cutscene.bin",
-                "{0}_tier3.cutscene.bin",
-                "{0}.cutscene.bin"
-            };
 
             foreach (string stem in tftLoadoutStems)
             {
-                foreach (string root in tftRootDirs)
+                foreach (string root in TftLoadoutRootDirs)
                 {
-                    foreach (string tpl in tftTemplates)
+                    foreach (string tpl in TftLoadoutBinTemplates)
                     {
                         yield return $"{root}tftdamageskins/{string.Format(CultureInfo.InvariantCulture, tpl, stem)}";
                         yield return $"{root}tftzoomskins/{string.Format(CultureInfo.InvariantCulture, tpl, stem)}";
@@ -729,10 +755,130 @@ namespace AssetsManager.Services.Hashes.Guessers.Game
 						
 
 
+        private static readonly string[] TftLoadoutRootDirs = { "loadouts/", "global/loadouts/", "data/loadouts/", "assets/loadouts/" };
+        private static readonly string[] TftLoadoutBinTemplates =
+        {
+            "{0}.vfxdefinition.bin",
+            "{0}.resourcebin.bin",
+            "{0}_tier1.resourcebin.bin",
+            "{0}_tier2.resourcebin.bin",
+            "{0}_tier3.resourcebin.bin",
+            "{0}_tier1.cutscene.bin",
+            "{0}_tier2.cutscene.bin",
+            "{0}_tier3.cutscene.bin",
+            "{0}.cutscene.bin"
+        };
+
+        private void ProbeTftLoadoutBinFamily(HashGuessEngine engine, string path, string sourceWadPath, ulong sourceChunkHash)
+        {
+            const string dmgPrefix = "loadouts/tftdamageskins/";
+            const string zoomPrefix = "loadouts/tftzoomskins/";
+            string kind;
+            string rest;
+            if (path.StartsWith(dmgPrefix, StringComparison.OrdinalIgnoreCase))
+            {
+                kind = "tftdamageskins";
+                rest = path[dmgPrefix.Length..];
+            }
+            else if (path.StartsWith(zoomPrefix, StringComparison.OrdinalIgnoreCase))
+            {
+                kind = "tftzoomskins";
+                rest = path[zoomPrefix.Length..];
+            }
+            else
+            {
+                return;
+            }
+
+            int slash = rest.IndexOf('/');
+            string stem = slash > 0 ? rest[..slash] : rest;
+            int dot = stem.IndexOf('.');
+            if (dot > 0) stem = stem[..dot];
+            if (string.IsNullOrWhiteSpace(stem) || stem.All(char.IsDigit)) return;
+
+            stem = stem.ToLowerInvariant();
+            foreach (string root in TftLoadoutRootDirs)
+            {
+                foreach (string tpl in TftLoadoutBinTemplates)
+                {
+                    Check(engine, $"{root}{kind}/{string.Format(CultureInfo.InvariantCulture, tpl, stem)}", HashGuessStrategy.BinEntry, sourceWadPath, sourceChunkHash);
+                }
+            }
+        }
+
+        private static readonly string[] CommonPetTextureParts =
+        {
+            "props", "prop", "eye", "eyes", "body", "weapon", "hat", "wings", "tail", "cape", "hair", "face", "outfit"
+        };
+
+        private void ProbePetThemeCandidates(HashGuessEngine engine, string path, string sourceWadPath, ulong sourceChunkHash)
+        {
+            if (engine.RemainingUnknownCount == 0) return;
+
+            // 1. data/characters/pet<name>/animations/<theme>.bin -> Chibi TFT loadout BINs + pet theme textures
+            const string dataPetPrefix = "data/characters/pet";
+            if (path.StartsWith(dataPetPrefix, StringComparison.OrdinalIgnoreCase) &&
+                path.EndsWith(".bin", StringComparison.OrdinalIgnoreCase))
+            {
+                int animIdx = path.IndexOf("/animations/", dataPetPrefix.Length, StringComparison.OrdinalIgnoreCase);
+                if (animIdx > dataPetPrefix.Length)
+                {
+                    string shortName = path[dataPetPrefix.Length..animIdx].ToLowerInvariant();
+                    string petName = "pet" + shortName;
+                    string theme = Path.GetFileNameWithoutExtension(path).ToLowerInvariant();
+                    if (!string.IsNullOrEmpty(theme) &&
+                        !theme.Equals("base", StringComparison.OrdinalIgnoreCase) &&
+                        !theme.StartsWith("skin", StringComparison.OrdinalIgnoreCase))
+                    {
+                        if (shortName.StartsWith("chibi", StringComparison.OrdinalIgnoreCase))
+                        {
+                            ProbeTftLoadoutBinFamily(engine, $"loadouts/tftdamageskins/{shortName}_{theme}", sourceWadPath, sourceChunkHash);
+                        }
+
+                        Check(engine, $"assets/characters/{petName}/themes/{theme}/{petName}_{theme}_tx_cm.tex", HashGuessStrategy.CharacterTemplate, sourceWadPath, sourceChunkHash);
+                        Check(engine, $"assets/characters/{petName}/themes/{theme}/{petName}_{theme}_{theme}_tx_cm.tex", HashGuessStrategy.CharacterTemplate, sourceWadPath, sourceChunkHash);
+                        Check(engine, $"assets/characters/{petName}/themes/{theme}/pet_{shortName}_{theme}_tx_cm.tex", HashGuessStrategy.CharacterTemplate, sourceWadPath, sourceChunkHash);
+                        foreach (string part in CommonPetTextureParts)
+                        {
+                            Check(engine, $"assets/characters/{petName}/themes/{theme}/pet_{shortName}_{part}_{theme}_tx_cm.tex", HashGuessStrategy.CharacterTemplate, sourceWadPath, sourceChunkHash);
+                            Check(engine, $"assets/characters/{petName}/themes/{theme}/{petName}_{theme}_{part}_tx_cm.tex", HashGuessStrategy.CharacterTemplate, sourceWadPath, sourceChunkHash);
+                        }
+                    }
+                }
+                return;
+            }
+
+            // 2. assets/characters/pet<name>/themes/<theme>/... -> underscore pet_<name>_<part>_<theme>_tx_cm.tex
+            const string assetPetPrefix = "assets/characters/pet";
+            if (path.StartsWith(assetPetPrefix, StringComparison.OrdinalIgnoreCase))
+            {
+                int themesIdx = path.IndexOf("/themes/", assetPetPrefix.Length, StringComparison.OrdinalIgnoreCase);
+                if (themesIdx > assetPetPrefix.Length)
+                {
+                    string shortName = path[assetPetPrefix.Length..themesIdx].ToLowerInvariant();
+                    string petName = "pet" + shortName;
+                    string rest = path[(themesIdx + "/themes/".Length)..];
+                    int slash = rest.IndexOf('/');
+                    string theme = (slash > 0 ? rest[..slash] : rest).ToLowerInvariant();
+                    if (!string.IsNullOrEmpty(theme) && !theme.Equals("base", StringComparison.OrdinalIgnoreCase))
+                    {
+                        Check(engine, $"assets/characters/{petName}/themes/{theme}/pet_{shortName}_{theme}_tx_cm.tex", HashGuessStrategy.CharacterTemplate, sourceWadPath, sourceChunkHash);
+                        Check(engine, $"assets/characters/{petName}/themes/{theme}/{petName}_{theme}_{theme}_tx_cm.tex", HashGuessStrategy.CharacterTemplate, sourceWadPath, sourceChunkHash);
+                        foreach (string part in CommonPetTextureParts)
+                        {
+                            Check(engine, $"assets/characters/{petName}/themes/{theme}/pet_{shortName}_{part}_{theme}_tx_cm.tex", HashGuessStrategy.CharacterTemplate, sourceWadPath, sourceChunkHash);
+                            Check(engine, $"assets/characters/{petName}/themes/{theme}/{petName}_{theme}_{part}_tx_cm.tex", HashGuessStrategy.CharacterTemplate, sourceWadPath, sourceChunkHash);
+                        }
+                    }
+                }
+            }
+        }
+
         private static readonly string[] CanonicalMaterialRoles =
         {
             "", "_mask", "_scroll", "_scrollmask", "_flowmap", "_matcap",
-            "_bloom", "_bloommask", "_bloom_mask", "_outline", "_outlinemask", "_outline_mask",
+            "_bloom", "_bloommask", "_bloom_mask", "_bloom_mask2", "_outline", "_outlinemask", "_outline_mask",
+            "_corruptgradient", "_corruptgradient2", "_corruptgradient3",
             "_colormask", "_color_mask", "_screenspace_mask", "_screenspacemask",
             "_distortion", "_pattern", "_lut", "_flipbook", "_pattern01", "_pattern02", "_deformmask", "_rma"
         };
@@ -816,13 +962,25 @@ namespace AssetsManager.Services.Hashes.Guessers.Game
                     })
                     .Where(s => !string.IsNullOrWhiteSpace(s));
 
-            foreach (string stem in iconStems.Concat(extraStems).Distinct(StringComparer.OrdinalIgnoreCase))
+            foreach (string rawStem in iconStems.Concat(extraStems).Distinct(StringComparer.OrdinalIgnoreCase))
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 if (engine.RemainingUnknownCount == 0) break;
-                Check(engine, $"assets/items/icons2d/{stem}_jade.tex", HashGuessStrategy.BinEntry, sourceWadPath, sourceChunkHash);
-                Check(engine, $"assets/items/icons2d/{stem}.tex", HashGuessStrategy.ImageExtensionVariant, sourceWadPath, sourceChunkHash);
-                Check(engine, $"assets/items/icons2d/{stem}.dds", HashGuessStrategy.ImageExtensionVariant, sourceWadPath, sourceChunkHash);
+                Check(engine, $"assets/items/icons2d/{rawStem}_jade.tex", HashGuessStrategy.BinEntry, sourceWadPath, sourceChunkHash);
+                Check(engine, $"assets/items/icons2d/{rawStem}.tex", HashGuessStrategy.ImageExtensionVariant, sourceWadPath, sourceChunkHash);
+                Check(engine, $"assets/items/icons2d/{rawStem}.dds", HashGuessStrategy.ImageExtensionVariant, sourceWadPath, sourceChunkHash);
+
+                string stripped = null;
+                if (rawStem.EndsWith("_small", StringComparison.OrdinalIgnoreCase) && rawStem.Length > 6)
+                    stripped = rawStem[..^6];
+                else if (rawStem.EndsWith("_large", StringComparison.OrdinalIgnoreCase) && rawStem.Length > 6)
+                    stripped = rawStem[..^6];
+
+                if (stripped != null)
+                {
+                    Check(engine, $"assets/items/icons2d/{stripped}.tex", HashGuessStrategy.ImageExtensionVariant, sourceWadPath, sourceChunkHash);
+                    Check(engine, $"assets/items/icons2d/{stripped}.dds", HashGuessStrategy.ImageExtensionVariant, sourceWadPath, sourceChunkHash);
+                }
             }
         }
 
@@ -2064,17 +2222,37 @@ namespace AssetsManager.Services.Hashes.Guessers.Game
             var directTargets = new HashSet<ulong>();
             var roles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var rawSubmeshes = new HashSet<string>(StringComparer.Ordinal);
+            var parentSkinRefs = new HashSet<(string Folder, string Skin)>();
 
             var meshRoots = tree.Objects.Values.SelectMany(obj => obj.Properties.Values)
                 .Concat(tree.DataOverrides.Select(overrideData => overrideData.Property));
             foreach (BinTreeStruct mesh in meshRoots.SelectMany(root => FindProperties(root, SkinMeshPropertiesHash))
                          .OfType<BinTreeStruct>().Where(mesh => mesh.ClassHash == SkinMeshClassHash))
             {
+                if (mesh.Properties.TryGetValue(DirectTextureHash, out BinTreeProperty meshTextureProp) &&
+                    meshTextureProp is BinTreeWadChunkLink meshDirectLink &&
+                    meshDirectLink.Value != 0 && engine.UnknownHashes.Contains(meshDirectLink.Value))
+                {
+                    directTargets.Add(meshDirectLink.Value);
+                }
+
                 foreach (BinTreeString hideProp in mesh.Properties.Values.OfType<BinTreeString>())
                 {
-                    if (hideProp.NameHash == 0 || string.IsNullOrWhiteSpace(hideProp.Value) ||
-                        hideProp.Value.Contains('/') || hideProp.Value.Contains('\\'))
+                    if (hideProp.NameHash == 0 || string.IsNullOrWhiteSpace(hideProp.Value))
                         continue;
+                    if (hideProp.Value.Contains('/') || hideProp.Value.Contains('\\'))
+                    {
+                        string normRef = NormalizePath(hideProp.Value);
+                        Match parentMatch = SkinPathRegex.Match(normRef);
+                        if (parentMatch.Success)
+                        {
+                            string pChamp = parentMatch.Groups["champ"].Value.ToLowerInvariant();
+                            string pSkin = parentMatch.Groups["skin"].Value.ToLowerInvariant();
+                            if (!pSkin.Equals(skinFile, StringComparison.OrdinalIgnoreCase))
+                                parentSkinRefs.Add(($"assets/characters/{pChamp}/skins/{pSkin}", pSkin));
+                        }
+                        continue;
+                    }
                     foreach (string subToken in hideProp.Value.Split(new[] { ' ', ',' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
                     {
                         if (subToken.StartsWith("Genre", StringComparison.OrdinalIgnoreCase))
@@ -2128,17 +2306,36 @@ namespace AssetsManager.Services.Hashes.Guessers.Game
             }
 
             combinedRoles.RemoveWhere(string.IsNullOrWhiteSpace);
-            if (combinedRoles.Count == 0) return;
+            if (combinedRoles.Count == 0 && directTargets.Count == 0) return;
 
             var stems = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { $"{champ}_{skinFile}" };
+            string wadOwner = string.IsNullOrEmpty(sourceWadPath)
+                ? string.Empty
+                : Path.GetFileNameWithoutExtension(Path.GetFileNameWithoutExtension(sourceWadPath)).ToLowerInvariant();
+            if (!string.IsNullOrEmpty(wadOwner) &&
+                !wadOwner.Equals(champ, StringComparison.OrdinalIgnoreCase) &&
+                champ.StartsWith(wadOwner, StringComparison.OrdinalIgnoreCase))
+            {
+                stems.Add($"{wadOwner}_{skinFile}");
+            }
             if (SkinFolderStems.TryGetValue(assetFolder, out HashSet<string> folderStems))
                 stems.UnionWith(folderStems);
+            foreach (var (parentFolder, parentSkin) in parentSkinRefs)
+            {
+                if (!SkinFolderStems.TryGetValue(parentFolder, out HashSet<string> parentStems)) continue;
+                foreach (string parentStem in parentStems)
+                {
+                    if (parentStem.Contains(parentSkin, StringComparison.OrdinalIgnoreCase))
+                        stems.Add(parentStem.Replace(parentSkin, skinFile, StringComparison.OrdinalIgnoreCase));
+                }
+            }
 
             string patchDecoration = skinFile.StartsWith("skin", StringComparison.OrdinalIgnoreCase)
                 ? $".skins_{champ}_{skinFile}"
                 : null;
             bool includeDistortion = samplerRoles.Contains("distortion") || samplerRoles.Contains("distort");
             bool includeBloom = samplerRoles.Contains("bloom") || samplerRoles.Contains("bloom_mask") || samplerRoles.Contains("bloommask");
+            bool includeIridescent = samplerRoles.Contains("iridescent") || samplerRoles.Contains("iridescenttex");
             bool includePattern = samplerRoles.Contains("pattern") || samplerRoles.Contains("pattern_01") || samplerRoles.Contains("pattern01");
             bool trimHeavyVariants = combinedRoles.Count > 300;
 
@@ -2152,7 +2349,17 @@ namespace AssetsManager.Services.Hashes.Guessers.Game
                 Encoding.UTF8.GetBytes("_mask_tx_cm.tex")
             };
             if (includeDistortion) baseSuffixList.Add(Encoding.UTF8.GetBytes("_distortion.tex"));
-            if (includeBloom) baseSuffixList.Add(Encoding.UTF8.GetBytes("_bloom_mask.tex"));
+            if (includeBloom)
+            {
+                baseSuffixList.Add(Encoding.UTF8.GetBytes("_bloom_mask.tex"));
+                baseSuffixList.Add(Encoding.UTF8.GetBytes("_bloom_mask2.tex"));
+            }
+            if (includeIridescent)
+            {
+                baseSuffixList.Add(Encoding.UTF8.GetBytes("_corruptgradient.tex"));
+                baseSuffixList.Add(Encoding.UTF8.GetBytes("_corruptgradient2.tex"));
+                baseSuffixList.Add(Encoding.UTF8.GetBytes("_corruptgradient3.tex"));
+            }
             if (includePattern) baseSuffixList.Add(Encoding.UTF8.GetBytes("_pattern_tx_cm.tex"));
             byte[][] baseSuffixes = baseSuffixList.ToArray();
 
@@ -2198,6 +2405,26 @@ namespace AssetsManager.Services.Hashes.Guessers.Game
                 Probe(stemPrefix, "_tx_cm.tex"u8, ReadOnlySpan<byte>.Empty, ReadOnlySpan<byte>.Empty);
                 Probe(stemPrefix, "_tx_gm.tex"u8, ReadOnlySpan<byte>.Empty, ReadOnlySpan<byte>.Empty);
                 Probe(stemPrefix, "_mask_tx_cm.tex"u8, ReadOnlySpan<byte>.Empty, ReadOnlySpan<byte>.Empty);
+                if (includeBloom)
+                {
+                    Probe(stemPrefix, "_bloom_mask.tex"u8, ReadOnlySpan<byte>.Empty, ReadOnlySpan<byte>.Empty);
+                    Probe(stemPrefix, "_bloom_mask2.tex"u8, ReadOnlySpan<byte>.Empty, ReadOnlySpan<byte>.Empty);
+                }
+                if (includeIridescent)
+                {
+                    Probe(stemPrefix, "_corruptgradient.tex"u8, ReadOnlySpan<byte>.Empty, ReadOnlySpan<byte>.Empty);
+                    Probe(stemPrefix, "_corruptgradient2.tex"u8, ReadOnlySpan<byte>.Empty, ReadOnlySpan<byte>.Empty);
+                    Probe(stemPrefix, "_corruptgradient3.tex"u8, ReadOnlySpan<byte>.Empty, ReadOnlySpan<byte>.Empty);
+                    if (!string.IsNullOrEmpty(wadOwner) &&
+                        !wadOwner.Equals(champ, StringComparison.OrdinalIgnoreCase) &&
+                        champ.StartsWith(wadOwner, StringComparison.OrdinalIgnoreCase))
+                    {
+                        byte[] ownerFolderStem = Encoding.UTF8.GetBytes($"assets/characters/{wadOwner}/skins/{skinFile}/{lowStem}");
+                        Probe(ownerFolderStem, "_corruptgradient.tex"u8, ReadOnlySpan<byte>.Empty, ReadOnlySpan<byte>.Empty);
+                        Probe(ownerFolderStem, "_corruptgradient2.tex"u8, ReadOnlySpan<byte>.Empty, ReadOnlySpan<byte>.Empty);
+                        Probe(ownerFolderStem, "_corruptgradient3.tex"u8, ReadOnlySpan<byte>.Empty, ReadOnlySpan<byte>.Empty);
+                    }
+                }
                 Probe(stemPrefix, "_goldfresnelmasks.tex"u8, ReadOnlySpan<byte>.Empty, ReadOnlySpan<byte>.Empty);
 
                 byte[] stemWithUnderscore = Encoding.UTF8.GetBytes($"{assetFolder}/{lowStem}_");

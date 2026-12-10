@@ -69,7 +69,7 @@ namespace AssetsManager.Views.Controls.Explorer
         private string _currentMode = "PBE";
         private string _previousSourceMode = "PBE";
         private bool _isBackupMode;
-        private bool _isBackupSortingEnabled;
+        private bool _isBackupSortingEnabled = true;
         private string _backupJsonPath;
         private string _newLolPath;
         private string _oldLolPath;
@@ -489,7 +489,12 @@ namespace AssetsManager.Views.Controls.Explorer
 
         private void UpdateBackupSortIcon()
         {
-            IconBackupSort.Foreground = new SolidColorBrush(Color.Parse(_isBackupSortingEnabled ? "#2DD4BF" : "#94A3B8"));
+            IconBackupSort.Kind = _isBackupSortingEnabled
+                ? MaterialIconKind.FileTree
+                : MaterialIconKind.FormatListBulleted;
+            ToolTip.SetTip(BtnToggleBackupSort, _isBackupSortingEnabled
+                ? "Folder Tree view (click to switch to Flat List)"
+                : "Flat List view (click to switch to Folder Tree)");
         }
 
         private async void ExitResultMode_Click(object sender, RoutedEventArgs e)
@@ -904,18 +909,21 @@ namespace AssetsManager.Views.Controls.Explorer
                 });
                 if (folders.Count == 0) return;
 
-                dest = folders[0].Path.LocalPath;
+                dest = folders[0].TryGetLocalPath() ?? folders[0].Path.LocalPath;
             }
 
+            bool preserveFolderStructure = _isBackupMode
+                ? _isBackupSortingEnabled
+                : (AppSettings?.OrganizeExtractedAssets ?? true);
             var ct = TaskCancellationManager.PrepareNewOperation();
             try
             {
                 if (smart)
-                    await ExtractionService.SaveNodesAsync(nodes, dest, RootNodes, _currentRootPath, ct);
+                    await ExtractionService.SaveNodesAsync(nodes, dest, RootNodes, _currentRootPath, ct, preserveFolderStructure: preserveFolderStructure);
                 else
-                    await ExtractionService.ExtractNodesAsync(nodes, dest, RootNodes, _currentRootPath, ct);
+                    await ExtractionService.ExtractNodesAsync(nodes, dest, RootNodes, _currentRootPath, ct, preserveFolderStructure: preserveFolderStructure);
 
-                string label = nodes.Count == 1 ? $"'{nodes[0].Name}'" : $"{nodes.Count} items";
+                string label = nodes.Count == 1 ? nodes[0].Name : $"{nodes.Count} items";
                 string destName = Path.GetFileName(dest.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
                 if (string.IsNullOrEmpty(destName)) destName = dest;
                 LogService?.LogInteractiveSuccess($"Exported {label} to {destName}.", dest, destName);

@@ -1,3 +1,29 @@
+AssetsManager - League of Legends | v4.2.0.3
+
+HOTFIX UPDATE
+This hotfix restores 3D Studio ground textures, animation clip and spell playback, and timeline readout stability, brings back native Windows desktop notifications and taskbar restore when minimized to the system tray, fixes Settings Browse pickers and scrollbar track clicking, defaults Explorer comparison results to Folder Tree view with folder-structure-aware exports, and expands Hash Guessing Lab coverage and table polish.
+
+Improvements
+  - Explorer / Respected the Folder Tree / Flat List view mode when exporting comparison results and the Settings folder-structure toggle when exporting from PBE, LIVE, or Local sources.
+  - Explorer / Removed repetitive status badges from the comparison tree, keeping status folders and color-coded names.
+  - Explorer / Defaulted comparison backup results to Folder Tree view with a clearer dynamic toggle button to switch between Folder Tree and Flat List.
+  - Hash Guessing Lab / Compacted the results table (11px monospace, tighter columns, removed redundant Domain column), enabled column reordering and full-path tooltips, and added a bottom selection bar with quick Copy Path and Copy Hash actions.
+  - Hash Guessing Lab / Removed the redundant GREP completion log from the Output Console.
+  - Hash Guessing Lab / Expanded GAME GrepWad with AutoAtlas item icon stem normalization, TFT damage-skin loadout BIN family probing (including Chibi themes), iridescent/bloom material gradient variants, direct root SkinMesh textures, parent-skin stem projection, and Pet theme/part texture templates.
+
+Bug Fixes
+  - Notifications / Restored native Windows desktop notifications when minimized to the system tray for PBE status, Asset Tracker, Asset Watcher, Riot News, and update alerts.
+  - System Tray / Fixed clicking the pinned taskbar icon not restoring the window when minimized to the system tray.
+  - Output Console / Fixed extra spacing around clickable file links and removed redundant quotes in Explorer export logs.
+  - UI / Fixed clicking the empty scrollbar track not scrolling and widened the clickable area of slim scrollbars.
+  - Settings / Fixed Browse buttons in Default Paths not updating the text fields after selecting a folder.
+  - 3D Studio / Prevented the timeline time readout from disappearing when toggling Play and Pause.
+  - 3D Studio / Fixed animation clips, spells, and bind pose failing to play when selected.
+  - 3D Studio / Restored the bundled ground texture in the viewport instead of rendering a solid dark plane.
+  - Hash Guessing Lab / Fixed a race condition where late progress callbacks could overwrite the completed status and leave the indeterminate progress bar animating after a strategy finished.
+
+>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
+
 AssetsManager - League of Legends | v4.2.0.2
 
 HOTFIX UPDATE

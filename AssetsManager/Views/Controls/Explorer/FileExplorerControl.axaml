@@ -49,15 +49,21 @@
         <Button x:Name="BtnToggleBackupSort"
                 Grid.Column="3"
                 Classes="ghost"
-                Padding="4,2"
+                Cursor="Hand"
+                Padding="5,3"
                 Margin="4,0,0,0"
+                CornerRadius="4"
+                Background="#262DD4BF"
+                BorderBrush="#552DD4BF"
+                BorderThickness="1"
                 Click="ToggleBackupSort_Click"
-                ToolTip.Tip="Group by Diff Status (New / Modified / Removed / Renamed)">
-          <icons:MaterialIcon x:Name="IconBackupSort" Kind="FolderMultipleOutline" Width="13" Height="13" Foreground="#94A3B8" />
+                ToolTip.Tip="Folder Tree view (click to switch to Flat List)">
+          <icons:MaterialIcon x:Name="IconBackupSort" Kind="FileTree" Width="13" Height="13" Foreground="#2DD4BF" />
         </Button>
         <Button x:Name="BtnExitResultMode"
                 Grid.Column="4"
                 Classes="ghost"
+                Cursor="Hand"
                 Padding="4,2"
                 Margin="2,0,0,0"
                 Click="ExitResultMode_Click"
@@ -184,7 +190,7 @@
         </TreeView.Styles>
         <TreeView.ItemTemplate>
           <TreeDataTemplate DataType="models:FileSystemNodeModel" ItemsSource="{Binding Children}">
-            <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,1,6,1" Background="Transparent" DoubleTapped="TreeNode_DoubleTapped">
+            <Grid ColumnDefinitions="Auto,*" Margin="0,1,6,1" Background="Transparent" DoubleTapped="TreeNode_DoubleTapped">
               <Grid.ContextMenu>
                 <ContextMenu Opening="TreeNodeContextMenu_Opening">
                   <MenuItem Header="View Changes" Tag="ViewChanges" Click="CtxViewChanges_Click">
@@ -262,20 +268,6 @@
                 <Run Text="{Binding Match}" Foreground="#38BDF8" FontWeight="Bold" />
                 <Run Text="{Binding PostMatch}" />
               </TextBlock>
-
-              <!-- Semantic Diff Status Pill (Backup / Result mode) -->
-              <Border Grid.Column="2"
-                      IsVisible="{Binding HasStatusBadge}"
-                      Background="{Binding StatusBadgeBackground}"
-                      CornerRadius="4"
-                      Padding="5,1"
-                      Margin="6,0,0,0"
-                      VerticalAlignment="Center">
-                <TextBlock Text="{Binding StatusBadgeText}"
-                           Foreground="{Binding StatusBadgeForeground}"
-                           FontSize="9"
-                           FontWeight="Bold" />
-              </Border>
             </Grid>
           </TreeDataTemplate>
         </TreeView.ItemTemplate>

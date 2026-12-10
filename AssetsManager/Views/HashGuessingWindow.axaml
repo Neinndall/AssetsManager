@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:icons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
              xmlns:models="clr-namespace:AssetsManager.Views.Models.Hashes"
+             xmlns:views="clr-namespace:AssetsManager.Views"
              x:Class="AssetsManager.Views.HashGuessingWindow">
 
   <Grid RowDefinitions="Auto,*">
@@ -31,7 +32,7 @@
             <Button x:Name="BtnDomainRst" Classes="pill" Content="RST" Tag="3" Click="DomainButton_Click" />
           </StackPanel>
 
-          <ComboBox x:Name="ScopeSelector" Width="118" SelectedIndex="0" SelectionChanged="ScopeSelector_SelectionChanged">
+          <ComboBox x:Name="ScopeSelector" Width="136" SelectedIndex="0" SelectionChanged="ScopeSelector_SelectionChanged">
             <ComboBoxItem Content="All Unknowns" />
             <ComboBoxItem Content="Current Patch" />
           </ComboBox>
@@ -47,7 +48,7 @@
     </Border>
 
     <!-- MAIN 2-COLUMN WORKBENCH -->
-    <Grid Grid.Row="1" ColumnDefinitions="360,6,*" Margin="4,0,4,0">
+    <Grid Grid.Row="1" ColumnDefinitions="300,6,*" Margin="4,0,4,0">
       <!-- LEFT: ALGORITHM CATALOG + SUB-METHODS + RUN BUTTON -->
       <Border Grid.Column="0" Classes="panel" Padding="12">
         <Grid RowDefinitions="Auto,*,Auto,Auto">
@@ -173,7 +174,7 @@
 
       <!-- RIGHT: LIVE EXECUTION PROGRESS + RESOLVED MATCHES TABLE -->
       <Border Grid.Column="2" Classes="panel" Padding="14">
-        <Grid RowDefinitions="Auto,Auto,*">
+        <Grid RowDefinitions="Auto,Auto,*,Auto">
           <!-- Execution Status & Progress -->
           <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,8">
             <TextBlock Grid.Column="0"
@@ -197,7 +198,7 @@
                        Maximum="100"
                        Value="{Binding ProgressValue}"
                        IsIndeterminate="{Binding IsProgressIndeterminate}"
-                       Margin="0,0,0,12" />
+                       Margin="0,0,0,10" />
 
           <!-- Results DataGrid -->
           <DataGrid x:Name="ResultsDataGrid"
@@ -206,15 +207,124 @@
                     IsReadOnly="True"
                     AutoGenerateColumns="False"
                     CanUserResizeColumns="True"
-                    CanUserSortColumns="True">
+                    CanUserReorderColumns="True"
+                    CanUserSortColumns="True"
+                    SelectionMode="Single"
+                    FontSize="11"
+                    RowHeight="26"
+                    SelectionChanged="ResultsDataGrid_SelectionChanged">
             <DataGrid.Columns>
-              <DataGridTextColumn Header="HASH" Binding="{Binding HashText}" Width="145" />
-              <DataGridTextColumn Header="RESOLVED PATH / VALUE" Binding="{Binding DisplayValue}" Width="*" />
-              <DataGridTextColumn Header="DOMAIN" Binding="{Binding DomainText}" Width="95" />
-              <DataGridTextColumn Header="STRATEGY" Binding="{Binding StrategyText}" Width="135" />
-              <DataGridTextColumn Header="SOURCE WAD" Binding="{Binding SourceWad}" Width="180" />
+              <DataGridTemplateColumn Header="HASH" Width="128" SortMemberPath="HashText">
+                <DataGridTemplateColumn.CellTemplate>
+                  <DataTemplate x:DataType="views:HashMatchDisplayRow">
+                    <TextBlock Text="{Binding HashText}"
+                               FontFamily="Cascadia Mono, Consolas, monospace"
+                               FontSize="11"
+                               Foreground="#94A3B8"
+                               VerticalAlignment="Center"
+                               Margin="8,0"
+                               TextTrimming="CharacterEllipsis"
+                               ToolTip.Tip="{Binding HashText}" />
+                  </DataTemplate>
+                </DataGridTemplateColumn.CellTemplate>
+              </DataGridTemplateColumn>
+
+              <DataGridTemplateColumn Header="RESOLVED PATH / VALUE" Width="*" MinWidth="280" SortMemberPath="DisplayValue">
+                <DataGridTemplateColumn.CellTemplate>
+                  <DataTemplate x:DataType="views:HashMatchDisplayRow">
+                    <TextBlock Text="{Binding DisplayValue}"
+                               FontFamily="Cascadia Mono, Consolas, monospace"
+                               FontSize="11"
+                               Foreground="#E2E8F0"
+                               VerticalAlignment="Center"
+                               Margin="8,0"
+                               TextTrimming="CharacterEllipsis"
+                               ToolTip.Tip="{Binding DisplayValue}" />
+                  </DataTemplate>
+                </DataGridTemplateColumn.CellTemplate>
+              </DataGridTemplateColumn>
+
+              <DataGridTemplateColumn Header="STRATEGY" Width="112" SortMemberPath="StrategyText">
+                <DataGridTemplateColumn.CellTemplate>
+                  <DataTemplate x:DataType="views:HashMatchDisplayRow">
+                    <TextBlock Text="{Binding StrategyText}"
+                               FontSize="11"
+                               Foreground="#94A3B8"
+                               VerticalAlignment="Center"
+                               Margin="8,0"
+                               TextTrimming="CharacterEllipsis"
+                               ToolTip.Tip="{Binding StrategyText}" />
+                  </DataTemplate>
+                </DataGridTemplateColumn.CellTemplate>
+              </DataGridTemplateColumn>
+
+              <DataGridTemplateColumn Header="SOURCE WAD" Width="140" SortMemberPath="SourceWad">
+                <DataGridTemplateColumn.CellTemplate>
+                  <DataTemplate x:DataType="views:HashMatchDisplayRow">
+                    <TextBlock Text="{Binding SourceWad}"
+                               FontSize="11"
+                               Foreground="#94A3B8"
+                               VerticalAlignment="Center"
+                               Margin="8,0"
+                               TextTrimming="CharacterEllipsis"
+                               ToolTip.Tip="{Binding SourceWad}" />
+                  </DataTemplate>
+                </DataGridTemplateColumn.CellTemplate>
+              </DataGridTemplateColumn>
             </DataGrid.Columns>
           </DataGrid>
+
+          <!-- Selected Match Full-Path Inspector Bar -->
+          <Border x:Name="SelectedMatchBar"
+                  Grid.Row="3"
+                  Classes="well"
+                  Padding="10,7"
+                  Margin="0,8,0,0"
+                  IsVisible="False">
+            <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
+              <SelectableTextBlock x:Name="TxtSelectedMatchPath"
+                                   Grid.Row="0"
+                                   Grid.Column="0"
+                                   FontFamily="Cascadia Mono, Consolas, monospace"
+                                   FontSize="11"
+                                   Foreground="#F1F5F9"
+                                   TextWrapping="Wrap"
+                                   VerticalAlignment="Center" />
+              <TextBlock x:Name="TxtSelectedMatchMeta"
+                         Grid.Row="1"
+                         Grid.Column="0"
+                         FontSize="10.5"
+                         Foreground="#64748B"
+                         Margin="0,3,0,0"
+                         TextTrimming="CharacterEllipsis" />
+              <StackPanel Grid.Row="0"
+                          Grid.RowSpan="2"
+                          Grid.Column="1"
+                          Orientation="Horizontal"
+                          Spacing="4"
+                          Margin="10,0,0,0"
+                          VerticalAlignment="Center">
+                <Button Classes="subtle"
+                        Padding="8,4"
+                        Click="CopySelectedPath_Click"
+                        ToolTip.Tip="Copy resolved path">
+                  <StackPanel Orientation="Horizontal" Spacing="5">
+                    <icons:MaterialIcon Kind="ContentCopy" Width="13" Height="13" Foreground="#38BDF8" />
+                    <TextBlock Text="Path" FontSize="11" VerticalAlignment="Center" />
+                  </StackPanel>
+                </Button>
+                <Button Classes="subtle"
+                        Padding="8,4"
+                        Click="CopySelectedHash_Click"
+                        ToolTip.Tip="Copy hash">
+                  <StackPanel Orientation="Horizontal" Spacing="5">
+                    <icons:MaterialIcon Kind="Pound" Width="13" Height="13" Foreground="#94A3B8" />
+                    <TextBlock Text="Hash" FontSize="11" VerticalAlignment="Center" />
+                  </StackPanel>
+                </Button>
+              </StackPanel>
+            </Grid>
+          </Border>
         </Grid>
       </Border>
     </Grid>

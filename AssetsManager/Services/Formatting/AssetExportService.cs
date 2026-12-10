@@ -119,7 +119,8 @@ namespace AssetsManager.Services.Formatting
             string currentRootPath,
             CancellationToken cancellationToken,
             Action<int, int, string> onProgress = null,
-            Action<string> onFileSaved = null)
+            Action<string> onFileSaved = null,
+            bool preserveFolderStructure = true)
         {
             int totalFiles = await CalculateTotalAsync(nodes, rootNodes, currentRootPath, cancellationToken);
             onProgress?.Invoke(0, totalFiles, null);
@@ -129,7 +130,9 @@ namespace AssetsManager.Services.Formatting
             {
                 cancellationToken.ThrowIfCancellationRequested();
 
-                string nodeDestination = ResolveNodeDestinationDirectory(node, destinationPath);
+                string nodeDestination = preserveFolderStructure
+                    ? ResolveNodeDestinationDirectory(node, destinationPath)
+                    : destinationPath;
 
                 await ExportAsync(node, nodeDestination, cancellationToken,
                     (path) =>
@@ -138,7 +141,8 @@ namespace AssetsManager.Services.Formatting
                         string fileName = Path.GetFileName(path);
                         onProgress?.Invoke(processedCount, totalFiles, fileName);
                         onFileSaved?.Invoke(path);
-                    });
+                    },
+                    preserveFolderStructure);
             }
 
             return processedCount;
@@ -149,7 +153,8 @@ namespace AssetsManager.Services.Formatting
             FileSystemNodeModel node,
             string destinationPath,
             CancellationToken cancellationToken,
-            Action<string> onFileSavedCallback = null)
+            Action<string> onFileSavedCallback = null,
+            bool preserveFolderStructure = true)
         {
             cancellationToken.ThrowIfCancellationRequested();
 
@@ -159,8 +164,16 @@ namespace AssetsManager.Services.Formatting
                 node.Type == NodeType.RealDirectory ||
                 node.Type == NodeType.AudioEvent)
             {
-                string cleanName = PathUtils.GetLogName(node.Name);
-                string currentDestinationPath = Path.Combine(destinationPath, PathUtils.SanitizeName(cleanName));
+                string currentDestinationPath;
+                if (preserveFolderStructure)
+                {
+                    string cleanName = PathUtils.GetLogName(node.Name);
+                    currentDestinationPath = Path.Combine(destinationPath, PathUtils.SanitizeName(cleanName));
+                }
+                else
+                {
+                    currentDestinationPath = destinationPath;
+                }
                 _directoriesCreator.CreateDirectory(currentDestinationPath);
 
                 // Ensure children are loaded
@@ -173,7 +186,7 @@ namespace AssetsManager.Services.Formatting
                 foreach (var child in node.Children)
                 {
                     cancellationToken.ThrowIfCancellationRequested();
-                    await ExportAsync(child, currentDestinationPath, cancellationToken, onFileSavedCallback);
+                    await ExportAsync(child, currentDestinationPath, cancellationToken, onFileSavedCallback, preserveFolderStructure);
                 }
                 return;
             }
@@ -294,7 +307,8 @@ namespace AssetsManager.Services.Formatting
             CancellationToken cancellationToken,
             Action<int, int, string> onProgress = null,
             Action<string> onFileSaved = null,
-            ExportFormats? formats = null)
+            ExportFormats? formats = null,
+            bool preserveFolderStructure = true)
         {
             var exportFormats = formats ?? ExportFormats.ExplorerSmart(AudioExportFormat.Ogg);
             int totalFiles = await CalculateTotalSmartAsync(nodes, rootNodes, currentRootPath, cancellationToken);
@@ -305,7 +319,9 @@ namespace AssetsManager.Services.Formatting
             {
                 cancellationToken.ThrowIfCancellationRequested();
 
-                string nodeDestination = ResolveNodeDestinationDirectory(node, destinationPath);
+                string nodeDestination = preserveFolderStructure
+                    ? ResolveNodeDestinationDirectory(node, destinationPath)
+                    : destinationPath;
 
                 await ExportSmartAsync(
                     node,
@@ -320,7 +336,8 @@ namespace AssetsManager.Services.Formatting
                         onProgress?.Invoke(processedCount, totalFiles, fileName);
                         onFileSaved?.Invoke(path);
                     },
-                    exportFormats);
+                    exportFormats,
+                    preserveFolderStructure);
             }
 
             return processedCount;
@@ -336,14 +353,23 @@ namespace AssetsManager.Services.Formatting
             string currentRootPath,
             CancellationToken cancellationToken,
             Action<string> onFileSavedCallback,
-            ExportFormats formats)
+            ExportFormats formats,
+            bool preserveFolderStructure = true)
         {
             cancellationToken.ThrowIfCancellationRequested();
 
             if (node.Type == NodeType.WadFile || node.Type == NodeType.VirtualDirectory || node.Type == NodeType.RealDirectory)
             {
-                string cleanName = PathUtils.GetLogName(node.Name);
-                string currentDestinationPath = Path.Combine(destinationPath, PathUtils.SanitizeName(cleanName));
+                string currentDestinationPath;
+                if (preserveFolderStructure)
+                {
+                    string cleanName = PathUtils.GetLogName(node.Name);
+                    currentDestinationPath = Path.Combine(destinationPath, PathUtils.SanitizeName(cleanName));
+                }
+                else
+                {
+                    currentDestinationPath = destinationPath;
+                }
                 _directoriesCreator.CreateDirectory(currentDestinationPath);
 
                 if (node.Children.Count == 1 && node.Children[0].Name == "Loading...")
@@ -355,7 +381,7 @@ namespace AssetsManager.Services.Formatting
                 foreach (var child in node.Children)
                 {
                     cancellationToken.ThrowIfCancellationRequested();
-                    await ExportSmartAsync(child, currentDestinationPath, rootNodes, currentRootPath, cancellationToken, onFileSavedCallback, formats);
+                    await ExportSmartAsync(child, currentDestinationPath, rootNodes, currentRootPath, cancellationToken, onFileSavedCallback, formats, preserveFolderStructure);
                 }
                 return;
             }

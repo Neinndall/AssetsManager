@@ -48,6 +48,7 @@ namespace AssetsManager.Views
         private bool _isLogMinimized;
         private double _lastLogHeight = 170;
         private TrayIcon _trayIcon;
+        private readonly WindowsTrayNotifier _trayNotifier = new();
         private string _activeModuleKey = "Home";
         private HashGuessingWindow _hashGuessingWindow;
         private ExplorerWindow _explorerWindow;
@@ -146,6 +147,7 @@ namespace AssetsManager.Views
             _updateCheckService.UpdatesFound += OnUpdatesFound;
 
             SetupTrayIcon();
+            Win32Properties.AddWndProcHookCallback(this, WndProcHook);
 
             KeyDown += MainWindow_KeyDown;
             PropertyChanged += MainWindow_PropertyChanged;
@@ -221,8 +223,18 @@ namespace AssetsManager.Views
                     };
                 }
 
+                string toastTitle = NotificationTitleResolver.ResolveToastTitle(message, category, title, newsItem);
+                if (!IsVisible)
+                {
+                    var hwnd = TryGetPlatformHandle()?.Handle ?? IntPtr.Zero;
+                    if (hwnd != IntPtr.Zero)
+                    {
+                        _trayNotifier.ShowBalloon(hwnd, toastTitle, message);
+                    }
+                }
+
                 _notificationService.AddNotification(
-                    title ?? "Update",
+                    !string.IsNullOrEmpty(title) ? title : toastTitle,
                     message,
                     NotificationType.Info,
                     onClick,
@@ -266,10 +278,41 @@ namespace AssetsManager.Views
             }
         }
 
+        private IntPtr WndProcHook(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+        {
+            if (msg == SingleInstance.WM_SHOW_APP)
+            {
+                Dispatcher.UIThread.Post(ShowAppFromTray);
+                handled = true;
+            }
+            else if (msg == WindowsTrayNotifier.WM_TRAY_BALLOON)
+            {
+                int code = unchecked((int)lParam.ToInt64()) & 0xFFFF;
+                if (code == WindowsTrayNotifier.NIN_BALLOONUSERCLICK)
+                {
+                    Dispatcher.UIThread.Post(() =>
+                    {
+                        _trayNotifier.Remove();
+                        ShowAppFromTray();
+                    });
+                    handled = true;
+                }
+                else if (code is WindowsTrayNotifier.NIN_BALLOONTIMEOUT or WindowsTrayNotifier.NIN_BALLOONHIDE)
+                {
+                    Dispatcher.UIThread.Post(_trayNotifier.Remove);
+                    handled = true;
+                }
+            }
+            return IntPtr.Zero;
+        }
+
         private void ShowAppFromTray()
         {
+            _trayNotifier.Remove();
             Show();
             WindowState = WindowState.Normal;
+            Topmost = true;
+            Topmost = false;
             Activate();
             if (_trayIcon != null) _trayIcon.IsVisible = false;
         }
@@ -349,9 +392,11 @@ namespace AssetsManager.Views
                 _viewerWindow = null;
             }
 
+            Win32Properties.RemoveWndProcHookCallback(this, WndProcHook);
             PropertyChanged -= MainWindow_PropertyChanged;
             _progressUIManager.Cleanup();
 
+            _trayNotifier.Dispose();
             if (_trayIcon != null)
             {
                 _trayIcon.IsVisible = false;
