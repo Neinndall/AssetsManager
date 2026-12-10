@@ -82,15 +82,14 @@
 
     <DataTemplate x:Key="PassCardExportTemplate" x:DataType="models:PassRewardModel">
       <Border Background="#111622" CornerRadius="11" ClipToBounds="True" Margin="5">
-        <Grid RowDefinitions="3,Auto,96,Auto">
-          <Border Grid.Row="0" Background="{Binding TierAccentBrush}" CornerRadius="11,11,0,0" />
-          <Grid Grid.Row="1" ColumnDefinitions="*,Auto" Margin="9,7,9,4">
+        <Grid RowDefinitions="Auto,96,Auto">
+          <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="9,10,9,4">
             <TextBlock Grid.Column="0" Text="{Binding Level}" FontSize="10.5" FontWeight="Bold" Foreground="#94A3B8" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
             <Border Grid.Column="1" Background="{Binding TierBadgeBackground}" BorderBrush="{Binding TierBadgeBorder}" BorderThickness="1" CornerRadius="4" Padding="5,1">
               <TextBlock Text="{Binding TierLabel}" FontSize="9" FontWeight="Bold" Foreground="{Binding TierAccentBrush}" />
             </Border>
           </Grid>
-          <Border Grid.Row="2" Background="#090C11" BorderBrush="#1A2232" BorderThickness="1" CornerRadius="8" Margin="8,2" ClipToBounds="True">
+          <Border Grid.Row="1" Background="#090C11" BorderBrush="#1A2232" BorderThickness="1" CornerRadius="8" Margin="8,2" ClipToBounds="True">
             <Grid>
               <Image Source="{Binding ImageBitmap}" Stretch="Uniform" Margin="6" IsVisible="{Binding HasImage}" />
               <icons:MaterialIcon Kind="GiftOutline" Width="28" Height="28" Foreground="#2A364B" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding !HasImage}" />
@@ -100,10 +99,11 @@
               </Border>
             </Grid>
           </Border>
-          <Border Grid.Row="3" Padding="8,6,8,9" MinHeight="40">
+          <Border Grid.Row="2" Padding="8,6,8,9" MinHeight="40">
             <TextBlock Text="{Binding Title}" FontSize="11" FontWeight="SemiBold" Foreground="#F1F5F9" TextAlignment="Center" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
           </Border>
-          <Border Grid.RowSpan="4" BorderBrush="#1C2433" BorderThickness="1" CornerRadius="11" IsHitTestVisible="False" />
+          <Border Grid.RowSpan="3" BorderBrush="#1C2433" BorderThickness="1" CornerRadius="11" IsHitTestVisible="False" />
+          <Border Grid.RowSpan="3" BorderBrush="{Binding TierAccentBrush}" BorderThickness="0,2.5,0,0" CornerRadius="11" IsHitTestVisible="False" />
         </Grid>
       </Border>
     </DataTemplate>
@@ -504,12 +504,9 @@
               <DataTemplate x:DataType="models:PassRewardModel">
                 <Border Background="#111622" Padding="0" CornerRadius="11" ClipToBounds="True" Margin="0,0,10,10"
                         DragDrop.AllowDrop="True" ToolTip.Tip="{Binding Details}">
-                  <Grid RowDefinitions="3,Auto,98,Auto">
-                    <!-- Tier Accent Strip -->
-                    <Border Grid.Row="0" Background="{Binding TierAccentBrush}" CornerRadius="11,11,0,0" />
-
+                  <Grid RowDefinitions="Auto,98,Auto">
                     <!-- Level + FREE/PASS Badge -->
-                    <Grid Grid.Row="1" ColumnDefinitions="*,Auto" Margin="9,7,9,4">
+                    <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="9,10,9,4">
                       <TextBlock Grid.Column="0" Text="{Binding Level}" FontSize="10.5" FontWeight="Bold" Foreground="#94A3B8" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                       <Border Grid.Column="1" Background="{Binding TierBadgeBackground}" BorderBrush="{Binding TierBadgeBorder}" BorderThickness="1" CornerRadius="4" Padding="5,1">
                         <TextBlock Text="{Binding TierLabel}" FontSize="9" FontWeight="Bold" Foreground="{Binding TierAccentBrush}" />
@@ -517,7 +514,7 @@
                     </Grid>
 
                     <!-- Reward Icon + Quantity + Edit/Revert Buttons -->
-                    <Border Grid.Row="2" Background="#090C11" BorderBrush="#1A2232" BorderThickness="1" CornerRadius="8" Margin="8,2" ClipToBounds="True">
+                    <Border Grid.Row="1" Background="#090C11" BorderBrush="#1A2232" BorderThickness="1" CornerRadius="8" Margin="8,2" ClipToBounds="True">
                       <Grid>
                         <Image Source="{Binding ImageBitmap}" Stretch="Uniform" Margin="6" IsVisible="{Binding HasImage}" />
                         <icons:MaterialIcon Kind="GiftOutline" Width="28" Height="28" Foreground="#2A364B" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding !HasImage}" />
@@ -540,7 +537,7 @@
                     </Border>
 
                     <!-- Inline Editable Reward Title -->
-                    <Border Grid.Row="3" Padding="6,4,6,8">
+                    <Border Grid.Row="2" Padding="6,4,6,8">
                       <TextBox Text="{Binding Title, Mode=TwoWay}"
                                FontSize="11"
                                FontWeight="SemiBold"
@@ -554,7 +551,8 @@
                                VerticalContentAlignment="Center"
                                KeyDown="RewardTitle_KeyDown" />
                     </Border>
-                    <Border Grid.RowSpan="4" BorderBrush="#1C2433" BorderThickness="1" CornerRadius="11" IsHitTestVisible="False" />
+                    <Border Grid.RowSpan="3" BorderBrush="#1C2433" BorderThickness="1" CornerRadius="11" IsHitTestVisible="False" />
+                    <Border Grid.RowSpan="3" BorderBrush="{Binding TierAccentBrush}" BorderThickness="0,2.5,0,0" CornerRadius="11" IsHitTestVisible="False" />
                   </Grid>
                 </Border>
               </DataTemplate>

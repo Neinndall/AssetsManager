@@ -42,6 +42,9 @@ namespace AssetsManager.Views.Controls.Monitor
         private Task _cachedDataLoadTask;
         private bool _isSyncingBrowserSelection;
         private bool _isPollingLcu;
+        private bool _salesLoadedFromCache;
+        private bool _mythicLoadedFromCache;
+        private bool _passesLoadedFromCache;
         private int _activeApiTab;
 
         public ApiModel ViewModel => _viewModel;
@@ -136,7 +139,26 @@ namespace AssetsManager.Views.Controls.Monitor
                     if (connected) _lcuConnectionTimer.Start();
                 }
 
-                if (AppSettings?.ApiSettings?.OfflineCachePersistence != false)
+                if (AppSettings?.ApiSettings?.OfflineCachePersistence == false)
+                {
+                    _cachedDataLoadTask = null;
+                    if (_salesLoadedFromCache)
+                    {
+                        ViewModel.SetFullSalesCatalog(Enumerable.Empty<CatalogItem>());
+                        _salesLoadedFromCache = false;
+                    }
+                    if (_mythicLoadedFromCache)
+                    {
+                        ViewModel.MythicShopCategories.Clear();
+                        _mythicLoadedFromCache = false;
+                    }
+                    if (_passesLoadedFromCache)
+                    {
+                        ViewModel.PassRewards.Clear();
+                        _passesLoadedFromCache = false;
+                    }
+                }
+                else
                 {
                     await EnsureCachedDataLoadedAsync();
                 }
@@ -176,6 +198,7 @@ namespace AssetsManager.Views.Controls.Monitor
                     await Dispatcher.UIThread.InvokeAsync(() =>
                     {
                         ViewModel.SetFullSalesCatalog(salesItems);
+                        _salesLoadedFromCache = true;
                         UpdateApiStates();
                     });
                     _ = ExtractSkinImagesInBackgroundAsync(salesItems, "sales");
@@ -195,7 +218,11 @@ namespace AssetsManager.Views.Controls.Monitor
                 var response = await Task.Run(() => JsonSerializer.Deserialize<MythicShopResponse>(json));
                 if (response != null)
                 {
-                    await Dispatcher.UIThread.InvokeAsync(() => ProcessMythicShopData(response));
+                    await Dispatcher.UIThread.InvokeAsync(() =>
+                    {
+                        ProcessMythicShopData(response);
+                        _mythicLoadedFromCache = true;
+                    });
                 }
             }
             catch (Exception ex) { LogService?.LogError(ex, "Failed to load mythic shop cache."); }
@@ -216,6 +243,7 @@ namespace AssetsManager.Views.Controls.Monitor
                 if (prog != null && rewards != null)
                 {
                     await ProcessPassRewardsDataAsync(prog, rewards);
+                    _passesLoadedFromCache = true;
                 }
             }
             catch (Exception ex) { LogService?.LogError(ex, "Failed to load pass rewards cache."); }
@@ -411,6 +439,7 @@ namespace AssetsManager.Views.Controls.Monitor
                         .ToList();
 
                     ViewModel.SetFullSalesCatalog(salesOnly);
+                    _salesLoadedFromCache = false;
                     UpdateApiStates();
 
                     if (salesOnly.Count > 0)
@@ -449,6 +478,7 @@ namespace AssetsManager.Views.Controls.Monitor
                 if (response != null)
                 {
                     ProcessMythicShopData(response);
+                    _mythicLoadedFromCache = false;
                 }
                 else
                 {
@@ -584,6 +614,7 @@ namespace AssetsManager.Views.Controls.Monitor
                 if (progression != null && rewardsResponse != null)
                 {
                     await ProcessPassRewardsDataAsync(progression, rewardsResponse);
+                    _passesLoadedFromCache = false;
 
                     string passToSelect = FindPassNameByTrackId(progression.Id)
                         ?? (!string.IsNullOrEmpty(eventName)
@@ -635,6 +666,7 @@ namespace AssetsManager.Views.Controls.Monitor
                     if (prog != null && rewards != null)
                     {
                         await ProcessPassRewardsDataAsync(prog, rewards);
+                        _passesLoadedFromCache = true;
                         LogService?.LogSuccess($"Loaded cached pass: {ViewModel.SelectedPass}");
                     }
                 }

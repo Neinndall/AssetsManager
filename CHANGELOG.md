@@ -1,12 +1,12 @@
 AssetsManager - League of Legends | v4.2.0.4
 
 Improvements
-  - API Center / Added an offline-cache-disabled notice with a one-click Load Cached action when saved snapshots exist on disk while Offline Cache Persistence is off.
+  - API Center / Added an offline-cache-disabled notice with a one-click Load Cached action and cleared cache-loaded tabs immediately when turning Offline Cache Persistence off.
   - API Center / Redesigned Sales Catalog, Mythic Shop, and Event Passes with artwork cards, pricing/tier badges, in-place reward editing, and full-grid PNG exports.
   - Explorer / Automatically reloaded the open PBE or LIVE tree when Preferred Directory or the active installation path changes in Settings.
 
 Bug Fixes
-  - API Center / Fixed clipped top rounded borders on Sales, Mythic Shop, and Event Pass cards and resolved Mythic Shop items with internal slug names via content ID lookup.
+  - API Center / Fixed clipped top rounded borders and tier accent curves on Sales, Mythic Shop, and Event Pass cards and resolved Mythic Shop items with internal slug names via content ID lookup.
   - API Center / Fixed a null reference crash when authenticating after opening API Center before the League client was running.
   - API Center / Restored automatic offline cache loading, background skin/reward image extraction, Event Pass reward loading, and cached pass selection.
   - Monitor / Restored the category prefix separator (`Comparison |`, `Watcher |`, `WadFile |`), delete divider, and Watcher rename/version metadata in History cards.
