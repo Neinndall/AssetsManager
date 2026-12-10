@@ -151,28 +151,30 @@
                            FontSize="11"
                            Foreground="#2A364B"
                            VerticalAlignment="Center" />
-                <SelectableTextBlock Text="{Binding MessagePrefix}"
-                                     FontFamily="Cascadia Mono, Consolas, monospace"
-                                     FontSize="11.5"
-                                     Foreground="#E2E8F0"
-                                     SelectionBrush="#1E4D8C"
-                                     VerticalAlignment="Center" />
-                <Button Classes="log-link"
-                        IsVisible="{Binding HasClickablePath}"
-                        Tag="{Binding ClickablePath}"
-                        Click="LogLink_Click">
-                  <TextBlock Text="{Binding LinkDisplayText}"
-                             FontFamily="Cascadia Mono, Consolas, monospace"
-                             FontSize="11.5"
-                             TextDecorations="Underline" />
-                </Button>
-                <SelectableTextBlock Text="{Binding MessageSuffix}"
-                                     IsVisible="{Binding HasClickablePath}"
-                                     FontFamily="Cascadia Mono, Consolas, monospace"
-                                     FontSize="11.5"
-                                     Foreground="#E2E8F0"
-                                     SelectionBrush="#1E4D8C"
-                                     VerticalAlignment="Center" />
+                <StackPanel Orientation="Horizontal" Spacing="0" VerticalAlignment="Center">
+                  <SelectableTextBlock Text="{Binding MessagePrefix}"
+                                       FontFamily="Cascadia Mono, Consolas, monospace"
+                                       FontSize="11.5"
+                                       Foreground="#E2E8F0"
+                                       SelectionBrush="#1E4D8C"
+                                       VerticalAlignment="Center" />
+                  <Button Classes="log-link"
+                          IsVisible="{Binding HasClickablePath}"
+                          Tag="{Binding ClickablePath}"
+                          Click="LogLink_Click">
+                    <TextBlock Text="{Binding LinkDisplayText}"
+                               FontFamily="Cascadia Mono, Consolas, monospace"
+                               FontSize="11.5"
+                               TextDecorations="Underline" />
+                  </Button>
+                  <SelectableTextBlock Text="{Binding MessageSuffix}"
+                                       IsVisible="{Binding HasClickablePath}"
+                                       FontFamily="Cascadia Mono, Consolas, monospace"
+                                       FontSize="11.5"
+                                       Foreground="#E2E8F0"
+                                       SelectionBrush="#1E4D8C"
+                                       VerticalAlignment="Center" />
+                </StackPanel>
                 <TextBlock Text=" See application_errors.log for details."
                            IsVisible="{Binding HasExceptionNote}"
                            FontFamily="Cascadia Mono, Consolas, monospace"

@@ -923,7 +923,7 @@ namespace AssetsManager.Views.Controls.Explorer
                 else
                     await ExtractionService.ExtractNodesAsync(nodes, dest, RootNodes, _currentRootPath, ct, preserveFolderStructure: preserveFolderStructure);
 
-                string label = nodes.Count == 1 ? $"'{nodes[0].Name}'" : $"{nodes.Count} items";
+                string label = nodes.Count == 1 ? nodes[0].Name : $"{nodes.Count} items";
                 string destName = Path.GetFileName(dest.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
                 if (string.IsNullOrEmpty(destName)) destName = dest;
                 LogService?.LogInteractiveSuccess($"Exported {label} to {destName}.", dest, destName);
