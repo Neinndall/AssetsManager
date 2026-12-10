@@ -483,10 +483,14 @@ namespace AssetsManager.Views
             if (string.Equals(key, "Settings", StringComparison.OrdinalIgnoreCase))
             {
                 var settingsWindow = _serviceProvider.GetRequiredService<SettingsWindow>();
-                void OnSettingsSaved(object s, EventArgs args)
+                async void OnSettingsSaved(object s, EventArgs args)
                 {
                     _updateCheckService.Stop();
                     _updateCheckService.Start();
+                    if (_explorerWindow != null)
+                    {
+                        await _explorerWindow.RefreshIfSettingsChangedAsync();
+                    }
                 }
                 settingsWindow.SettingsChanged += OnSettingsSaved;
                 try

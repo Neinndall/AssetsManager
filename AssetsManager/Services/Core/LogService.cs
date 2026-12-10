@@ -87,13 +87,13 @@ namespace AssetsManager.Services.Core
 
                 if (HasClickablePath && TrySplitClickableMessage(Message, ClickablePath, ClickableText, out var prefix, out var linkText, out var suffix))
                 {
-                    MessagePrefix = prefix;
+                    MessagePrefix = PreserveBoundarySpace(prefix, trailing: true);
                     LinkDisplayText = linkText;
-                    MessageSuffix = suffix;
+                    MessageSuffix = PreserveBoundarySpace(suffix, trailing: false);
                 }
                 else if (HasClickablePath)
                 {
-                    MessagePrefix = Message + " ";
+                    MessagePrefix = Message + "\u00A0";
                     LinkDisplayText = string.IsNullOrEmpty(clickableText) ? clickablePath : clickableText;
                     MessageSuffix = string.Empty;
                 }
@@ -103,6 +103,15 @@ namespace AssetsManager.Services.Core
                     LinkDisplayText = string.Empty;
                     MessageSuffix = string.Empty;
                 }
+            }
+
+            // Avalonia TextLayout ignores trailing ASCII spaces when measuring a TextBlock next to an inline button.
+            private static string PreserveBoundarySpace(string text, bool trailing)
+            {
+                if (string.IsNullOrEmpty(text)) return text;
+                if (trailing && text.EndsWith(' ')) return text[..^1] + '\u00A0';
+                if (!trailing && text.StartsWith(' ')) return '\u00A0' + text[1..];
+                return text;
             }
         }
 

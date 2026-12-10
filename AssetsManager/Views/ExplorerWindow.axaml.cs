@@ -508,6 +508,9 @@ namespace AssetsManager.Views
             }
         }
 
+        public Task RefreshIfSettingsChangedAsync()
+            => FileExplorer != null ? FileExplorer.RefreshIfSettingsChangedAsync() : Task.CompletedTask;
+
         public void CleanupResources()
         {
             FileExplorer.GridModeChanged -= OnGridModeChanged;
