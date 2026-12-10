@@ -1,6 +1,7 @@
 using System;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
+using Newtonsoft.Json;
 
 namespace AssetsManager.Views.Models.Monitor
 {
@@ -27,6 +28,7 @@ namespace AssetsManager.Views.Models.Monitor
                 {
                     _fileName = value;
                     OnPropertyChanged();
+                    OnPropertyChanged(nameof(FormattedTitle));
                 }
             }
         }
@@ -42,7 +44,26 @@ namespace AssetsManager.Views.Models.Monitor
                 {
                     _displayName = value;
                     OnPropertyChanged();
+                    OnPropertyChanged(nameof(FormattedTitle));
                 }
+            }
+        }
+
+        [JsonIgnore]
+        public string FormattedTitle
+        {
+            get
+            {
+                string name = !string.IsNullOrWhiteSpace(DisplayName) ? DisplayName : FileName;
+                if (string.IsNullOrWhiteSpace(name)) return string.Empty;
+
+                string prefix = Type switch
+                {
+                    HistoryEntryType.WatcherUpdate => "Watcher",
+                    HistoryEntryType.WadFile => "WadFile",
+                    _ => "Comparison"
+                };
+                return $"{prefix} | {name}";
             }
         }
 
