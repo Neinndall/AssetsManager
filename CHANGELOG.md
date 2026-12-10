@@ -1,6 +1,7 @@
 AssetsManager - League of Legends | v4.2.0.3
 
 Improvements
+  - Explorer / Removed repetitive status badges from the comparison tree, keeping status folders and color-coded names.
   - Explorer / Defaulted comparison backup results to Folder Tree view with a clearer dynamic toggle button to switch between Folder Tree and Flat List.
   - Hash Guessing Lab / Compacted the results table (11px monospace, tighter columns, removed redundant Domain column), enabled column reordering and full-path tooltips, and added a bottom selection bar with quick Copy Path and Copy Hash actions.
   - Hash Guessing Lab / Removed the redundant GREP completion log from the Output Console.

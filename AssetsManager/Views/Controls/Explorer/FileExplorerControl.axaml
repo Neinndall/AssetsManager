@@ -188,7 +188,7 @@
         </TreeView.Styles>
         <TreeView.ItemTemplate>
           <TreeDataTemplate DataType="models:FileSystemNodeModel" ItemsSource="{Binding Children}">
-            <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,1,6,1" Background="Transparent" DoubleTapped="TreeNode_DoubleTapped">
+            <Grid ColumnDefinitions="Auto,*" Margin="0,1,6,1" Background="Transparent" DoubleTapped="TreeNode_DoubleTapped">
               <Grid.ContextMenu>
                 <ContextMenu Opening="TreeNodeContextMenu_Opening">
                   <MenuItem Header="View Changes" Tag="ViewChanges" Click="CtxViewChanges_Click">
@@ -266,20 +266,6 @@
                 <Run Text="{Binding Match}" Foreground="#38BDF8" FontWeight="Bold" />
                 <Run Text="{Binding PostMatch}" />
               </TextBlock>
-
-              <!-- Semantic Diff Status Pill (Backup / Result mode) -->
-              <Border Grid.Column="2"
-                      IsVisible="{Binding HasStatusBadge}"
-                      Background="{Binding StatusBadgeBackground}"
-                      CornerRadius="4"
-                      Padding="5,1"
-                      Margin="6,0,0,0"
-                      VerticalAlignment="Center">
-                <TextBlock Text="{Binding StatusBadgeText}"
-                           Foreground="{Binding StatusBadgeForeground}"
-                           FontSize="9"
-                           FontWeight="Bold" />
-              </Border>
             </Grid>
           </TreeDataTemplate>
         </TreeView.ItemTemplate>
