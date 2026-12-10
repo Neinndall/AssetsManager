@@ -9,6 +9,7 @@ Improvements
   - Hash Guessing Lab / Expanded GAME GrepWad with AutoAtlas item icon stem normalization, TFT damage-skin loadout BIN family probing (including Chibi themes), iridescent/bloom material gradient variants, direct root SkinMesh textures, parent-skin stem projection, and Pet theme/part texture templates.
 
 Bug Fixes
+  - Notifications / Restored native Windows desktop notifications when minimized to the system tray for PBE status, Asset Tracker, Asset Watcher, Riot News, and update alerts.
   - System Tray / Fixed clicking the pinned taskbar icon not restoring the window when minimized to the system tray.
   - Output Console / Fixed extra spacing around clickable file links and removed redundant quotes in Explorer export logs.
   - UI / Fixed clicking the empty scrollbar track not scrolling and widened the clickable area of slim scrollbars.
