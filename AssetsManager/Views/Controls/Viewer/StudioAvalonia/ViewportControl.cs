@@ -45,20 +45,20 @@ namespace AssetsManager.Views.Controls.Viewer
             return addr;
         }
 
-        private void EnsureVfxRenderSession()
+        private void EnsureVfxRenderSession(bool initializeOnCurrentGlContext = false)
         {
-            if (_vfxRenderer != null || _gl == null || !_isActive || _isCleanedUp) return;
+            if (!_isActive || _isCleanedUp) return;
 
-            var renderer = new VfxRenderSession(LogService, VfxLoadingService);
-            try
+            // Defer OpenGL shader/buffer initialization to OpenTkControl_Render (where Avalonia's GL
+            // context is current) unless this call is already executing inside a GL render callback.
+            _vfxRenderer ??= new VfxRenderSession(LogService, VfxLoadingService);
+            if (initializeOnCurrentGlContext && !_vfxRenderer.IsInitialized && _gl != null)
             {
-                renderer.Initialize(_gl, AppSettings);
-                _vfxRenderer = renderer;
+                InitializeSession(_vfxRenderer);
             }
-            catch
+            else if (!_vfxRenderer.IsInitialized)
             {
-                RunReleaseStep(nameof(VfxRenderSession), renderer.Dispose, gpuBound: true);
-                throw;
+                StudioViewportView.OpenTkControl?.RequestRender();
             }
         }
 
@@ -90,7 +90,7 @@ namespace AssetsManager.Views.Controls.Viewer
 
             try
             {
-                EnsureVfxRenderSession();
+                EnsureVfxRenderSession(initializeOnCurrentGlContext: true);
                 if (_vfxRenderer == null)
                 {
                     return;
