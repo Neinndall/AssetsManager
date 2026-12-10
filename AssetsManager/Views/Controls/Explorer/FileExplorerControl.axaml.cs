@@ -909,16 +909,19 @@ namespace AssetsManager.Views.Controls.Explorer
                 });
                 if (folders.Count == 0) return;
 
-                dest = folders[0].Path.LocalPath;
+                dest = folders[0].TryGetLocalPath() ?? folders[0].Path.LocalPath;
             }
 
+            bool preserveFolderStructure = _isBackupMode
+                ? _isBackupSortingEnabled
+                : (AppSettings?.OrganizeExtractedAssets ?? true);
             var ct = TaskCancellationManager.PrepareNewOperation();
             try
             {
                 if (smart)
-                    await ExtractionService.SaveNodesAsync(nodes, dest, RootNodes, _currentRootPath, ct);
+                    await ExtractionService.SaveNodesAsync(nodes, dest, RootNodes, _currentRootPath, ct, preserveFolderStructure: preserveFolderStructure);
                 else
-                    await ExtractionService.ExtractNodesAsync(nodes, dest, RootNodes, _currentRootPath, ct);
+                    await ExtractionService.ExtractNodesAsync(nodes, dest, RootNodes, _currentRootPath, ct, preserveFolderStructure: preserveFolderStructure);
 
                 string label = nodes.Count == 1 ? $"'{nodes[0].Name}'" : $"{nodes.Count} items";
                 string destName = Path.GetFileName(dest.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));

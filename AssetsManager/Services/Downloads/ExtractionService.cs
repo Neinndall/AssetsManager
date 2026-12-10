@@ -276,7 +276,8 @@ namespace AssetsManager.Services.Downloads
             ObservableRangeCollection<FileSystemNodeModel> rootNodes,
             string currentRootPath,
             CancellationToken cancellationToken,
-            Action<string> onFileSavedCallback = null)
+            Action<string> onFileSavedCallback = null,
+            bool preserveFolderStructure = true)
         {
             if (nodes == null || nodes.Count == 0)
             {
@@ -301,7 +302,8 @@ namespace AssetsManager.Services.Downloads
                     {
                         ExtractionProgressChanged?.Invoke(processed, total, currentFile);
                     },
-                    onFileSavedCallback);
+                    onFileSavedCallback,
+                    preserveFolderStructure);
             }
             catch (OperationCanceledException)
             {
@@ -324,7 +326,8 @@ namespace AssetsManager.Services.Downloads
             ObservableRangeCollection<FileSystemNodeModel> rootNodes,
             string currentRootPath,
             CancellationToken cancellationToken,
-            Action<string> onFileSavedCallback = null)
+            Action<string> onFileSavedCallback = null,
+            bool preserveFolderStructure = true)
         {
             if (nodes == null || nodes.Count == 0)
             {
@@ -350,7 +353,8 @@ namespace AssetsManager.Services.Downloads
                         SavingProgressChanged?.Invoke(processed, total, currentFile);
                     },
                     onFileSavedCallback,
-                    ExportFormats.ExplorerSmart(_appSettings.AudioExportFormat, _appSettings.VideoExportFormat));
+                    ExportFormats.ExplorerSmart(_appSettings.AudioExportFormat, _appSettings.VideoExportFormat),
+                    preserveFolderStructure);
             }
             catch (OperationCanceledException)
             {

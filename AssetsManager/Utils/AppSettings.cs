@@ -19,7 +19,7 @@ namespace AssetsManager.Utils
     {
         public bool SyncHashesWithCDTB { get; set; }
         public bool EnableExtraction { get; set; } 
-        public bool OrganizeExtractedAssets { get; set; }
+        public bool OrganizeExtractedAssets { get; set; } = true;
         public ReportGenerationSettings ReportGeneration { get; set; } = new();
 
         private StudioParametersSettings _studioParameters;
@@ -376,7 +376,7 @@ namespace AssetsManager.Utils
             {
                 SyncHashesWithCDTB = true,
                 EnableExtraction = false,
-                OrganizeExtractedAssets = false,
+                OrganizeExtractedAssets = true,
                 ReportGeneration = new ReportGenerationSettings
                 {
                     Enabled = false,
