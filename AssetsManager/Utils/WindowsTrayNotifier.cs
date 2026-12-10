@@ -1,146 +1,109 @@
 using System;
 using System.IO;
 using System.Runtime.InteropServices;
+using Microsoft.Win32;
+using AssetsManager.Views.Dialogs;
 
 namespace AssetsManager.Utils
 {
     /// <summary>
-    /// Displays native Windows tray balloon/toast notifications via Shell_NotifyIconW
-    /// without external dependencies or colliding with Avalonia's TrayIcon HWND.
+    /// Coordinates non-activating Luxury Obsidian desktop toast notifications
+    /// when the application is minimized to the system tray.
     /// </summary>
     internal sealed class WindowsTrayNotifier : IDisposable
     {
-        public const uint WM_TRAY_BALLOON = 0x8041; // WM_APP + 0x41
-        public const int NIN_BALLOONHIDE = 0x0403;
-        public const int NIN_BALLOONTIMEOUT = 0x0404;
-        public const int NIN_BALLOONUSERCLICK = 0x0405;
+        private const int SW_RESTORE = 9;
+        private const uint SND_ASYNC = 0x0001;
+        private const uint SND_NODEFAULT = 0x0002;
+        private const uint SND_ALIAS = 0x00010000;
+        private const uint SND_FILENAME = 0x00020000;
 
-        private const uint NIM_ADD = 0x00000000;
-        private const uint NIM_MODIFY = 0x00000001;
-        private const uint NIM_DELETE = 0x00000002;
-        private const uint NIF_MESSAGE = 0x00000001;
-        private const uint NIF_ICON = 0x00000002;
-        private const uint NIF_TIP = 0x00000004;
-        private const uint NIF_INFO = 0x00000010;
-        private const uint NIIF_INFO = 0x00000001;
-        private const uint NIIF_USER = 0x00000004;
-        private const uint NotifyIconId = 0x414D;
+        [DllImport("user32.dll")]
+        private static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
 
-        private IntPtr _ownerHwnd;
-        private IntPtr _appIconHandle;
-        private bool _iconAdded;
+        [DllImport("user32.dll")]
+        private static extern bool SetForegroundWindow(IntPtr hWnd);
+
+        [DllImport("winmm.dll", CharSet = CharSet.Unicode)]
+        private static extern bool PlaySoundW(string pszSound, IntPtr hmod, uint fdwSound);
+
+        private TrayToastWindow _activeToast;
         private bool _disposed;
 
-        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
-        private struct NOTIFYICONDATAW
+        public event Action ToastClicked;
+
+        public void ShowToast(string title, string message)
         {
-            public uint cbSize;
-            public IntPtr hWnd;
-            public uint uID;
-            public uint uFlags;
-            public uint uCallbackMessage;
-            public IntPtr hIcon;
-            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)]
-            public string szTip;
-            public uint dwState;
-            public uint dwStateMask;
-            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 256)]
-            public string szInfo;
-            public uint uTimeoutOrVersion;
-            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 64)]
-            public string szInfoTitle;
-            public uint dwInfoFlags;
-            public Guid guidItem;
-            public IntPtr hBalloonIcon;
-        }
-
-        [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
-        private static extern bool Shell_NotifyIconW(uint dwMessage, ref NOTIFYICONDATAW lpData);
-
-        [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
-        private static extern IntPtr ExtractAssociatedIconW(IntPtr hInst, string lpIconPath, ref ushort lpiIcon);
-
-        [DllImport("user32.dll", SetLastError = true)]
-        private static extern bool DestroyIcon(IntPtr hIcon);
-
-        public void ShowBalloon(IntPtr ownerHwnd, string title, string message)
-        {
-            if (_disposed || ownerHwnd == IntPtr.Zero || string.IsNullOrWhiteSpace(message))
+            if (_disposed || string.IsNullOrWhiteSpace(message))
                 return;
 
-            _ownerHwnd = ownerHwnd;
-            EnsureAppIcon();
+            Dismiss();
 
-            var data = new NOTIFYICONDATAW
+            var toast = new TrayToastWindow(title, message, () =>
             {
-                cbSize = (uint)Marshal.SizeOf<NOTIFYICONDATAW>(),
-                hWnd = ownerHwnd,
-                uID = NotifyIconId,
-                uFlags = NIF_MESSAGE | NIF_TIP | NIF_INFO | (_appIconHandle != IntPtr.Zero ? NIF_ICON : 0u),
-                uCallbackMessage = WM_TRAY_BALLOON,
-                hIcon = _appIconHandle,
-                hBalloonIcon = _appIconHandle,
-                szTip = "AssetsManager",
-                szInfoTitle = Truncate(string.IsNullOrWhiteSpace(title) ? "AssetsManager" : title, 63),
-                szInfo = Truncate(message, 255),
-                dwInfoFlags = _appIconHandle != IntPtr.Zero ? NIIF_USER : NIIF_INFO
+                if (!_disposed)
+                    ToastClicked?.Invoke();
+            });
+            toast.Closed += (_, _) =>
+            {
+                if (ReferenceEquals(_activeToast, toast))
+                    _activeToast = null;
             };
 
-            if (!_iconAdded)
-            {
-                _iconAdded = Shell_NotifyIconW(NIM_ADD, ref data);
-            }
-            else
-            {
-                Shell_NotifyIconW(NIM_MODIFY, ref data);
-            }
+            _activeToast = toast;
+            toast.Show();
+            PlayNotificationSound();
         }
 
-        public void Remove()
+        private static void PlayNotificationSound()
         {
-            if (!_iconAdded || _ownerHwnd == IntPtr.Zero) return;
-
-            var data = new NOTIFYICONDATAW
-            {
-                cbSize = (uint)Marshal.SizeOf<NOTIFYICONDATAW>(),
-                hWnd = _ownerHwnd,
-                uID = NotifyIconId
-            };
-            Shell_NotifyIconW(NIM_DELETE, ref data);
-            _iconAdded = false;
-        }
-
-        private void EnsureAppIcon()
-        {
-            if (_appIconHandle != IntPtr.Zero) return;
             try
             {
-                string exePath = Environment.ProcessPath;
-                if (!string.IsNullOrEmpty(exePath) && File.Exists(exePath))
+                string wavPath = Registry.GetValue(
+                    @"HKEY_CURRENT_USER\AppEvents\Schemes\Apps\.Default\Notification.Default\.Current",
+                    string.Empty,
+                    null) as string;
+
+                if (!string.IsNullOrWhiteSpace(wavPath))
                 {
-                    ushort index = 0;
-                    _appIconHandle = ExtractAssociatedIconW(IntPtr.Zero, exePath, ref index);
+                    wavPath = Environment.ExpandEnvironmentVariables(wavPath);
                 }
+                else
+                {
+                    wavPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "Media", "Windows Notify System Generic.wav");
+                }
+
+                if (File.Exists(wavPath))
+                {
+                    PlaySoundW(wavPath, IntPtr.Zero, SND_FILENAME | SND_ASYNC | SND_NODEFAULT);
+                    return;
+                }
+
+                PlaySoundW("SystemNotification", IntPtr.Zero, SND_ALIAS | SND_ASYNC | SND_NODEFAULT);
             }
-            catch
-            {
-                _appIconHandle = IntPtr.Zero;
-            }
+            catch { }
         }
 
-        private static string Truncate(string text, int maxLength)
-            => text.Length <= maxLength ? text : text.Substring(0, maxLength - 1) + "…";
+        public void Dismiss()
+        {
+            if (_activeToast == null) return;
+            var previous = _activeToast;
+            _activeToast = null;
+            try { previous.Close(); } catch { }
+        }
+
+        public static void BringToForeground(IntPtr hWnd)
+        {
+            if (hWnd == IntPtr.Zero) return;
+            ShowWindow(hWnd, SW_RESTORE);
+            SetForegroundWindow(hWnd);
+        }
 
         public void Dispose()
         {
             if (_disposed) return;
             _disposed = true;
-            Remove();
-            if (_appIconHandle != IntPtr.Zero)
-            {
-                DestroyIcon(_appIconHandle);
-                _appIconHandle = IntPtr.Zero;
-            }
+            Dismiss();
         }
     }
 }

@@ -1,11 +1,16 @@
 AssetsManager - League of Legends | v4.2.0.4
 
+HOTFIX UPDATE
+This hotfix introduces a redesigned Hextech-inspired app logo, replaces legacy tray balloons with a Luxury Obsidian desktop toast notification with Windows chime and click-to-restore support, overhauls API Center with artwork cards, offline cache controls, full-grid PNG exports, content-ID icon resolution, and an LCU auth crash fix, restores Monitor History card category prefixes, and adds automatic Explorer tree reloading when directory settings change.
+
 Improvements
+  - Branding / Redesigned the application logo (`logo.png` / `logo.ico`) with a slim brushed-gold ring, Shadow Isles mist, engraved gold L, and Hextech wrench with cyan crystal core.
   - API Center / Added an offline-cache-disabled notice with a one-click Load Cached action and cleared cache-loaded tabs immediately when turning Offline Cache Persistence off.
   - API Center / Redesigned Sales Catalog, Mythic Shop, and Event Passes with artwork cards, pricing/tier badges, in-place reward editing, and full-grid PNG exports.
   - Explorer / Automatically reloaded the open PBE or LIVE tree when Preferred Directory or the active installation path changes in Settings.
 
 Bug Fixes
+  - Notifications / Replaced legacy tray balloons with a Luxury Obsidian desktop toast notification featuring the app logo, Windows notification sound, hover pause, and click-to-restore support.
   - API Center / Fixed clipped top rounded borders and tier accent curves on Sales, Mythic Shop, and Event Pass cards and resolved Mythic Shop items with internal slug names via content ID lookup.
   - API Center / Fixed a null reference crash when authenticating after opening API Center before the League client was running.
   - API Center / Restored automatic offline cache loading, background skin/reward image extraction, Event Pass reward loading, and cached pass selection.

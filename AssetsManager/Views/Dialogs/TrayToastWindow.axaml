@@ -1,0 +1,91 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:icons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+        x:Class="AssetsManager.Views.Dialogs.TrayToastWindow"
+        Width="360"
+        SizeToContent="Height"
+        SystemDecorations="None"
+        TransparencyLevelHint="Transparent"
+        Background="Transparent"
+        ShowInTaskbar="False"
+        ShowActivated="False"
+        Topmost="True"
+        CanResize="False">
+
+  <Border x:Name="ToastCard"
+          Background="#0D121C"
+          CornerRadius="12"
+          ClipToBounds="True"
+          Margin="4"
+          Cursor="Hand"
+          PointerPressed="ToastCard_PointerPressed"
+          PointerEntered="ToastCard_PointerEntered"
+          PointerExited="ToastCard_PointerExited">
+    <Grid>
+      <StackPanel Margin="14,10,12,13" Spacing="8">
+        <!-- Header: Small App Logo + Brand + Close Button -->
+        <Grid ColumnDefinitions="Auto,*,Auto">
+          <Image Grid.Column="0"
+                 Source="avares://AssetsManager/Resources/Img/logo.png"
+                 Width="16"
+                 Height="16"
+                 Margin="0,0,7,0"
+                 VerticalAlignment="Center" />
+          <TextBlock Grid.Column="1"
+                     Text="AssetsManager"
+                     FontSize="11"
+                     FontWeight="SemiBold"
+                     Foreground="#94A3B8"
+                     VerticalAlignment="Center" />
+          <Button Grid.Column="2"
+                  Classes="ghost"
+                  Width="22"
+                  Height="22"
+                  Padding="0"
+                  Click="CloseButton_Click"
+                  ToolTip.Tip="Dismiss">
+            <icons:MaterialIcon Kind="Close" Width="13" Height="13" Foreground="#64748B" />
+          </Button>
+        </Grid>
+
+        <!-- Body: Info Badge + Title & Message -->
+        <Grid ColumnDefinitions="Auto,*">
+          <Border Grid.Column="0"
+                  Background="#0D1929"
+                  BorderBrush="#1C3454"
+                  BorderThickness="1"
+                  CornerRadius="9"
+                  Width="38"
+                  Height="38"
+                  Margin="0,0,12,0"
+                  VerticalAlignment="Top">
+            <icons:MaterialIcon Kind="InformationOutline"
+                                Width="20"
+                                Height="20"
+                                Foreground="#38BDF8"
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center" />
+          </Border>
+
+          <StackPanel Grid.Column="1" Spacing="3" VerticalAlignment="Center">
+            <TextBlock x:Name="TxtTitle"
+                       FontSize="13"
+                       FontWeight="SemiBold"
+                       Foreground="#F1F5F9"
+                       TextTrimming="CharacterEllipsis" />
+            <TextBlock x:Name="TxtMessage"
+                       FontSize="11.5"
+                       Foreground="#94A3B8"
+                       TextWrapping="Wrap"
+                       MaxLines="3"
+                       TextTrimming="CharacterEllipsis" />
+          </StackPanel>
+        </Grid>
+      </StackPanel>
+
+      <!-- Overlay Borders: 1px outer + 2.5px cyan left accent -->
+      <Border BorderBrush="#1E293B" BorderThickness="1" CornerRadius="12" IsHitTestVisible="False" />
+      <Border BorderBrush="#38BDF8" BorderThickness="2.5,0,0,0" CornerRadius="12" IsHitTestVisible="False" />
+    </Grid>
+  </Border>
+</Window>

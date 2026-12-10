@@ -48,7 +48,7 @@ namespace AssetsManager.Views
         private bool _isLogMinimized;
         private double _lastLogHeight = 170;
         private TrayIcon _trayIcon;
-        private readonly WindowsTrayNotifier _trayNotifier = new();
+        private WindowsTrayNotifier _trayNotifier;
         private string _activeModuleKey = "Home";
         private HashGuessingWindow _hashGuessingWindow;
         private ExplorerWindow _explorerWindow;
@@ -226,10 +226,13 @@ namespace AssetsManager.Views
                 string toastTitle = NotificationTitleResolver.ResolveToastTitle(message, category, title, newsItem);
                 if (!IsVisible)
                 {
-                    var hwnd = TryGetPlatformHandle()?.Handle ?? IntPtr.Zero;
-                    if (hwnd != IntPtr.Zero)
+                    try
                     {
-                        _trayNotifier.ShowBalloon(hwnd, toastTitle, message);
+                        _trayNotifier?.ShowToast(toastTitle, message);
+                    }
+                    catch (Exception ex)
+                    {
+                        _logService.LogWarning($"Windows toast notification skipped: {ex.Message}");
                     }
                 }
 
@@ -249,6 +252,9 @@ namespace AssetsManager.Views
         {
             try
             {
+                _trayNotifier = new WindowsTrayNotifier();
+                _trayNotifier.ToastClicked += () => Dispatcher.UIThread.Post(ShowAppFromTray);
+
                 var iconUri = new Uri("avares://AssetsManager/Resources/Img/logo.ico");
                 using var iconStream = AssetLoader.Open(iconUri);
                 var menu = new NativeMenu();
@@ -285,35 +291,19 @@ namespace AssetsManager.Views
                 Dispatcher.UIThread.Post(ShowAppFromTray);
                 handled = true;
             }
-            else if (msg == WindowsTrayNotifier.WM_TRAY_BALLOON)
-            {
-                int code = unchecked((int)lParam.ToInt64()) & 0xFFFF;
-                if (code == WindowsTrayNotifier.NIN_BALLOONUSERCLICK)
-                {
-                    Dispatcher.UIThread.Post(() =>
-                    {
-                        _trayNotifier.Remove();
-                        ShowAppFromTray();
-                    });
-                    handled = true;
-                }
-                else if (code is WindowsTrayNotifier.NIN_BALLOONTIMEOUT or WindowsTrayNotifier.NIN_BALLOONHIDE)
-                {
-                    Dispatcher.UIThread.Post(_trayNotifier.Remove);
-                    handled = true;
-                }
-            }
             return IntPtr.Zero;
         }
 
         private void ShowAppFromTray()
         {
-            _trayNotifier.Remove();
+            _trayNotifier?.Dismiss();
             Show();
             WindowState = WindowState.Normal;
             Topmost = true;
             Topmost = false;
             Activate();
+            var hwnd = TryGetPlatformHandle()?.Handle ?? IntPtr.Zero;
+            WindowsTrayNotifier.BringToForeground(hwnd);
             if (_trayIcon != null) _trayIcon.IsVisible = false;
         }
 
@@ -396,7 +386,8 @@ namespace AssetsManager.Views
             PropertyChanged -= MainWindow_PropertyChanged;
             _progressUIManager.Cleanup();
 
-            _trayNotifier.Dispose();
+            _trayNotifier?.Dispose();
+            _trayNotifier = null;
             if (_trayIcon != null)
             {
                 _trayIcon.IsVisible = false;
