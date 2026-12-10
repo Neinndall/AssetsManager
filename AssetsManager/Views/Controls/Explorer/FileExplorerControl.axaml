@@ -53,6 +53,8 @@
                 Padding="5,3"
                 Margin="4,0,0,0"
                 CornerRadius="4"
+                Background="#262DD4BF"
+                BorderBrush="#552DD4BF"
                 BorderThickness="1"
                 Click="ToggleBackupSort_Click"
                 ToolTip.Tip="Folder Tree view (click to switch to Flat List)">
