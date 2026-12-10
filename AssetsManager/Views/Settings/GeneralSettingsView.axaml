@@ -174,14 +174,6 @@
 
         <Grid ColumnDefinitions="*,Auto">
           <StackPanel VerticalAlignment="Center" Spacing="2">
-            <TextBlock Text="Preserve folder structure on export" FontWeight="SemiBold" FontSize="13" Foreground="#F1F5F9" />
-            <TextBlock Text="Keep original directory structure in Explorer and Comparator exports (disable for flat export)" FontSize="11.5" Foreground="#64748B" />
-          </StackPanel>
-          <ToggleSwitch Grid.Column="1" OnContent="" OffContent="" IsChecked="{Binding Settings.OrganizeExtractedAssets, Mode=TwoWay}" />
-        </Grid>
-
-        <Grid ColumnDefinitions="*,Auto">
-          <StackPanel VerticalAlignment="Center" Spacing="2">
             <TextBlock Text="Preferred game client" FontWeight="SemiBold" FontSize="13" Foreground="#F1F5F9" />
             <TextBlock Text="Primary game client for initial exploration and automated backups" FontSize="11.5" Foreground="#64748B" />
           </StackPanel>
@@ -194,6 +186,14 @@
             <TextBlock Text="Target folder to explore when entering directory mode" FontSize="11.5" Foreground="#64748B" />
           </StackPanel>
           <ComboBox Grid.Column="1" Width="130" ItemsSource="{Binding PreferredDirectoryOptions}" SelectedItem="{Binding SelectedPreferredDirectory, Mode=TwoWay}" DisplayMemberBinding="{Binding Name}" />
+        </Grid>
+
+        <Grid ColumnDefinitions="*,Auto">
+          <StackPanel VerticalAlignment="Center" Spacing="2">
+            <TextBlock Text="Preserve folder structure on export" FontWeight="SemiBold" FontSize="13" Foreground="#F1F5F9" />
+            <TextBlock Text="Keep original directory structure in Explorer and Comparator exports (disable for flat export)" FontSize="11.5" Foreground="#64748B" />
+          </StackPanel>
+          <ToggleSwitch Grid.Column="1" OnContent="" OffContent="" IsChecked="{Binding Settings.OrganizeExtractedAssets, Mode=TwoWay}" />
         </Grid>
       </StackPanel>
     </Border>
