@@ -53,5 +53,43 @@ namespace AssetsManager.Tests.xUnit.Services.Core
             Assert.False(matched);
             Assert.Equal("Open Folder", linkText);
         }
+
+        [Fact]
+        public void LogEntryAddsLinkMarginForAppendedAndInlineClickableLinks()
+        {
+            string existingDir = System.IO.Path.GetTempPath();
+
+            var appended = new LogService.LogEntry(
+                "Extraction completed of 8 assets in",
+                LogService.LogLevel.Success,
+                clickablePath: existingDir,
+                clickableText: @"AssetsDownloaded\11122026_213128");
+
+            Assert.Equal("Extraction completed of 8 assets in", appended.MessagePrefix);
+            Assert.Equal(6, appended.LinkMargin.Left);
+            Assert.Equal(0, appended.LinkMargin.Right);
+
+            var inlineWithWord = new LogService.LogEntry(
+                "Saved output to Open Folder successfully.",
+                LogService.LogLevel.Success,
+                clickablePath: existingDir,
+                clickableText: "Open Folder");
+
+            Assert.Equal("Saved output to", inlineWithWord.MessagePrefix);
+            Assert.Equal("successfully.", inlineWithWord.MessageSuffix);
+            Assert.Equal(6, inlineWithWord.LinkMargin.Left);
+            Assert.Equal(6, inlineWithWord.LinkMargin.Right);
+
+            var inlineWithPeriod = new LogService.LogEntry(
+                "Exported to Open Folder.",
+                LogService.LogLevel.Success,
+                clickablePath: existingDir,
+                clickableText: "Open Folder");
+
+            Assert.Equal("Exported to", inlineWithPeriod.MessagePrefix);
+            Assert.Equal(".", inlineWithPeriod.MessageSuffix);
+            Assert.Equal(6, inlineWithPeriod.LinkMargin.Left);
+            Assert.Equal(0, inlineWithPeriod.LinkMargin.Right);
+        }
     }
 }

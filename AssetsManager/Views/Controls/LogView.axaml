@@ -160,6 +160,7 @@
                                        VerticalAlignment="Center" />
                   <Button Classes="log-link"
                           IsVisible="{Binding HasClickablePath}"
+                          Margin="{Binding LinkMargin}"
                           Tag="{Binding ClickablePath}"
                           Click="LogLink_Click">
                     <TextBlock Text="{Binding LinkDisplayText}"

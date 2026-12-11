@@ -74,6 +74,7 @@ namespace AssetsManager.Services.Core
             public string MessagePrefix { get; }
             public string LinkDisplayText { get; }
             public string MessageSuffix { get; }
+            public Avalonia.Thickness LinkMargin { get; }
             public bool HasExceptionNote => Exception != null;
 
             public LogEntry(string message, LogLevel level, Exception exception = null, string clickablePath = null, string clickableText = null)
@@ -87,31 +88,27 @@ namespace AssetsManager.Services.Core
 
                 if (HasClickablePath && TrySplitClickableMessage(Message, ClickablePath, ClickableText, out var prefix, out var linkText, out var suffix))
                 {
-                    MessagePrefix = PreserveBoundarySpace(prefix, trailing: true);
+                    bool hasLeadingSpace = !string.IsNullOrEmpty(prefix) && char.IsWhiteSpace(prefix[^1]);
+                    bool hasTrailingSpace = !string.IsNullOrEmpty(suffix) && char.IsWhiteSpace(suffix[0]);
+                    MessagePrefix = prefix.TrimEnd();
                     LinkDisplayText = linkText;
-                    MessageSuffix = PreserveBoundarySpace(suffix, trailing: false);
+                    MessageSuffix = suffix.TrimStart();
+                    LinkMargin = new Avalonia.Thickness(hasLeadingSpace ? 6 : 0, 0, hasTrailingSpace ? 6 : 0, 0);
                 }
                 else if (HasClickablePath)
                 {
-                    MessagePrefix = Message + "\u00A0";
+                    MessagePrefix = Message.TrimEnd();
                     LinkDisplayText = string.IsNullOrEmpty(clickableText) ? clickablePath : clickableText;
                     MessageSuffix = string.Empty;
+                    LinkMargin = new Avalonia.Thickness(string.IsNullOrEmpty(MessagePrefix) ? 0 : 6, 0, 0, 0);
                 }
                 else
                 {
                     MessagePrefix = Message;
                     LinkDisplayText = string.Empty;
                     MessageSuffix = string.Empty;
+                    LinkMargin = default;
                 }
-            }
-
-            // Avalonia TextLayout ignores trailing ASCII spaces when measuring a TextBlock next to an inline button.
-            private static string PreserveBoundarySpace(string text, bool trailing)
-            {
-                if (string.IsNullOrEmpty(text)) return text;
-                if (trailing && text.EndsWith(' ')) return text[..^1] + '\u00A0';
-                if (!trailing && text.StartsWith(' ')) return '\u00A0' + text[1..];
-                return text;
             }
         }
 
