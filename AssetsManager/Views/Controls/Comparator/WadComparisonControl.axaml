@@ -6,7 +6,7 @@
   <UserControl.Resources>
     <!-- Compact single-line template for the closed ComboBox (hidden when null so PlaceholderText never overlaps) -->
     <DataTemplate x:Key="BackupComboSelectionTemplate">
-      <Grid ColumnDefinitions="Auto,*" VerticalAlignment="Center" IsVisible="{Binding DisplayName, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+      <Grid ColumnDefinitions="Auto,*" VerticalAlignment="Center" IsVisible="{Binding DisplayName, Converter={x:Static StringConverters.IsNotNullOrEmpty}, FallbackValue=False, TargetNullValue=False}">
         <icons:MaterialIcon Grid.Column="0"
                             Kind="FolderZipOutline"
                             Width="13"

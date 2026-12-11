@@ -7,7 +7,7 @@
   <UserControl.Resources>
     <!-- Compact single-line selection box template for Target Installation -->
     <DataTemplate x:Key="TargetInstallSelectionTemplate">
-      <Grid ColumnDefinitions="Auto,*" VerticalAlignment="Center" IsVisible="{Binding DisplayName, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+      <Grid ColumnDefinitions="Auto,*" VerticalAlignment="Center" IsVisible="{Binding DisplayName, Converter={x:Static StringConverters.IsNotNullOrEmpty}, FallbackValue=False, TargetNullValue=False}">
         <icons:MaterialIcon Grid.Column="0"
                             Kind="FolderCogOutline"
                             Width="14"
