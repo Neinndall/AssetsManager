@@ -18,7 +18,7 @@ namespace AssetsManager.Views.Controls
         public LogView()
         {
             InitializeComponent();
-            LogScrollViewer.LayoutUpdated += OnLogScrollViewerLayoutUpdated;
+            LogScrollViewer.PropertyChanged += OnLogScrollViewerPropertyChanged;
         }
 
         public void Initialize(LogService logService, NotificationService notificationService, MainWindow parentWindow)
@@ -42,6 +42,7 @@ namespace AssetsManager.Views.Controls
             if (expanded && (_logService?.Entries.Count ?? 0) > 0)
             {
                 _pendingScrollToEnd = true;
+                Dispatcher.UIThread.Post(ScrollToEndIfPending, DispatcherPriority.Loaded);
             }
         }
 
@@ -57,20 +58,25 @@ namespace AssetsManager.Views.Controls
 
         private void OnEntriesChanged(object sender, NotifyCollectionChangedEventArgs e)
         {
-            Dispatcher.UIThread.Post(() =>
+            void Handle()
             {
                 UpdateCount();
                 if (_logService.Entries.Count > 0 && LogScrollViewer.IsVisible)
                 {
                     _pendingScrollToEnd = true;
-                    Dispatcher.UIThread.Post(ScrollToEndIfPending, DispatcherPriority.Background);
                 }
-            });
+            }
+
+            if (Dispatcher.UIThread.CheckAccess()) Handle();
+            else Dispatcher.UIThread.Post(Handle);
         }
 
-        private void OnLogScrollViewerLayoutUpdated(object sender, EventArgs e)
+        private void OnLogScrollViewerPropertyChanged(object sender, Avalonia.AvaloniaPropertyChangedEventArgs e)
         {
-            ScrollToEndIfPending();
+            if (e.Property == ScrollViewer.ExtentProperty)
+            {
+                ScrollToEndIfPending();
+            }
         }
 
         private void ScrollToEndIfPending()

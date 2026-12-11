@@ -619,7 +619,7 @@ namespace AssetsManager.Views
                 {
                     var uniqueWads = serializable.Select(d => d.SourceWadFile).Distinct().ToList();
                     string displayName = uniqueWads.Count == 1
-                        ? System.IO.Path.GetFileName(uniqueWads[0])
+                        ? PathUtils.FormatWadDisplayName(uniqueWads[0])
                         : (System.IO.Path.GetFileName((newPath ?? string.Empty).TrimEnd(System.IO.Path.DirectorySeparatorChar, System.IO.Path.AltDirectorySeparatorChar)) is { Length: > 0 } f ? f : "Root");
 
                     _ = System.Threading.Tasks.Task.Run(async () =>
