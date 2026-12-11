@@ -11,6 +11,7 @@ using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 
 using AssetsManager.Services.Viewer.Vfx.Loading;
+using AssetsManager.Utils;
 using AssetsManager.Views.Models.Viewer;
 
 namespace AssetsManager.Views.Controls.Viewer
@@ -60,9 +61,11 @@ namespace AssetsManager.Views.Controls.Viewer
             if (_isCleanedUp || ChromaLoadingService == null) return;
             var top = TopLevel.GetTopLevel(this);
             if (top?.StorageProvider == null) return;
+            var startLocation = await top.StorageProvider.TryGetStartLocationAsync(StudioChromaLibrary.ViewModel.CurrentSourcePath ?? _model.RootPath);
             var folders = await top.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
             {
-                Title = "Select the skins folder for Chroma Library"
+                Title = "Select the skins folder for Chroma Library",
+                SuggestedStartLocation = startLocation
             });
             if (folders.Count == 0) return;
             _model.IsChromaLibraryVisible = true;
@@ -210,9 +213,11 @@ namespace AssetsManager.Views.Controls.Viewer
             bool adding = _model.HasProject;
             var top = TopLevel.GetTopLevel(this);
             if (top?.StorageProvider == null) return;
+            var startLocation = await top.StorageProvider.TryGetStartLocationAsync(_model.RootPath);
             var folders = await top.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
             {
-                Title = adding ? "Add folder to 3D Studio project" : "Open 3D Studio project folder"
+                Title = adding ? "Add folder to 3D Studio project" : "Open 3D Studio project folder",
+                SuggestedStartLocation = startLocation
             });
             if (folders.Count == 0) return;
             string path = Path.TrimEndingDirectorySeparator(Path.GetFullPath(folders[0].Path.LocalPath));

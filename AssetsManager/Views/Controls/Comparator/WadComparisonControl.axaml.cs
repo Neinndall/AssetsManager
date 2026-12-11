@@ -435,9 +435,15 @@ namespace AssetsManager.Views.Controls.Comparator
                 var top = TopLevel.GetTopLevel(this);
                 if (top?.StorageProvider == null) return;
 
+                var startLocation = await top.StorageProvider.TryGetStartLocationAsync(GetPreferredInitialDirectory());
+
                 if (ViewModel.IsDirectoryMode)
                 {
-                    var folders = await top.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = "Select old directory" });
+                    var folders = await top.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
+                    {
+                        Title = "Select old directory",
+                        SuggestedStartLocation = startLocation
+                    });
                     if (folders.Count > 0)
                     {
                         string oldPath = folders[0].Path.LocalPath;
@@ -450,6 +456,7 @@ namespace AssetsManager.Views.Controls.Comparator
                     var files = await top.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
                     {
                         Title = "Select old WAD file",
+                        SuggestedStartLocation = startLocation,
                         FileTypeFilter = new[] { new FilePickerFileType("WAD Archives") { Patterns = new[] { "*.wad.client", "*.wad" } } }
                     });
                     if (files.Count > 0)
@@ -474,9 +481,15 @@ namespace AssetsManager.Views.Controls.Comparator
                 var top = TopLevel.GetTopLevel(this);
                 if (top?.StorageProvider == null) return;
 
+                var startLocation = await top.StorageProvider.TryGetStartLocationAsync(GetPreferredInitialDirectory());
+
                 if (ViewModel.IsDirectoryMode)
                 {
-                    var folders = await top.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = "Select new directory" });
+                    var folders = await top.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
+                    {
+                        Title = "Select new directory",
+                        SuggestedStartLocation = startLocation
+                    });
                     if (folders.Count > 0)
                     {
                         string newPath = folders[0].Path.LocalPath;
@@ -495,6 +508,7 @@ namespace AssetsManager.Views.Controls.Comparator
                     var files = await top.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
                     {
                         Title = "Select new WAD file",
+                        SuggestedStartLocation = startLocation,
                         FileTypeFilter = new[] { new FilePickerFileType("WAD Archives") { Patterns = new[] { "*.wad.client", "*.wad" } } }
                     });
                     if (files.Count > 0)

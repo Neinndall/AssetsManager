@@ -830,10 +830,14 @@ namespace AssetsManager.Views.Controls.Monitor
             var top = TopLevel.GetTopLevel(this);
             if (top?.StorageProvider == null) return;
 
+            var startLocation = await top.StorageProvider.TryGetStartLocationAsync(
+                DirectoriesCreator?.AssetsDownloadedPath ?? Environment.GetFolderPath(Environment.SpecialFolder.MyPictures));
+
             var files = await top.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
             {
                 Title = $"Select Reward Image for {model.Level}",
                 AllowMultiple = false,
+                SuggestedStartLocation = startLocation,
                 FileTypeFilter = new[]
                 {
                     new FilePickerFileType("Image Files") { Patterns = new[] { "*.png", "*.jpg", "*.jpeg" } }
@@ -974,10 +978,13 @@ namespace AssetsManager.Views.Controls.Monitor
             var top = TopLevel.GetTopLevel(this);
             if (top?.StorageProvider == null) return;
 
+            var startLocation = await top.StorageProvider.TryGetStartLocationAsync(DirectoriesCreator?.AssetsDownloadedPath);
+
             var file = await top.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
             {
                 Title = "Export API View as PNG",
                 SuggestedFileName = defaultFileName,
+                SuggestedStartLocation = startLocation,
                 FileTypeChoices = new[] { new FilePickerFileType("PNG Image") { Patterns = new[] { "*.png" } } }
             });
             if (file == null) return;

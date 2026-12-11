@@ -21,6 +21,7 @@ Bug Fixes
   - Diff Viewer / Restored parsed `.bnk` audio-event diffs, batch diff comparison for multi-selected files, identical-file notices, and semantic `.bin` fallback to full Ritobin.
   - Diff Viewer / Updated the right-hand diff minimap to reflect filtered lines when toggling Only Changed Lines, change-type filters, or Inline mode.
   - Comparator / Fixed the Quick Pick folder icon overlapping the placeholder text when no backup is selected in WAD File mode.
+  - UI / Restored default starting directories (`SuggestedStartLocation`) for file and folder pickers across WAD Comparator, API Center, and 3D Studio.
   - Output Console / Fixed auto-scroll stopping one line above the latest log entry.
   - Output Console / Preserved the space immediately before clickable folder links in export logs.
 
