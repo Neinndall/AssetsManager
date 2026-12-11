@@ -19,6 +19,7 @@ Bug Fixes
   - Comparator / Fixed nested subfolders and WAD files inside `_old_` backups being tagged as `MAIN` instead of `BACKUP` in metadata badges.
   - Diff Viewer / Blocked unsupported file types (such as `.webm`, `.rec`, `.wem`, `.anm`, `.skl`) from opening in the text diff viewer and restored the unsupported-format notice.
   - Diff Viewer / Restored parsed `.bnk` audio-event diffs, batch diff comparison for multi-selected files, identical-file notices, and semantic `.bin` fallback to full Ritobin.
+  - Diff Viewer / Updated the right-hand diff minimap to reflect filtered lines when toggling Only Changed Lines, change-type filters, or Inline mode.
   - Comparator / Fixed the Quick Pick folder icon overlapping the placeholder text when no backup is selected in WAD File mode.
   - Output Console / Fixed auto-scroll stopping one line above the latest log entry.
   - Output Console / Preserved the space immediately before clickable folder links in export logs.

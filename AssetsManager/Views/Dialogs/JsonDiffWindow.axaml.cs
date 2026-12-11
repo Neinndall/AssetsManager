@@ -173,7 +173,7 @@ namespace AssetsManager.Views.Dialogs
 
             ApplySideBySideHighlighting(modelToShow);
             RebuildDiffLines(modelToShow, null);
-            DiffMinimap.SetDiffModel(hideUnchanged ? _originalDiffModel : modelToShow, _isInitialComparison);
+            DiffMinimap.SetDiffModel(modelToShow, _isInitialComparison);
 
             Dispatcher.UIThread.Post(() =>
             {
@@ -214,8 +214,13 @@ namespace AssetsManager.Views.Dialogs
             }
 
             RebuildDiffLines(null, linesToShow);
+            DiffMinimap.SetUnifiedLines(linesToShow, _isInitialComparison);
 
-            Dispatcher.UIThread.Post(() => RestorePosition(explicitLine, percentageToRestore), DispatcherPriority.Loaded);
+            Dispatcher.UIThread.Post(() =>
+            {
+                RestorePosition(explicitLine, percentageToRestore);
+                UpdateMinimapViewport();
+            }, DispatcherPriority.Loaded);
         }
 
         private void ApplySideBySideHighlighting(SideBySideDiffModel model)
@@ -336,6 +341,7 @@ namespace AssetsManager.Views.Dialogs
         {
             OldEditor.TextArea.TextView.ScrollOffsetChanged += OldEditor_ScrollOffsetChanged;
             NewEditor.TextArea.TextView.ScrollOffsetChanged += NewEditor_ScrollOffsetChanged;
+            UnifiedEditor.TextArea.TextView.ScrollOffsetChanged += (_, _) => { if (_isInlineMode) UpdateMinimapViewport(); };
             OldEditor.TextArea.Caret.PositionChanged += Caret_PositionChanged;
             NewEditor.TextArea.Caret.PositionChanged += Caret_PositionChanged;
             UnifiedEditor.TextArea.Caret.PositionChanged += Caret_PositionChanged;
@@ -380,8 +386,7 @@ namespace AssetsManager.Views.Dialogs
 
         private void UpdateMinimapViewport()
         {
-            if (_isInlineMode) return;
-            var sv = GetScrollViewer(NewEditor);
+            var sv = GetScrollViewer(_isInlineMode ? UnifiedEditor : NewEditor);
             if (sv == null || sv.Extent.Height <= 0) return;
 
             double topRatio = sv.Offset.Y / sv.Extent.Height;
@@ -430,6 +435,7 @@ namespace AssetsManager.Views.Dialogs
                     double max = Math.Max(0, uSv.Extent.Height - uSv.Viewport.Height);
                     uSv.Offset = new Vector(uSv.Offset.X, max * pct);
                 }
+                UpdateMinimapViewport();
                 return;
             }
 

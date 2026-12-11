@@ -20,6 +20,7 @@ namespace AssetsManager.Views.Dialogs.Controls
 
         private DiffPaneModel _oldPane;
         private DiffPaneModel _newPane;
+        private IList<DiffPiece> _unifiedLines;
         private bool _isInitialComparison;
         private double _viewportTopRatio;
         private double _viewportHeightRatio = 0.1;
@@ -36,6 +37,16 @@ namespace AssetsManager.Views.Dialogs.Controls
         {
             _oldPane = model?.OldText;
             _newPane = model?.NewText;
+            _unifiedLines = null;
+            _isInitialComparison = isInitialComparison;
+            InvalidateVisual();
+        }
+
+        public void SetUnifiedLines(IList<DiffPiece> lines, bool isInitialComparison)
+        {
+            _oldPane = null;
+            _newPane = null;
+            _unifiedLines = lines;
             _isInitialComparison = isInitialComparison;
             InvalidateVisual();
         }
@@ -55,13 +66,23 @@ namespace AssetsManager.Views.Dialogs.Controls
 
             context.FillRectangle(BgBrush, new Rect(0, 0, bounds.Width, bounds.Height));
 
-            double halfW = bounds.Width / 2.0;
-            context.FillRectangle(DividerBrush, new Rect(halfW - 0.5, 0, 1, bounds.Height));
-
-            if (!_isInitialComparison)
+            if (_unifiedLines != null)
             {
-                DrawPaneMarkers(context, _oldPane?.Lines, 2, halfW - 4, bounds.Height);
-                DrawPaneMarkers(context, _newPane?.Lines, halfW + 2, halfW - 4, bounds.Height);
+                if (!_isInitialComparison)
+                {
+                    DrawPaneMarkers(context, _unifiedLines, 2, bounds.Width - 4, bounds.Height);
+                }
+            }
+            else
+            {
+                double halfW = bounds.Width / 2.0;
+                context.FillRectangle(DividerBrush, new Rect(halfW - 0.5, 0, 1, bounds.Height));
+
+                if (!_isInitialComparison)
+                {
+                    DrawPaneMarkers(context, _oldPane?.Lines, 2, halfW - 4, bounds.Height);
+                    DrawPaneMarkers(context, _newPane?.Lines, halfW + 2, halfW - 4, bounds.Height);
+                }
             }
 
             // Viewport indicator
