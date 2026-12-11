@@ -232,7 +232,7 @@
                     </Grid.ContextMenu>
 
                     <icons:MaterialIcon Grid.Column="0" Kind="{Binding FileIconKind}" Foreground="{Binding FileIconColor}" Width="15" Height="15" Margin="0,0,7,0" VerticalAlignment="Center" />
-                    <TextBlock Grid.Column="1" Text="{Binding FileName}" FontSize="12" Foreground="#E2E8F0" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Text="{Binding TreeDisplayName}" FontSize="12" Foreground="#E2E8F0" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
                   </Grid>
                 </DataTemplate>
               </TreeView.DataTemplates>

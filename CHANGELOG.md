@@ -8,6 +8,7 @@ Improvements
   - API Center / Added an offline-cache-disabled notice with a one-click Load Cached action and cleared cache-loaded tabs immediately when turning Offline Cache Persistence off.
   - API Center / Redesigned Sales Catalog, Mythic Shop, and Event Passes with artwork cards, pricing/tier badges, in-place reward editing, and full-grid PNG exports.
   - Explorer / Automatically reloaded the open PBE or LIVE tree when Preferred Directory or the active installation path changes in Settings.
+  - Comparator / Disambiguated duplicate filenames within the same diff group by showing their parent folder (e.g. `tr_tr/trans.json`, `default/trans.json`).
 
 Bug Fixes
   - Notifications / Replaced legacy tray balloons with a Luxury Obsidian desktop toast notification featuring the app logo, Windows notification sound, hover pause, and click-to-restore support.

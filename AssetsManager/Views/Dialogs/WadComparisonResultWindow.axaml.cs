@@ -233,7 +233,24 @@ namespace AssetsManager.Views.Dialogs
                                 Type = tg.Key,
                                 DiffCount = tg.Count()
                             };
-                            tvm.Diffs.ReplaceRange(tg.OrderBy(d => d.FileName, StringComparer.OrdinalIgnoreCase));
+                            var groupItems = tg.ToList();
+                            var duplicateNames = groupItems
+                                .GroupBy(d => d.FileName, StringComparer.OrdinalIgnoreCase)
+                                .Where(g => g.Count() > 1)
+                                .Select(g => g.Key)
+                                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+                            foreach (var item in groupItems)
+                            {
+                                string parent = duplicateNames.Contains(item.FileName)
+                                    ? Path.GetFileName(Path.GetDirectoryName(item.Path))
+                                    : null;
+                                item.TreeDisplayName = string.IsNullOrEmpty(parent)
+                                    ? item.FileName
+                                    : $"{parent}/{item.FileName}";
+                            }
+
+                            tvm.Diffs.ReplaceRange(groupItems.OrderBy(d => d.TreeDisplayName, StringComparer.OrdinalIgnoreCase));
                             return tvm;
                         });
 
