@@ -189,6 +189,27 @@
                 <!-- Level 1: WAD Package -->
                 <TreeDataTemplate DataType="models:WadGroupViewModel" ItemsSource="{Binding Types}">
                   <Border Background="Transparent" Padding="0,1">
+                    <Border.ContextMenu>
+                      <ContextMenu>
+                        <MenuItem Header="View Differences" Click="CtxViewDiff_Click">
+                          <MenuItem.Icon><icons:MaterialIcon Kind="FileFindOutline" Width="14" Height="14" Foreground="#38BDF8" /></MenuItem.Icon>
+                        </MenuItem>
+                        <Separator />
+                        <MenuItem Header="Extract Original (RAW)" Click="CtxExtractRaw_Click">
+                          <MenuItem.Icon><icons:MaterialIcon Kind="FileDownloadOutline" Width="14" Height="14" Foreground="#818CF8" /></MenuItem.Icon>
+                        </MenuItem>
+                        <MenuItem Header="Save Smart (Convert)" Click="CtxSaveSmart_Click">
+                          <MenuItem.Icon><icons:MaterialIcon Kind="ContentSaveOutline" Width="14" Height="14" Foreground="#34D399" /></MenuItem.Icon>
+                        </MenuItem>
+                        <Separator />
+                        <MenuItem Header="Copy Name" Click="CtxCopyName_Click">
+                          <MenuItem.Icon><icons:MaterialIcon Kind="PencilOutline" Width="14" Height="14" Foreground="#94A3B8" /></MenuItem.Icon>
+                        </MenuItem>
+                        <MenuItem Header="Copy Full Path" Click="CtxCopyPath_Click">
+                          <MenuItem.Icon><icons:MaterialIcon Kind="ContentCopy" Width="14" Height="14" Foreground="#94A3B8" /></MenuItem.Icon>
+                        </MenuItem>
+                      </ContextMenu>
+                    </Border.ContextMenu>
                     <StackPanel Orientation="Horizontal" Spacing="7">
                       <icons:MaterialIcon Kind="CubeOutline" Width="15" Height="15" Foreground="#EAB308" VerticalAlignment="Center" />
                       <TextBlock Text="{Binding WadNameWithCount}" FontSize="12" FontWeight="SemiBold" Foreground="#F1F5F9" VerticalAlignment="Center" />
@@ -199,6 +220,27 @@
                 <!-- Level 2: Diff Type Group (New / Modified / Removed / Renamed) -->
                 <TreeDataTemplate DataType="models:DiffTypeGroupViewModel" ItemsSource="{Binding Diffs}">
                   <Border Background="Transparent" Padding="0,1">
+                    <Border.ContextMenu>
+                      <ContextMenu>
+                        <MenuItem Header="View Differences" Click="CtxViewDiff_Click">
+                          <MenuItem.Icon><icons:MaterialIcon Kind="FileFindOutline" Width="14" Height="14" Foreground="#38BDF8" /></MenuItem.Icon>
+                        </MenuItem>
+                        <Separator />
+                        <MenuItem Header="Extract Original (RAW)" Click="CtxExtractRaw_Click">
+                          <MenuItem.Icon><icons:MaterialIcon Kind="FileDownloadOutline" Width="14" Height="14" Foreground="#818CF8" /></MenuItem.Icon>
+                        </MenuItem>
+                        <MenuItem Header="Save Smart (Convert)" Click="CtxSaveSmart_Click">
+                          <MenuItem.Icon><icons:MaterialIcon Kind="ContentSaveOutline" Width="14" Height="14" Foreground="#34D399" /></MenuItem.Icon>
+                        </MenuItem>
+                        <Separator />
+                        <MenuItem Header="Copy Name" Click="CtxCopyName_Click">
+                          <MenuItem.Icon><icons:MaterialIcon Kind="PencilOutline" Width="14" Height="14" Foreground="#94A3B8" /></MenuItem.Icon>
+                        </MenuItem>
+                        <MenuItem Header="Copy Full Path" Click="CtxCopyPath_Click">
+                          <MenuItem.Icon><icons:MaterialIcon Kind="ContentCopy" Width="14" Height="14" Foreground="#94A3B8" /></MenuItem.Icon>
+                        </MenuItem>
+                      </ContextMenu>
+                    </Border.ContextMenu>
                     <StackPanel Orientation="Horizontal" Spacing="7">
                       <icons:MaterialIcon Kind="{Binding TypeIconKind}" Width="15" Height="15" Foreground="{Binding TypeBrush}" VerticalAlignment="Center" />
                       <TextBlock Text="{Binding TypeNameWithCount}" FontSize="12" FontWeight="SemiBold" Foreground="{Binding TypeBrush}" VerticalAlignment="Center" />

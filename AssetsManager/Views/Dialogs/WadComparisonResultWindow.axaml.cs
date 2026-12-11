@@ -501,7 +501,7 @@ namespace AssetsManager.Views.Dialogs
                 return;
             }
 
-            await OpenDiffForItemAsync(ResolveCtxDiff(sender));
+            await OpenDiffForItemAsync(diffs.Count == 1 ? diffs[0] : ResolveCtxDiff(sender));
         }
 
         private async void CtxExtractRaw_Click(object sender, RoutedEventArgs e)
