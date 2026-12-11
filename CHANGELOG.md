@@ -10,6 +10,9 @@ Improvements
   - Explorer / Automatically reloaded the open PBE or LIVE tree when Preferred Directory or the active installation path changes in Settings.
   - Comparator / Disambiguated duplicate filenames within the same diff group by showing their parent folder (e.g. `tr_tr/trans.json`, `default/trans.json`).
 
+Changes
+  - Extraction / Renamed the default output folder from `AssetsDownloaded/` to `AssetsExtracted/`.
+
 Bug Fixes
   - Notifications / Replaced legacy tray balloons with a Luxury Obsidian desktop toast notification featuring the app logo, Windows notification sound, hover pause, and click-to-restore support.
   - API Center / Fixed clipped top rounded borders and tier accent curves on Sales, Mythic Shop, and Event Pass cards and resolved Mythic Shop items with internal slug names via content ID lookup.

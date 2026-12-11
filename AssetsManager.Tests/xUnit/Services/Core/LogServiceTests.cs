@@ -63,7 +63,7 @@ namespace AssetsManager.Tests.xUnit.Services.Core
                 "Extraction completed of 8 assets in",
                 LogService.LogLevel.Success,
                 clickablePath: existingDir,
-                clickableText: @"AssetsDownloaded\11122026_213128");
+                clickableText: @"AssetsExtracted\11122026_213128");
 
             Assert.Equal("Extraction completed of 8 assets in", appended.MessagePrefix);
             Assert.Equal(6, appended.LinkMargin.Left);

@@ -256,7 +256,7 @@ namespace AssetsManager.Services.Downloads
             }
 
             int failedCount = results.Count(r => !r.Success);
-            string relativePath = Path.Combine("AssetsDownloaded", Path.GetFileName(destinationRootPath));
+            string relativePath = Path.Combine(Path.GetFileName(_directoriesCreator.AssetsDownloadedPath), Path.GetFileName(destinationRootPath));
             if (failedCount > 0)
             {
                 _logService.LogWarning($"Extraction finished: {results.Count - failedCount} exported, {failedCount} failed.");
