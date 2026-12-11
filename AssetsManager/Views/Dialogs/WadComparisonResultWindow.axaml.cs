@@ -475,7 +475,17 @@ namespace AssetsManager.Views.Dialogs
             return result;
         }
 
-        private async void CtxViewDiff_Click(object sender, RoutedEventArgs e) => await OpenDiffForItemAsync(ResolveCtxDiff(sender));
+        private async void CtxViewDiff_Click(object sender, RoutedEventArgs e)
+        {
+            var diffs = ResolveBatchDiffs(sender);
+            if (diffs.Count > 1 && _diffViewService != null)
+            {
+                await _diffViewService.ShowBatchWadDiffAsync(diffs, 0, _oldPath, _newPath, this, _sourceJsonPath);
+                return;
+            }
+
+            await OpenDiffForItemAsync(ResolveCtxDiff(sender));
+        }
 
         private async void CtxExtractRaw_Click(object sender, RoutedEventArgs e)
         {
