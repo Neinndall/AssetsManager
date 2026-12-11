@@ -1,7 +1,7 @@
 AssetsManager - League of Legends | v4.2.0.4
 
 HOTFIX UPDATE
-This hotfix introduces a redesigned Hextech-inspired app logo, replaces legacy tray balloons with a Luxury Obsidian desktop toast notification with Windows chime and click-to-restore support, overhauls API Center with artwork cards, offline cache controls, full-grid PNG exports, content-ID icon resolution, and an LCU auth crash fix, restores Monitor History card category prefixes, and adds automatic Explorer tree reloading when directory settings change.
+This hotfix introduces a redesigned Hextech-inspired app logo, replaces legacy tray balloons with a Luxury Obsidian desktop toast notification with Windows chime and click-to-restore support, overhauls API Center with artwork cards, offline cache controls, full-grid PNG exports, content-ID icon resolution, and an LCU auth crash fix, restores full Diff Viewer parity (unsupported-format guard, parsed `.bnk` audio-event diffs, batch diffs, and filtered minimap sync), polishes WAD Comparator trees (plugin folder names, duplicate filename disambiguation, WAD/category context menus, Quick Pick, and backup badges), fixes Output Console auto-scroll and link spacing, restores default picker folders, and renames the output folder to `AssetsExtracted/`.
 
 Improvements
   - Branding / Redesigned the application logo (`logo.png` / `logo.ico`) with a slim brushed-gold ring, Shadow Isles mist, engraved gold L, and Hextech wrench with cyan crystal core.
