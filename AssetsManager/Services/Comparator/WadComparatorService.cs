@@ -58,7 +58,8 @@ namespace AssetsManager.Services.Comparator
             {
                 cancellationToken.ThrowIfCancellationRequested();
 
-                _logService.Log($"Starting WAD comparison for a single file: {Path.GetFileName(oldWadFile)}");
+                string displayWadPath = PathUtils.FormatWadDisplayName(oldWadFile);
+                _logService.Log($"Starting WAD comparison for a single file: {displayWadPath}");
 
                 if (!File.Exists(oldWadFile) || !File.Exists(newWadFile))
                 {
@@ -85,8 +86,7 @@ namespace AssetsManager.Services.Comparator
                 if (totalChunks > 0)
                 {
                     var cache = new Dictionary<ulong, string>();
-                    var relativePath = Path.GetFileName(oldWadFile);
-                    var diffs = await CollectDiffsAsync(oldWad, newWad, relativePath, cache, cancellationToken);
+                    var diffs = await CollectDiffsAsync(oldWad, newWad, displayWadPath, cache, cancellationToken);
                     allDiffs.AddRange(diffs);
                 }
 

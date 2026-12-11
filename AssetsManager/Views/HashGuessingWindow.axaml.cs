@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -68,6 +69,9 @@ namespace AssetsManager.Views
         private int _selectedDomainIndex;
         private int _countRefreshVersion;
 
+        public HashGuessingWindow() { InitializeComponent(); }
+
+        [ActivatorUtilitiesConstructor]
         public HashGuessingWindow(
             HashGuessingService hashGuessingService,
             BinRstHashGuessingService binRstHashGuessingService,

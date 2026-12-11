@@ -129,6 +129,29 @@ namespace AssetsManager.Tests.xUnit.Services.Monitor
             Assert.False(backupIsMain);
         }
 
+        [Fact]
+        public void NestedSubfoldersAndWadFilesInsideBackupAreIdentifiedAsBackupNotMain()
+        {
+            using var bridge = new AssetsManagerTestBridge();
+            string pbeMain = bridge.CreateDirectory("League of Legends (PBE)");
+            string pbeBackup = bridge.CreateDirectory("League of Legends (PBE)_old_20261211_183802");
+            string pluginsDir = Path.Combine(pbeBackup, "Plugins");
+            string wadPath = Path.Combine(pluginsDir, "rcp-fe-lol-loot", "assets.wad");
+            Directory.CreateDirectory(Path.GetDirectoryName(wadPath)!);
+            File.WriteAllBytes(wadPath, Array.Empty<byte>());
+
+            var settings = new AppSettings { LolPbeDirectory = pbeMain };
+            var manager = new BackupManager(bridge.Directories, bridge.LogService, settings, null);
+
+            var (pluginsIsPbe, pluginsIsMain) = manager.GetPathIdentification(pluginsDir);
+            var (wadIsPbe, wadIsMain) = manager.GetPathIdentification(wadPath);
+
+            Assert.True(pluginsIsPbe);
+            Assert.False(pluginsIsMain);
+            Assert.True(wadIsPbe);
+            Assert.False(wadIsMain);
+        }
+
         [Theory]
         [InlineData(PreferredClient.PBE, "pbe-main", "pbe-backup")]
         [InlineData(PreferredClient.LIVE, "live-main", "live-backup")]

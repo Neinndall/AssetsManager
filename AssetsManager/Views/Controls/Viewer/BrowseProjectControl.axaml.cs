@@ -482,7 +482,12 @@ namespace AssetsManager.Views.Controls.Viewer
             if (!IsStandalone) return;
             var top = TopLevel.GetTopLevel(this);
             if (top?.StorageProvider == null) return;
-            var folders = await top.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = "Browse extracted project files" });
+            var startLocation = await top.StorageProvider.TryGetStartLocationAsync(_root);
+            var folders = await top.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
+            {
+                Title = "Browse extracted project files",
+                SuggestedStartLocation = startLocation
+            });
             if (folders.Count > 0) SetProject(folders[0].Path.LocalPath);
         }
 

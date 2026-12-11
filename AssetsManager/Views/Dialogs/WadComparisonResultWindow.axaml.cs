@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection;
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -58,6 +59,9 @@ namespace AssetsManager.Views.Dialogs
         private static readonly IBrush ActiveNavFg = new SolidColorBrush(Color.Parse("#38BDF8"));
         private static readonly IBrush InactiveNavFg = new SolidColorBrush(Color.Parse("#94A3B8"));
 
+        public WadComparisonResultWindow() { InitializeComponent(); }
+
+        [ActivatorUtilitiesConstructor]
         public WadComparisonResultWindow(
             LogService logService,
             DiffViewService diffViewService,
@@ -229,7 +233,24 @@ namespace AssetsManager.Views.Dialogs
                                 Type = tg.Key,
                                 DiffCount = tg.Count()
                             };
-                            tvm.Diffs.ReplaceRange(tg.OrderBy(d => d.FileName, StringComparer.OrdinalIgnoreCase));
+                            var groupItems = tg.ToList();
+                            var duplicateNames = groupItems
+                                .GroupBy(d => d.FileName, StringComparer.OrdinalIgnoreCase)
+                                .Where(g => g.Count() > 1)
+                                .Select(g => g.Key)
+                                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+                            foreach (var item in groupItems)
+                            {
+                                string parent = duplicateNames.Contains(item.FileName)
+                                    ? Path.GetFileName(Path.GetDirectoryName(item.Path))
+                                    : null;
+                                item.TreeDisplayName = string.IsNullOrEmpty(parent)
+                                    ? item.FileName
+                                    : $"{parent}/{item.FileName}";
+                            }
+
+                            tvm.Diffs.ReplaceRange(groupItems.OrderBy(d => d.TreeDisplayName, StringComparer.OrdinalIgnoreCase));
                             return tvm;
                         });
 
@@ -471,7 +492,17 @@ namespace AssetsManager.Views.Dialogs
             return result;
         }
 
-        private async void CtxViewDiff_Click(object sender, RoutedEventArgs e) => await OpenDiffForItemAsync(ResolveCtxDiff(sender));
+        private async void CtxViewDiff_Click(object sender, RoutedEventArgs e)
+        {
+            var diffs = ResolveBatchDiffs(sender);
+            if (diffs.Count > 1 && _diffViewService != null)
+            {
+                await _diffViewService.ShowBatchWadDiffAsync(diffs, 0, _oldPath, _newPath, this, _sourceJsonPath);
+                return;
+            }
+
+            await OpenDiffForItemAsync(diffs.Count == 1 ? diffs[0] : ResolveCtxDiff(sender));
+        }
 
         private async void CtxExtractRaw_Click(object sender, RoutedEventArgs e)
         {

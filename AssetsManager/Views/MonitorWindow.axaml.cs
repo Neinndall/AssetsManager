@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection;
 using System;
 using System.Collections.Generic;
 using Avalonia.Controls;
@@ -35,6 +36,9 @@ namespace AssetsManager.Views
         private readonly Button[] _tabButtons;
         private string _activeTab;
 
+        public MonitorWindow() { InitializeComponent(); }
+
+        [ActivatorUtilitiesConstructor]
         public MonitorWindow(
             IServiceProvider serviceProvider,
             MonitoredFilesService monitoredFilesService,

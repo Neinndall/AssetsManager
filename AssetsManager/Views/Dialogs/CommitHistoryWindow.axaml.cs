@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection;
 using System;
 using System.Linq;
 using System.Threading.Tasks;
@@ -18,6 +19,9 @@ namespace AssetsManager.Views.Dialogs
 
         public CommitHistoryModel ViewModel => _viewModel;
 
+        public CommitHistoryWindow() { InitializeComponent(); }
+
+        [ActivatorUtilitiesConstructor]
         public CommitHistoryWindow(GitHubApiService gitHubApi, UpdateManager updateManager, LogService logService)
         {
             _gitHubApi = gitHubApi;

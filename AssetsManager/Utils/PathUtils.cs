@@ -9,28 +9,26 @@ namespace AssetsManager.Utils
     public static class PathUtils
     {
         /// <summary>
-        /// Formats a WAD source path for UI trees: preserves the relative Plugins\... path so
-        /// identically named plugin archives (e.g. assets.wad) stay distinguishable, while keeping
-        /// Game WADs concise by filename.
+        /// Formats a WAD source path for UI trees: keeps Game WADs (*.wad.client) concise by filename,
+        /// while preserving the plugin folder path so identically named plugin WADs (e.g. assets.wad) stay distinguishable.
         /// </summary>
         public static string FormatWadDisplayName(string sourceWadFile)
         {
             if (string.IsNullOrWhiteSpace(sourceWadFile)) return "Unknown WAD";
 
             string normalized = sourceWadFile.Replace('/', '\\').TrimStart('\\');
-            if (normalized.StartsWith("Plugins\\", StringComparison.OrdinalIgnoreCase))
-            {
-                return normalized;
-            }
-
-            int pluginsIdx = normalized.IndexOf("\\Plugins\\", StringComparison.OrdinalIgnoreCase);
-            if (pluginsIdx >= 0)
-            {
-                return normalized.Substring(pluginsIdx + 1);
-            }
-
             string fileName = Path.GetFileName(normalized);
-            return string.IsNullOrEmpty(fileName) ? normalized : fileName;
+            if (string.IsNullOrEmpty(fileName)) return normalized;
+
+            if (fileName.EndsWith(".wad.client", StringComparison.OrdinalIgnoreCase))
+                return fileName;
+
+            int pluginsIdx = normalized.IndexOf("Plugins\\", StringComparison.OrdinalIgnoreCase);
+            if (pluginsIdx == 0 || (pluginsIdx > 0 && normalized[pluginsIdx - 1] == '\\'))
+                return normalized[pluginsIdx..];
+
+            string parentFolder = Path.GetFileName(Path.GetDirectoryName(normalized));
+            return string.IsNullOrEmpty(parentFolder) ? fileName : $"{parentFolder}\\{fileName}";
         }
 
         /// <summary>

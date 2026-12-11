@@ -74,6 +74,7 @@ namespace AssetsManager.Services.Core
             public string MessagePrefix { get; }
             public string LinkDisplayText { get; }
             public string MessageSuffix { get; }
+            public Avalonia.Thickness LinkMargin { get; }
             public bool HasExceptionNote => Exception != null;
 
             public LogEntry(string message, LogLevel level, Exception exception = null, string clickablePath = null, string clickableText = null)
@@ -87,21 +88,26 @@ namespace AssetsManager.Services.Core
 
                 if (HasClickablePath && TrySplitClickableMessage(Message, ClickablePath, ClickableText, out var prefix, out var linkText, out var suffix))
                 {
-                    MessagePrefix = prefix;
+                    bool hasLeadingSpace = !string.IsNullOrEmpty(prefix) && char.IsWhiteSpace(prefix[^1]);
+                    bool hasTrailingSpace = !string.IsNullOrEmpty(suffix) && char.IsWhiteSpace(suffix[0]);
+                    MessagePrefix = prefix.TrimEnd();
                     LinkDisplayText = linkText;
-                    MessageSuffix = suffix;
+                    MessageSuffix = suffix.TrimStart();
+                    LinkMargin = new Avalonia.Thickness(hasLeadingSpace ? 6 : 0, 0, hasTrailingSpace ? 6 : 0, 0);
                 }
                 else if (HasClickablePath)
                 {
-                    MessagePrefix = Message + " ";
+                    MessagePrefix = Message.TrimEnd();
                     LinkDisplayText = string.IsNullOrEmpty(clickableText) ? clickablePath : clickableText;
                     MessageSuffix = string.Empty;
+                    LinkMargin = new Avalonia.Thickness(string.IsNullOrEmpty(MessagePrefix) ? 0 : 6, 0, 0, 0);
                 }
                 else
                 {
                     MessagePrefix = Message;
                     LinkDisplayText = string.Empty;
                     MessageSuffix = string.Empty;
+                    LinkMargin = default;
                 }
             }
         }

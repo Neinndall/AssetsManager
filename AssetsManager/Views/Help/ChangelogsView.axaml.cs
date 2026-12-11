@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -17,6 +18,9 @@ namespace AssetsManager.Views.Help
         private readonly LogService _logService;
         private List<ChangelogVersion> _allVersions = new();
 
+        public ChangelogsView() { InitializeComponent(); }
+
+        [ActivatorUtilitiesConstructor]
         public ChangelogsView(LogService logService)
         {
             _logService = logService;

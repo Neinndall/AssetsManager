@@ -97,6 +97,14 @@ namespace AssetsManager.Views.Models.Wad
         [JsonIgnore]
         public string FileName => System.IO.Path.GetFileName(Path);
 
+        private string _treeDisplayName;
+        [JsonIgnore]
+        public string TreeDisplayName
+        {
+            get => string.IsNullOrEmpty(_treeDisplayName) ? FileName : _treeDisplayName;
+            set { if (_treeDisplayName != value) { _treeDisplayName = value; OnPropertyChanged(); } }
+        }
+
         [JsonIgnore]
         public string DisplayPath
         {

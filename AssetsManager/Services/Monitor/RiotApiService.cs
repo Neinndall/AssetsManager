@@ -28,6 +28,8 @@ namespace AssetsManager.Services.Monitor
         private readonly SemaphoreSlim _extractionSemaphore = new(1, 1);
 
         private Dictionary<string, string> _assetPathMap;
+        private Dictionary<string, string> _assetPathByContentId;
+        private Dictionary<string, string> _displayNameByContentId;
         private readonly Dictionary<string, string> _localEndpoints;
         private readonly Dictionary<string, string> _remoteEndpoints;
 
@@ -61,6 +63,8 @@ namespace AssetsManager.Services.Monitor
             return _metadataLoadTask ??= Task.Run(async () =>
             {
                 _assetPathMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                _assetPathByContentId = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                _displayNameByContentId = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
                 string lolDirectory = GetEffectiveGameDirectory();
                 if (string.IsNullOrEmpty(lolDirectory)) return;
@@ -119,52 +123,85 @@ namespace AssetsManager.Services.Monitor
 
         private void AddEntryToMap(JsonElement element, Dictionary<string, string> map, string nameKey, string pathKey)
         {
-            if (element.TryGetProperty(nameKey, out var nameProp))
+            string name = element.TryGetProperty(nameKey, out var nameProp) ? nameProp.GetString() : null;
+            string path = element.TryGetProperty(pathKey, out var pathProp) ? pathProp.GetString() : null;
+            string contentId = element.TryGetProperty("contentId", out var cidProp) ? cidProp.GetString() : null;
+
+            if (!string.IsNullOrEmpty(name) && !string.IsNullOrEmpty(path))
             {
-                string name = nameProp.GetString();
-                if (string.IsNullOrEmpty(name)) return;
+                map.TryAdd(name, path);
+            }
 
-                if (element.TryGetProperty(pathKey, out var pathProp))
-                {
-                    string path = pathProp.GetString();
-                    if (!string.IsNullOrEmpty(path)) map.TryAdd(name, path);
-                }
+            if (!string.IsNullOrEmpty(contentId))
+            {
+                if (!string.IsNullOrEmpty(path)) _assetPathByContentId.TryAdd(contentId, path);
+                if (!string.IsNullOrEmpty(name)) _displayNameByContentId.TryAdd(contentId, name);
+            }
 
-                // If this skin entry contains nested chromas, index each chroma asset
-                if (element.TryGetProperty("chromas", out var chromasProp) && chromasProp.ValueKind == JsonValueKind.Array)
+            // If this skin entry contains nested chromas, index each chroma asset
+            if (element.TryGetProperty("chromas", out var chromasProp) && chromasProp.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var chroma in chromasProp.EnumerateArray())
                 {
-                    foreach (var chroma in chromasProp.EnumerateArray())
+                    string chromaName = chroma.TryGetProperty("name", out var cNameProp) ? cNameProp.GetString() : null;
+                    string chromaPath = chroma.TryGetProperty("chromaPath", out var cPathProp) ? cPathProp.GetString() : null;
+                    string chromaContentId = chroma.TryGetProperty("contentId", out var cCidProp) ? cCidProp.GetString() : null;
+
+                    if (!string.IsNullOrEmpty(chromaContentId))
                     {
-                        string chromaName = chroma.TryGetProperty("name", out var cNameProp) ? cNameProp.GetString() : null;
-                        string chromaPath = chroma.TryGetProperty("chromaPath", out var cPathProp) ? cPathProp.GetString() : null;
+                        if (!string.IsNullOrEmpty(chromaPath)) _assetPathByContentId.TryAdd(chromaContentId, chromaPath);
+                        if (!string.IsNullOrEmpty(chromaName)) _displayNameByContentId.TryAdd(chromaContentId, chromaName);
+                    }
 
-                        if (!string.IsNullOrEmpty(chromaName) && !string.IsNullOrEmpty(chromaPath))
+                    if (!string.IsNullOrEmpty(chromaName) && !string.IsNullOrEmpty(chromaPath))
+                    {
+                        map.TryAdd(chromaName, chromaPath);
+
+                        // Also index composite name permutations if the chroma name is short
+                        if (!string.IsNullOrEmpty(name) && !chromaName.Contains(name, StringComparison.OrdinalIgnoreCase))
                         {
-                            map.TryAdd(chromaName, chromaPath);
-
-                            // Also index composite name permutations if the chroma name is short
-                            if (!chromaName.Contains(name, StringComparison.OrdinalIgnoreCase))
-                            {
-                                map.TryAdd($"{name} ({chromaName})", chromaPath);
-                                map.TryAdd($"{name} - {chromaName}", chromaPath);
-                            }
+                            map.TryAdd($"{name} ({chromaName})", chromaPath);
+                            map.TryAdd($"{name} - {chromaName}", chromaPath);
                         }
                     }
                 }
             }
         }
 
-        public async Task<string> GetMythicAssetPathAsync(string name)
+        public async Task<string> GetMythicAssetPathAsync(string name, string contentId = null)
         {
-            if (string.IsNullOrEmpty(name)) return null;
+            if (string.IsNullOrEmpty(name) && string.IsNullOrEmpty(contentId)) return null;
 
             await LoadMetadataMapsAsync();
 
-            string cleanedName = PathUtils.CleanRiotName(name);
+            if (!string.IsNullOrEmpty(contentId) && _assetPathByContentId.TryGetValue(contentId, out var pathById))
+                return pathById;
+
+            if (string.IsNullOrEmpty(name)) return null;
+
             if (_assetPathMap.TryGetValue(name, out var path)) return path;
-            if (cleanedName != name && _assetPathMap.TryGetValue(cleanedName, out var cleanedPath)) return cleanedPath;
+
+            string cleanedName = PathUtils.CleanRiotName(name);
+            if (cleanedName != name && _assetPathMap.TryGetValue(cleanedName, out var cleanedPath))
+                return cleanedPath;
+
+            if (name.Contains('_'))
+            {
+                string spacedName = name.Replace('_', ' ').Trim();
+                if (_assetPathMap.TryGetValue(spacedName, out var spacedPath)) return spacedPath;
+
+                string cleanedSpaced = PathUtils.CleanRiotName(spacedName);
+                if (cleanedSpaced != spacedName && _assetPathMap.TryGetValue(cleanedSpaced, out var cleanedSpacedPath))
+                    return cleanedSpacedPath;
+            }
 
             return null;
+        }
+
+        public string TryGetDisplayNameByContentId(string contentId)
+        {
+            if (string.IsNullOrEmpty(contentId) || _displayNameByContentId == null) return null;
+            return _displayNameByContentId.TryGetValue(contentId, out var displayName) ? displayName : null;
         }
 
         private async Task<string> ExtractFromWadsAsync(string virtualPath, string targetDirectory, string fileName)
@@ -318,13 +355,19 @@ namespace AssetsManager.Services.Monitor
             return $"Basic {base64String}";
         }
 
+        private TokenInfo EnsureToken()
+        {
+            _appSettings.ApiSettings ??= new ApiSettings();
+            return _appSettings.ApiSettings.Token ??= new TokenInfo();
+        }
+
         public async Task<bool> AuthenticateForUiDisplayAsync()
         {
             string token = await GetTokenFromEndpoint("entitlementsToken");
             if (!string.IsNullOrEmpty(token))
             {
                 // This token's parsed info will be the one displayed in the UI.
-                _appSettings.ApiSettings.Token.Jwt = token;
+                EnsureToken().Jwt = token;
                 ParseJwtPayload(token); // This method already saves the settings
                 _logService.LogSuccess("UI authentication token has been set from entitlements endpoint.");
                 return true;
@@ -393,28 +436,29 @@ namespace AssetsManager.Services.Monitor
 
         private void ParseJwtPayload(string token)
         {
+            var tokenInfo = EnsureToken();
             try
             {
                 var parsedInfo = JwtUtils.ParsePayload(token);
 
-                _appSettings.ApiSettings.Token.Expiration = parsedInfo.Expiration;
-                _appSettings.ApiSettings.Token.IssuedAt = parsedInfo.IssuedAt;
-                _appSettings.ApiSettings.Token.Puuid = parsedInfo.Puuid ?? "Unknown";
-                _appSettings.ApiSettings.Token.Platform = parsedInfo.Platform ?? "Unknown";
-                _appSettings.ApiSettings.Token.Region = parsedInfo.Region ?? "Unknown";
-                _appSettings.ApiSettings.Token.SummonerId = parsedInfo.SummonerId;
+                tokenInfo.Expiration = parsedInfo.Expiration;
+                tokenInfo.IssuedAt = parsedInfo.IssuedAt;
+                tokenInfo.Puuid = parsedInfo.Puuid ?? "Unknown";
+                tokenInfo.Platform = parsedInfo.Platform ?? "Unknown";
+                tokenInfo.Region = parsedInfo.Region ?? "Unknown";
+                tokenInfo.SummonerId = parsedInfo.SummonerId;
 
                 AppSettings.SaveSettings(_appSettings);
             }
             catch (Exception ex)
             {
                 _logService.LogError(ex, "Error parsing JWT payload. Default values will be used.");
-                _appSettings.ApiSettings.Token.Expiration = DateTime.UtcNow.AddHours(1);
-                _appSettings.ApiSettings.Token.Region = "Unknown";
-                _appSettings.ApiSettings.Token.Puuid = "Unknown";
-                _appSettings.ApiSettings.Token.SummonerId = 0;
-                _appSettings.ApiSettings.Token.Platform = "Unknown";
-                _appSettings.ApiSettings.Token.IssuedAt = DateTime.UtcNow;
+                tokenInfo.Expiration = DateTime.UtcNow.AddHours(1);
+                tokenInfo.Region = "Unknown";
+                tokenInfo.Puuid = "Unknown";
+                tokenInfo.SummonerId = 0;
+                tokenInfo.Platform = "Unknown";
+                tokenInfo.IssuedAt = DateTime.UtcNow;
             }
         }
 
@@ -739,10 +783,11 @@ namespace AssetsManager.Services.Monitor
                 return null;
             }
 
-            _appSettings.ApiSettings.Token.Jwt = jwt;
+            var tokenInfo = EnsureToken();
+            tokenInfo.Jwt = jwt;
             ParseJwtPayload(jwt);
             
-            var currentRegion = _appSettings.ApiSettings.Token.Region?.ToLower() ?? "unknown";
+            var currentRegion = tokenInfo.Region?.ToLower() ?? "unknown";
             if (currentRegion == "unknown")
             {
                 _logService.LogError("Could not determine region from JWT. Remote request cancelled.");

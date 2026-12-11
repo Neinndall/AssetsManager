@@ -11,9 +11,6 @@ using AssetsManager.Services.Viewer.Vfx.Loading;
 using AssetsManager.Services.Viewer.Vfx.Rendering;
 using AssetsManager.Views.Models.Viewer;
 using AssetsManager.Services.Viewer.Vfx.Semantics;
-using Avalonia;
-using Avalonia.Threading;
-using AssetsManager.Utils.Viewport;
 
 namespace AssetsManager.Views.Controls.Viewer
 {

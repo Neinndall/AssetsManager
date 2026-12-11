@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection;
 using System;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -15,6 +16,9 @@ namespace AssetsManager.Views.Dialogs
 
         public NotificationHubModel ViewModel => DataContext as NotificationHubModel;
 
+        public NotificationHubWindow() { InitializeComponent(); }
+
+        [ActivatorUtilitiesConstructor]
         public NotificationHubWindow(NotificationService notificationService)
         {
             _notificationService = notificationService;

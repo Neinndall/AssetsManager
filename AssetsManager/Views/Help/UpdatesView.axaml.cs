@@ -13,6 +13,9 @@ namespace AssetsManager.Views.Help
         private readonly IServiceProvider _serviceProvider;
         private readonly UpdateManager _updateManager;
 
+        public UpdatesView() { InitializeComponent(); }
+
+        [ActivatorUtilitiesConstructor]
         public UpdatesView(IServiceProvider serviceProvider, UpdateManager updateManager)
         {
             _serviceProvider = serviceProvider;

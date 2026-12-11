@@ -25,7 +25,7 @@ namespace AssetsManager.Services.Core
             return await ShowDialogInternalAsync(title, message, owner, CustomMessageBoxButtons.YesNo, icon);
         }
 
-        public Task ShowInfoAsync(
+        public virtual Task ShowInfoAsync(
             string title,
             string message,
             Window owner,
@@ -39,7 +39,7 @@ namespace AssetsManager.Services.Core
             CustomMessageBoxIcon icon = CustomMessageBoxIcon.Success)
             => ShowDialogInternalAsync(title, message, owner, CustomMessageBoxButtons.OK, icon);
 
-        public Task ShowErrorAsync(
+        public virtual Task ShowErrorAsync(
             string title,
             string message,
             Window owner,

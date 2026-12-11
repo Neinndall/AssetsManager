@@ -39,6 +39,7 @@ namespace AssetsManager.Services.Monitor
                     category.Items.Add(new MythicShopModel
                     {
                         Name = purchaseUnit.Fulfillment.Name,
+                        ItemId = purchaseUnit.Fulfillment.ItemId,
                         Price = payment.FinalDelta ?? payment.Delta,
                         EndTime = FormatUtils.FormatTimeRemaining(entry.EndTime)
                     });

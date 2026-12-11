@@ -1,3 +1,37 @@
+AssetsManager - League of Legends | v4.2.0.4
+
+HOTFIX UPDATE
+This hotfix introduces a redesigned Hextech-inspired app logo, replaces legacy tray balloons with a Luxury Obsidian desktop toast notification with Windows chime and click-to-restore support, overhauls API Center with artwork cards, offline cache controls, full-grid PNG exports, content-ID icon resolution, and an LCU auth crash fix, restores full Diff Viewer parity (unsupported-format guard, parsed `.bnk` audio-event diffs, batch diffs, and filtered minimap sync), polishes WAD Comparator trees (plugin folder names, duplicate filename disambiguation, WAD/category context menus, Quick Pick, and backup badges), fixes Output Console auto-scroll and link spacing, restores default picker folders, and renames the output folder to `AssetsExtracted/`.
+
+Improvements
+  - Branding / Redesigned the application logo (`logo.png` / `logo.ico`) with a slim brushed-gold ring, Shadow Isles mist, engraved gold L, and Hextech wrench with cyan crystal core.
+  - API Center / Added an offline-cache-disabled notice with a one-click Load Cached action and cleared cache-loaded tabs immediately when turning Offline Cache Persistence off.
+  - API Center / Redesigned Sales Catalog, Mythic Shop, and Event Passes with artwork cards, pricing/tier badges, in-place reward editing, and full-grid PNG exports.
+  - Explorer / Automatically reloaded the open PBE or LIVE tree when Preferred Directory or the active installation path changes in Settings.
+  - Comparator / Disambiguated duplicate filenames within the same diff group by showing their parent folder (e.g. `tr_tr/trans.json`, `default/trans.json`).
+
+Changes
+  - Extraction / Renamed the default output folder from `AssetsDownloaded/` to `AssetsExtracted/`.
+
+Bug Fixes
+  - Notifications / Replaced legacy tray balloons with a Luxury Obsidian desktop toast notification featuring the app logo, Windows notification sound, hover pause, and click-to-restore support.
+  - API Center / Fixed clipped top rounded borders and tier accent curves on Sales, Mythic Shop, and Event Pass cards and resolved Mythic Shop items with internal slug names via content ID lookup.
+  - API Center / Fixed a null reference crash when authenticating after opening API Center before the League client was running.
+  - API Center / Restored automatic offline cache loading, background skin/reward image extraction, Event Pass reward loading, and cached pass selection.
+  - Monitor / Restored the category prefix separator (`Comparison |`, `Watcher |`, `WadFile |`), delete divider, and Watcher rename/version metadata in History cards.
+  - Comparator / Preserved plugin folder names (e.g. `rcp-*\assets.wad`) in Comparison Results, History, and Explorer trees when comparing the `Plugins` directory directly or in single WAD File mode.
+  - Comparator / Restored the right-click context menu on WAD package and diff-category (`New`/`Modified`/`Removed`/`Renamed`) nodes in Comparison Results.
+  - Comparator / Fixed nested subfolders and WAD files inside `_old_` backups being tagged as `MAIN` instead of `BACKUP` in metadata badges.
+  - Diff Viewer / Blocked unsupported file types (such as `.webm`, `.rec`, `.wem`, `.anm`, `.skl`) from opening in the text diff viewer and restored the unsupported-format notice.
+  - Diff Viewer / Restored parsed `.bnk` audio-event diffs, batch diff comparison for multi-selected files, identical-file notices, and semantic `.bin` fallback to full Ritobin.
+  - Diff Viewer / Updated the right-hand diff minimap to reflect filtered lines when toggling Only Changed Lines, change-type filters, or Inline mode.
+  - Comparator / Fixed the Quick Pick folder icon overlapping the placeholder text when no backup is selected in WAD File mode.
+  - UI / Restored default starting directories (`SuggestedStartLocation`) for file and folder pickers across WAD Comparator, API Center, and 3D Studio.
+  - Output Console / Fixed auto-scroll stopping one line above the latest log entry.
+  - Output Console / Preserved the space immediately before clickable folder links in export logs.
+
+>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
+
 AssetsManager - League of Legends | v4.2.0.3
 
 HOTFIX UPDATE

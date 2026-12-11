@@ -44,7 +44,7 @@ namespace AssetsManager.Utils
             HashesPath = Path.Combine(appFolderPath, "hashes");
             HashLabPath = Path.Combine(appFolderPath, "hash_lab");
 
-            AssetsDownloadedPath = Path.Combine(AppDirectory, "AssetsDownloaded");
+            AssetsDownloadedPath = Path.Combine(AppDirectory, "AssetsExtracted");
             
             JsonCacheHistoryPath = Path.Combine(appFolderPath, "json_cache", "history");
 

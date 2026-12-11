@@ -28,6 +28,9 @@ namespace AssetsManager.Views
         private static readonly IBrush AmberBorder = new SolidColorBrush(Color.Parse("#78350F"));
         private static readonly IBrush AmberFg = new SolidColorBrush(Color.Parse("#F59E0B"));
 
+        public HomeWindow() { InitializeComponent(); }
+
+        [ActivatorUtilitiesConstructor]
         public HomeWindow(
             IServiceProvider serviceProvider,
             AppSettings appSettings,

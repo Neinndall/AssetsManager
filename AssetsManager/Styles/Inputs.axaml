@@ -23,6 +23,7 @@
   <Style Selector="ComboBox">
     <Setter Property="Background" Value="#0E1420" />
     <Setter Property="Foreground" Value="{StaticResource TextPrimary}" />
+    <Setter Property="PlaceholderForeground" Value="{StaticResource TextSecondary}" />
     <Setter Property="BorderBrush" Value="{StaticResource BorderStrong}" />
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="CornerRadius" Value="5" />

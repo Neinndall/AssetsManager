@@ -1,9 +1,11 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Text.Json.Serialization;
 using System.ComponentModel;
 using System.Collections.ObjectModel;
 using System.Runtime.CompilerServices;
+using Avalonia.Media.Imaging;
 using AssetsManager.Utils.Framework;
 
 namespace AssetsManager.Views.Models.Monitor
@@ -87,6 +89,9 @@ namespace AssetsManager.Views.Models.Monitor
     {
         [JsonPropertyName("name")]
         public string Name { get; set; }
+
+        [JsonPropertyName("itemId")]
+        public string ItemId { get; set; }
     }
 
     public class MythicShopCategory : INotifyPropertyChanged
@@ -111,6 +116,8 @@ namespace AssetsManager.Views.Models.Monitor
         private string _name;
         public string Name { get => _name; set => SetProperty(ref _name, value); }
 
+        public string ItemId { get; set; }
+
         private int _price;
         public int Price { get => _price; set => SetProperty(ref _price, value); }
 
@@ -118,9 +125,68 @@ namespace AssetsManager.Views.Models.Monitor
         public string EndTime { get => _endTime; set => SetProperty(ref _endTime, value); }
 
         private string _imagePath;
-        public string ImagePath { get => _imagePath; set => SetProperty(ref _imagePath, value); }
+        private Bitmap _imageBitmap;
+
+        public string ImagePath
+        {
+            get => _imagePath;
+            set
+            {
+                if (SetProperty(ref _imagePath, value))
+                {
+                    LoadBitmapFromPath(value);
+                }
+            }
+        }
+
+        [JsonIgnore]
+        public Bitmap ImageBitmap
+        {
+            get => _imageBitmap;
+            private set
+            {
+                if (!ReferenceEquals(_imageBitmap, value))
+                {
+                    var previous = _imageBitmap;
+                    _imageBitmap = value;
+                    OnPropertyChanged();
+                    OnPropertyChanged(nameof(HasImage));
+                    previous?.Dispose();
+                }
+            }
+        }
+
+        [JsonIgnore]
+        public bool HasImage => _imageBitmap != null;
+
+        [JsonIgnore]
+        public bool HasEndTime => !string.IsNullOrWhiteSpace(EndTime);
+
+        private void LoadBitmapFromPath(string path)
+        {
+            if (string.IsNullOrWhiteSpace(path) || !File.Exists(path))
+            {
+                ImageBitmap = null;
+                return;
+            }
+
+            try
+            {
+                byte[] bytes = File.ReadAllBytes(path);
+                using var ms = new MemoryStream(bytes);
+                ImageBitmap = new Bitmap(ms);
+            }
+            catch
+            {
+                ImageBitmap = null;
+            }
+        }
 
         public event PropertyChangedEventHandler PropertyChanged;
+        protected void OnPropertyChanged([CallerMemberName] string propertyName = null)
+        {
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
+        }
         protected bool SetProperty<T>(ref T field, T value, [CallerMemberName] string propertyName = null)
         {
             if (EqualityComparer<T>.Default.Equals(field, value)) return false;

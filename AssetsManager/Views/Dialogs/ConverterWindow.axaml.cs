@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection;
 using System;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
@@ -95,6 +96,9 @@ namespace AssetsManager.Views.Dialogs
         private AudioExportFormat _audioFormat = AudioExportFormat.Ogg;
         private bool _isProcessing;
 
+        public ConverterWindow() { InitializeComponent(); }
+
+        [ActivatorUtilitiesConstructor]
         public ConverterWindow(
             LogService logService,
             AudioConversionService audioConversionService,

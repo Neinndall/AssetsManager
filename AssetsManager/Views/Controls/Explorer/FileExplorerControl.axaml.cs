@@ -68,6 +68,7 @@ namespace AssetsManager.Views.Controls.Explorer
         private string _currentRootPath;
         private string _currentMode = "PBE";
         private string _previousSourceMode = "PBE";
+        private PreferredDirectory? _mountedPreferredDirectory;
         private bool _isBackupMode;
         private bool _isBackupSortingEnabled = true;
         private string _backupJsonPath;
@@ -265,6 +266,8 @@ namespace AssetsManager.Views.Controls.Explorer
             WadSearchBoxService?.InvalidateIndex(RootNodes);
             RootNodes.Clear();
             _currentRootPath = rootPath;
+            var prefDir = AppSettings?.PreferredDirectory ?? PreferredDirectory.All;
+            _mountedPreferredDirectory = isWadMode ? prefDir : null;
 
             if (string.IsNullOrWhiteSpace(rootPath) || !Directory.Exists(rootPath))
             {
@@ -283,7 +286,6 @@ namespace AssetsManager.Views.Controls.Explorer
                 ObservableRangeCollection<FileSystemNodeModel> loaded;
                 if (isWadMode)
                 {
-                    var prefDir = AppSettings?.PreferredDirectory ?? PreferredDirectory.All;
                     loaded = await TreeBuilderService.BuildWadTreeAsync(
                         rootPath,
                         ct,
@@ -341,6 +343,24 @@ namespace AssetsManager.Views.Controls.Explorer
             }
         }
 
+        public async Task RefreshIfSettingsChangedAsync()
+        {
+            if (_isBackupMode || _currentMode is not ("PBE" or "LIVE")) return;
+
+            string targetPath = _currentMode == "PBE"
+                ? AppSettings?.LolPbeDirectory
+                : AppSettings?.LolLiveDirectory;
+            var targetPrefDir = AppSettings?.PreferredDirectory ?? PreferredDirectory.All;
+
+            bool pathChanged = !string.Equals(targetPath, _currentRootPath, StringComparison.OrdinalIgnoreCase);
+            bool dirChanged = targetPrefDir != _mountedPreferredDirectory;
+
+            if (pathChanged || dirChanged)
+            {
+                await MountSourceAsync(targetPath, isWadMode: true, label: _currentMode);
+            }
+        }
+
         private async void ReloadTree_Click(object sender, RoutedEventArgs e)
         {
             if (_isBackupMode && !string.IsNullOrEmpty(_backupJsonPath))
@@ -349,7 +369,13 @@ namespace AssetsManager.Views.Controls.Explorer
                 return;
             }
             bool isWad = _currentMode is "PBE" or "LIVE";
-            await MountSourceAsync(_currentRootPath, isWad, _currentMode);
+            string targetPath = _currentMode switch
+            {
+                "PBE" => AppSettings?.LolPbeDirectory,
+                "LIVE" => AppSettings?.LolLiveDirectory,
+                _ => _currentRootPath
+            };
+            await MountSourceAsync(targetPath, isWad, _currentMode);
         }
 
         private void CollapseAll_Click(object sender, RoutedEventArgs e)

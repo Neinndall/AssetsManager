@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -31,6 +32,9 @@ namespace AssetsManager.Views
         private ChromaSelectionControl _homeChromas;
         private bool _isCleanedUp;
 
+        public ViewerWindow() { InitializeComponent(); }
+
+        [ActivatorUtilitiesConstructor]
         public ViewerWindow(
             LogService logService,
             AppSettings appSettings,
@@ -130,7 +134,12 @@ namespace AssetsManager.Views
         {
             var top = TopLevel.GetTopLevel(this);
             if (top?.StorageProvider == null) return;
-            var folders = await top.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = "Open 3D Studio Project Folder" });
+            var startLocation = await top.StorageProvider.TryGetStartLocationAsync(_appSettings?.DefaultExtractedSelectDirectory);
+            var folders = await top.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
+            {
+                Title = "Open 3D Studio Project Folder",
+                SuggestedStartLocation = startLocation
+            });
             if (folders.Count > 0)
             {
                 string localPath = folders[0].Path.LocalPath;
@@ -174,7 +183,12 @@ namespace AssetsManager.Views
         {
             var top = TopLevel.GetTopLevel(this);
             if (top?.StorageProvider == null) return;
-            var folders = await top.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = "Select the skins folder for Chroma Library" });
+            var startLocation = await top.StorageProvider.TryGetStartLocationAsync(_homeChromas?.ViewModel.CurrentSourcePath ?? _appSettings?.DefaultExtractedSelectDirectory);
+            var folders = await top.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
+            {
+                Title = "Select the skins folder for Chroma Library",
+                SuggestedStartLocation = startLocation
+            });
             if (folders.Count > 0) await ShowChromaLibraryAsync(folders[0].Path.LocalPath);
         }
 

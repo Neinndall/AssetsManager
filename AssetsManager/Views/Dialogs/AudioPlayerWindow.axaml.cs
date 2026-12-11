@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection;
 using System;
 using System.Collections.Specialized;
 using System.IO;
@@ -87,6 +88,9 @@ window.audioStop = () => { a.pause(); a.removeAttribute('src'); a.load(); };
             return Uri.TryCreate(input.Trim(), UriKind.Absolute, out uri);
         }
 
+        public AudioPlayerWindow() { InitializeComponent(); }
+
+        [ActivatorUtilitiesConstructor]
         public AudioPlayerWindow(
             AudioPlayerService audioService,
             AudioConversionService audioConversionService,

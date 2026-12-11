@@ -254,8 +254,10 @@ namespace AssetsManager.Services.Monitor
             // must be identified as MAIN regardless of the preferred client.
             if (!isMain)
             {
-                string folderName = Path.GetFileName(path.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
-                isMain = !folderName.Contains("_old_", StringComparison.OrdinalIgnoreCase);
+                string rootPath = GetGameRoot(path) ?? path;
+                string folderName = Path.GetFileName(rootPath.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
+                isMain = !folderName.Contains("_old_", StringComparison.OrdinalIgnoreCase)
+                    && !path.Contains("_old_", StringComparison.OrdinalIgnoreCase);
             }
 
             return (isPbe, isMain);

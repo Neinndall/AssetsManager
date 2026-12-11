@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection;
 using Avalonia.Controls;
 using AssetsManager.Services.Comparator;
 using AssetsManager.Services.Core;
@@ -8,6 +9,9 @@ namespace AssetsManager.Views
 {
     public partial class ComparatorWindow : UserControl
     {
+        public ComparatorWindow() { InitializeComponent(); }
+
+        [ActivatorUtilitiesConstructor]
         public ComparatorWindow(
             WadComparatorService wadComparatorService,
             LogService logService,
