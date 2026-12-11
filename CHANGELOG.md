@@ -1,3 +1,10 @@
+AssetsManager - League of Legends | v4.2.0.5
+
+Bug Fixes
+  - Notifications / Played the tray toast chime through Windows Media Foundation (WASAPI) so notification audio matches native Windows 11 quality instead of legacy WinMM output.
+
+>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
+
 AssetsManager - League of Legends | v4.2.0.4
 
 HOTFIX UPDATE
