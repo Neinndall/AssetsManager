@@ -13,10 +13,12 @@ namespace AssetsManager.Views.Controls
         private LogService _logService;
         private NotificationService _notificationService;
         private MainWindow _parentWindow;
+        private bool _pendingScrollToEnd;
 
         public LogView()
         {
             InitializeComponent();
+            LogScrollViewer.LayoutUpdated += OnLogScrollViewerLayoutUpdated;
         }
 
         public void Initialize(LogService logService, NotificationService notificationService, MainWindow parentWindow)
@@ -37,6 +39,10 @@ namespace AssetsManager.Views.Controls
         {
             LogScrollViewer.IsVisible = expanded;
             ToggleChevronIcon.Kind = expanded ? MaterialIconKind.ChevronDown : MaterialIconKind.ChevronUp;
+            if (expanded && (_logService?.Entries.Count ?? 0) > 0)
+            {
+                _pendingScrollToEnd = true;
+            }
         }
 
         private void UpdateUnreadBadge()
@@ -56,9 +62,22 @@ namespace AssetsManager.Views.Controls
                 UpdateCount();
                 if (_logService.Entries.Count > 0 && LogScrollViewer.IsVisible)
                 {
-                    LogScrollViewer.ScrollToEnd();
+                    _pendingScrollToEnd = true;
+                    Dispatcher.UIThread.Post(ScrollToEndIfPending, DispatcherPriority.Background);
                 }
             });
+        }
+
+        private void OnLogScrollViewerLayoutUpdated(object sender, EventArgs e)
+        {
+            ScrollToEndIfPending();
+        }
+
+        private void ScrollToEndIfPending()
+        {
+            if (!_pendingScrollToEnd || !LogScrollViewer.IsVisible) return;
+            _pendingScrollToEnd = false;
+            LogScrollViewer.ScrollToEnd();
         }
 
         private void UpdateCount()
