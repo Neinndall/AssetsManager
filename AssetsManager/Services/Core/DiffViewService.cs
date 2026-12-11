@@ -123,9 +123,17 @@ namespace AssetsManager.Services.Core
         public async Task ShowWadDiffAsync(SerializableChunkDiff diff, string oldPbePath, string newPbePath, Window owner, string sourceJsonPath = null)
         {
             if (diff == null) return;
-            string ext = Path.GetExtension(diff.Path ?? string.Empty).ToLowerInvariant();
-            string fileName = Path.GetFileName(diff.Path ?? "Differences");
+            string pathForCheck = diff.NewPath ?? diff.OldPath;
             var resolvedOwner = owner ?? App.MainWindowInstance;
+
+            if (!SupportedFileTypes.IsDiffSupported(pathForCheck))
+            {
+                await _customMessageBoxService.ShowInfoAsync("Information", "This file type cannot be displayed in the difference viewer.", resolvedOwner);
+                return;
+            }
+
+            string ext = Path.GetExtension(pathForCheck ?? string.Empty).ToLowerInvariant();
+            string fileName = Path.GetFileName(pathForCheck ?? "Differences");
 
             try
             {
@@ -235,6 +243,12 @@ namespace AssetsManager.Services.Core
             try
             {
                 string target = !string.IsNullOrEmpty(newFilePath) ? newFilePath : oldFilePath;
+                if (!SupportedFileTypes.IsDiffSupported(target))
+                {
+                    await _customMessageBoxService.ShowInfoAsync("Information", "This file type cannot be displayed in the difference viewer.", resolvedOwner);
+                    return;
+                }
+
                 string fileName = Path.GetFileName(target ?? "Differences");
                 string ext = Path.GetExtension(target ?? string.Empty).ToLowerInvariant();
 

@@ -16,6 +16,7 @@ Bug Fixes
   - API Center / Restored automatic offline cache loading, background skin/reward image extraction, Event Pass reward loading, and cached pass selection.
   - Monitor / Restored the category prefix separator (`Comparison |`, `Watcher |`, `WadFile |`), delete divider, and Watcher rename/version metadata in History cards.
   - Comparator / Preserved plugin folder names (e.g. `rcp-*\assets.wad`) in Comparison Results, History, and Explorer trees when comparing the `Plugins` directory directly or in single WAD File mode.
+  - Diff Viewer / Blocked unsupported file types (such as `.webm`, `.rec`, `.wem`, `.anm`, `.skl`) from opening in the text diff viewer and restored the unsupported-format notice.
   - Comparator / Fixed the Quick Pick folder icon overlapping the placeholder text when no backup is selected in WAD File mode.
   - Output Console / Fixed auto-scroll stopping one line above the latest log entry.
   - Output Console / Preserved the space immediately before clickable folder links in export logs.
