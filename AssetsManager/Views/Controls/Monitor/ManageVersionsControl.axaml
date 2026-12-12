@@ -123,7 +123,7 @@
                 <Flyout Placement="BottomEdgeAlignedRight" Opened="LocaleFlyout_Opened">
                   <Border Width="270"
                           Background="#0E131B"
-                          BorderBrush="#1C2433"
+                          BorderBrush="#243044"
                           BorderThickness="1"
                           CornerRadius="10"
                           Padding="12">
