@@ -1,5 +1,8 @@
 AssetsManager - League of Legends | v4.2.0.5
 
+HOTFIX UPDATE
+This hotfix focuses on streamlining language management, strengthening the "Hash Guessing Lab," and refining the visual and audio presentation on Windows 11. You can now set a "preferred game locale," ensuring that "Manage Versions" loads only your chosen language upon startup. This is complemented by an "+ Add" selector with a built-in search function, automatic detection of Riot manifests, and persistent user preferences. Additionally, "Banner Guess" now features dynamic year derivation, learned league prefixes, and new templates. The progress dialog has been updated to separate its title from the rest of the content and now includes a live match counter ("found"), alongside improved synchronization and pre-validation checks. The gray border around flyouts in the "Obsidian" theme has been removed, and notification sounds are now played via WASAPI to match the native audio quality of Windows 11.
+
 New Features
   - Manage Versions & Settings / Added a `Preferred game locale` setting so Manage Versions starts with only your chosen language, plus a searchable `+ Add` selector with automatic Riot manifest locale discovery and persistent preferences.
 
