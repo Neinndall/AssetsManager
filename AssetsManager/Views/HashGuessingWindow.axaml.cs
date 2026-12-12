@@ -465,7 +465,12 @@ namespace AssetsManager.Views
             _viewModel.IsProgressIndeterminate = mode is not HashGuessMode.GrepGame and not HashGuessMode.GrepLcu;
             _viewModel.Matches.Clear();
 
-            string currentStage = "Preparing candidates...";
+            string currentStage = mode == HashGuessMode.GrepGame
+                ? "Extracting GAME paths and typed BIN references..."
+                : mode == HashGuessMode.GrepLcu
+                    ? "Building unknown hash inventory..."
+                    : "Preparing candidates...";
+            _viewModel.StatusText = currentStage;
             int foundMatches = 0;
             int sessionTargets = 0;
             var displayedMatchHashes = new HashSet<ulong>();
@@ -541,19 +546,48 @@ namespace AssetsManager.Views
                 stopwatch.Stop();
                 var remaining = result.Matches.Where(m => displayedMatchHashes.Add(m.Hash)).Select(HashMatchDisplayRow.From);
                 _viewModel.Matches.AddRange(remaining);
+                ShowLiveUnknownCount(Math.Max(0, result.UnknownHashesAtStart - result.Matches.Count), result.Matches.Count);
                 _viewModel.ProgressValue = 100;
                 _viewModel.ProgressText = "100%";
                 _viewModel.IsProgressIndeterminate = false;
-                _viewModel.StatusText = $"Completed in {FormatElapsedTime(stopwatch.Elapsed)}: {result.Matches.Count:N0} hashes resolved.";
+                _viewModel.StatusText = result.Matches.Count > 0
+                    ? $"Completed in {FormatElapsedTime(stopwatch.Elapsed)}: {result.Matches.Count:N0} hashes resolved and saved."
+                    : $"Completed in {FormatElapsedTime(stopwatch.Elapsed)}: 0 hashes resolved.";
             }
             catch (OperationCanceledException)
             {
+                stopwatch.Stop();
                 _viewModel.ProgressText = "";
                 _viewModel.ProgressValue = 0;
+                _viewModel.IsProgressIndeterminate = false;
                 _viewModel.StatusText = "Operation was canceled by user.";
+            }
+            catch (InvalidOperationException ex)
+            {
+                stopwatch.Stop();
+                _viewModel.ProgressText = "";
+                _viewModel.ProgressValue = 0;
+                _viewModel.IsProgressIndeterminate = false;
+                _logService.LogWarning(ex.Message);
+                _viewModel.StatusText = "Pre-validation failed. Run WAD Path Grep first.";
+                _messageBoxService.ShowWarning("Hash Guessing Lab", ex.Message, owner);
+            }
+            catch (DirectoryNotFoundException ex)
+            {
+                stopwatch.Stop();
+                _viewModel.ProgressText = "";
+                _viewModel.ProgressValue = 0;
+                _viewModel.IsProgressIndeterminate = false;
+                _logService.LogWarning(ex.Message);
+                _viewModel.StatusText = "Selected directory does not exist.";
+                _messageBoxService.ShowWarning("Hash Guessing Lab", ex.Message, owner);
             }
             catch (Exception ex)
             {
+                stopwatch.Stop();
+                _viewModel.ProgressText = "";
+                _viewModel.ProgressValue = 0;
+                _viewModel.IsProgressIndeterminate = false;
                 _logService.LogError(ex, "Hash guessing failed.");
                 _viewModel.StatusText = $"Error: {ex.Message}";
                 _messageBoxService.ShowError("Hash Guessing Lab", ex.Message, owner);
