@@ -172,18 +172,11 @@ namespace AssetsManager.Utils
             set => _audioPlaylists = WrapList(value);
         }
 
-        private IList<string> _preferredDownloadLocales = new SafeList<string>();
-        public IList<string> PreferredDownloadLocales
+        private IList<string> _downloadLocales = new SafeList<string>();
+        public IList<string> DownloadLocales
         {
-            get => _preferredDownloadLocales;
-            set => _preferredDownloadLocales = WrapList(value);
-        }
-
-        private IList<string> _selectedDownloadLocales = new SafeList<string>();
-        public IList<string> SelectedDownloadLocales
-        {
-            get => _selectedDownloadLocales;
-            set => _selectedDownloadLocales = WrapList(value);
+            get => _downloadLocales;
+            set => _downloadLocales = WrapList(value);
         }
 
         private IList<string> _discoveredManifestLocales = new SafeList<string>();
@@ -359,8 +352,7 @@ namespace AssetsManager.Utils
                 settings.FavoritePaths ??= new SafeList<string>();
                 settings.SearchHistory ??= new SafeList<string>();
                 settings.AudioPlaylists ??= new SafeList<AudioPlaylistPack>();
-                settings.PreferredDownloadLocales ??= new SafeList<string>();
-                settings.SelectedDownloadLocales ??= new SafeList<string>();
+                settings.DownloadLocales ??= new SafeList<string>();
                 settings.DiscoveredManifestLocales ??= new SafeList<string>();
                 if (string.IsNullOrWhiteSpace(settings.PreferredLocale))
                 {
@@ -462,8 +454,7 @@ namespace AssetsManager.Utils
                 FavoritePaths = new SafeList<string>(),
                 SearchHistory = new SafeList<string>(),
                 AudioPlaylists = new SafeList<AudioPlaylistPack>(),
-                PreferredDownloadLocales = new SafeList<string>(),
-                SelectedDownloadLocales = new SafeList<string>(),
+                DownloadLocales = new SafeList<string>(),
                 DiscoveredManifestLocales = new SafeList<string>(),
                 ApiSettings = new ApiSettings
                 {
@@ -525,8 +516,7 @@ namespace AssetsManager.Utils
             FavoritePaths = defaultSettings.FavoritePaths;
             SearchHistory = defaultSettings.SearchHistory;
             AudioPlaylists = defaultSettings.AudioPlaylists;
-            PreferredDownloadLocales = defaultSettings.PreferredDownloadLocales;
-            SelectedDownloadLocales = defaultSettings.SelectedDownloadLocales;
+            DownloadLocales = defaultSettings.DownloadLocales;
             DiscoveredManifestLocales = defaultSettings.DiscoveredManifestLocales;
             ApiSettings = defaultSettings.ApiSettings;
             SyncHashesWithCDTB = defaultSettings.SyncHashesWithCDTB;

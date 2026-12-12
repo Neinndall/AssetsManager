@@ -147,27 +147,15 @@ namespace AssetsManager.Views.Models.Versions
                 string settingsPreferredLocale = LocaleOption.NormalizeCode(_appSettings?.PreferredLocale) ?? "en_US";
                 _lastPreferredLocale = settingsPreferredLocale;
 
-                var preferredCodes = (_appSettings?.PreferredDownloadLocales ?? Array.Empty<string>())
+                var preferredCodes = (_appSettings?.DownloadLocales ?? Array.Empty<string>())
                     .Select(LocaleOption.NormalizeCode)
                     .Where(code => !string.IsNullOrEmpty(code))
                     .Distinct(StringComparer.OrdinalIgnoreCase)
                     .ToList();
 
-                bool usedSettingsFallback = preferredCodes.Count == 0;
-                if (usedSettingsFallback)
+                if (preferredCodes.Count == 0)
                 {
                     preferredCodes.Add(settingsPreferredLocale);
-                }
-
-                var selectedSet = new HashSet<string>(
-                    (_appSettings?.SelectedDownloadLocales ?? Array.Empty<string>())
-                        .Select(LocaleOption.NormalizeCode)
-                        .Where(code => !string.IsNullOrEmpty(code)),
-                    StringComparer.OrdinalIgnoreCase);
-
-                if (usedSettingsFallback && selectedSet.Count == 0)
-                {
-                    selectedSet.Add(settingsPreferredLocale);
                 }
 
                 var preferredSet = new HashSet<string>(preferredCodes, StringComparer.OrdinalIgnoreCase);
@@ -184,7 +172,7 @@ namespace AssetsManager.Views.Models.Versions
                         Code = normalized,
                         DisplayName = displayName ?? LocaleOption.GetDisplayName(normalized),
                         IsPinned = isPinned,
-                        IsSelected = isPinned && selectedSet.Contains(normalized)
+                        IsSelected = isPinned
                     };
                     option.PropertyChanged += LocaleOption_PropertyChanged;
                     catalogLookup[normalized] = option;
@@ -249,10 +237,6 @@ namespace AssetsManager.Views.Models.Versions
                     _suppressLocalePersistence = false;
                 }
 
-                SaveLocalePreferences();
-            }
-            else if (e.PropertyName == nameof(LocaleOption.IsSelected))
-            {
                 SaveLocalePreferences();
             }
         }
@@ -373,8 +357,7 @@ namespace AssetsManager.Views.Models.Versions
 
             var builtInCodes = new HashSet<string>(LocaleOption.BuiltInCatalog.Select(c => c.Code), StringComparer.OrdinalIgnoreCase);
 
-            _appSettings.PreferredDownloadLocales = new SafeList<string>(AvailableLocales.Select(l => l.Code));
-            _appSettings.SelectedDownloadLocales = new SafeList<string>(AvailableLocales.Where(l => l.IsSelected).Select(l => l.Code));
+            _appSettings.DownloadLocales = new SafeList<string>(AvailableLocales.Select(l => l.Code));
             _appSettings.DiscoveredManifestLocales = new SafeList<string>(
                 _allCatalogLocales.Where(l => !builtInCodes.Contains(l.Code)).Select(l => l.Code));
 
