@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Linq;
@@ -72,6 +73,10 @@ namespace AssetsManager.Views.Models.Shared
             new FormatOption<PreferredDirectory> { Name = "Plugins", Value = PreferredDirectory.Plugins }
         };
 
+        public List<FormatOption<string>> PreferredLocaleOptions { get; } = LocaleOption.BuiltInCatalog
+            .Select(l => new FormatOption<string> { Name = $"{l.Code} · {l.DisplayName}", Value = l.Code })
+            .ToList();
+
         public FormatOption<AudioExportFormat> SelectedAudioFormat
         {
             get => AudioFormatOptions.FirstOrDefault(o => o.Value == Settings?.AudioExportFormat) ?? AudioFormatOptions[0];
@@ -114,6 +119,24 @@ namespace AssetsManager.Views.Models.Shared
             set { if (Settings != null && value != null) { Settings.PreferredDirectory = value.Value; OnPropertyChanged(nameof(SelectedPreferredDirectory)); } }
         }
 
+        public FormatOption<string> SelectedPreferredLocale
+        {
+            get
+            {
+                string current = LocaleOption.NormalizeCode(Settings?.PreferredLocale) ?? "en_US";
+                return PreferredLocaleOptions.FirstOrDefault(o => string.Equals(o.Value, current, StringComparison.OrdinalIgnoreCase))
+                       ?? PreferredLocaleOptions[0];
+            }
+            set
+            {
+                if (Settings != null && value != null)
+                {
+                    Settings.PreferredLocale = value.Value;
+                    OnPropertyChanged(nameof(SelectedPreferredLocale));
+                }
+            }
+        }
+
         public void NotifySettingsChanged()
         {
             OnPropertyChanged(nameof(Settings));
@@ -124,6 +147,7 @@ namespace AssetsManager.Views.Models.Shared
             OnPropertyChanged(nameof(SelectedPreferredClient));
             OnPropertyChanged(nameof(SelectedApiClientTarget));
             OnPropertyChanged(nameof(SelectedPreferredDirectory));
+            OnPropertyChanged(nameof(SelectedPreferredLocale));
         }
 
         protected void OnPropertyChanged(string propertyName)

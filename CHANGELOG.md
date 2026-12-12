@@ -1,5 +1,8 @@
 AssetsManager - League of Legends | v4.2.0.5
 
+New Features
+  - Manage Versions & Settings / Added a `Preferred game locale` setting so Manage Versions starts with only your chosen language, plus a searchable `+ Add` selector with automatic Riot manifest locale discovery and persistent preferences.
+
 Improvements
   - Hash Guessing Lab / Separated the progress dialog window title (`Hash Guessing Lab`) from the active operation header and added a live `found` match badge.
   - Hash Guessing Lab / Restored final resolved-count sync, GrepWad initial status messages, and pre-validation warnings on missing inventory or directories.

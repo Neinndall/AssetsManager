@@ -9,6 +9,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
+using AssetsManager.Views.Models;
 using AssetsManager.Views.Models.Versions;
 using AssetsManager.Services.Core;
 using AssetsManager.Utils;
@@ -21,6 +22,7 @@ namespace AssetsManager.Services.Monitor
         public event Action<string> VersionDownloadStarted;
         public event Action<string, int, int, string> VersionDownloadProgressChanged;
         public event Func<string, bool, string, Task> VersionDownloadCompleted;
+        public event Action<IReadOnlyCollection<string>> ManifestLocalesDiscovered;
 
         private readonly LogService _logService;
         private readonly HttpClient _httpClient;
@@ -116,6 +118,7 @@ namespace AssetsManager.Services.Monitor
                     var manifest = await Task.Run(
                         () => _rmanService.Parse(manifestBytes, cancellationToken),
                         cancellationToken);
+                    NotifyManifestLocales(manifest);
 
                     await _manifestDownloader.DownloadManifestAsync(
                         manifest,
@@ -190,6 +193,7 @@ namespace AssetsManager.Services.Monitor
                 var manifest = await Task.Run(
                     () => _rmanService.Parse(manifestBytes, cancellationToken),
                     cancellationToken);
+                NotifyManifestLocales(manifest);
 
                 int updatedCount = await _manifestDownloader.DownloadManifestAsync(manifest, targetDirectory, null, locales, cancellationToken);
 
@@ -219,6 +223,22 @@ namespace AssetsManager.Services.Monitor
         {
             if (VersionDownloadCompleted is not null)
                 await VersionDownloadCompleted(taskName, success, message);
+        }
+
+        private void NotifyManifestLocales(RmanManifest manifest)
+        {
+            if (manifest?.Languages == null || manifest.Languages.Count == 0) return;
+
+            var discovered = manifest.Languages
+                .Select(l => LocaleOption.NormalizeCode(l?.Name))
+                .Where(code => !string.IsNullOrEmpty(code))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
+            if (discovered.Count > 0)
+            {
+                ManifestLocalesDiscovered?.Invoke(discovered);
+            }
         }
 
         public async Task<List<VersionFileInfo>> GetVersionFilesAsync()

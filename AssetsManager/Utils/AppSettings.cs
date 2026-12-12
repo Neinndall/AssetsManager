@@ -94,6 +94,7 @@ namespace AssetsManager.Utils
         public string LastPbeCheckTime { get; set; }
         public PreferredClient PreferredClient { get; set; } = PreferredClient.PBE;
         public PreferredDirectory PreferredDirectory { get; set; } = PreferredDirectory.All;
+        public string PreferredLocale { get; set; } = "en_US";
         private string _customGroundLogoPath = string.Empty;
         private double _groundLogoScale = 1.0;
         private double _groundLogoOpacity = 1.0;
@@ -169,6 +170,27 @@ namespace AssetsManager.Utils
         {
             get => _audioPlaylists;
             set => _audioPlaylists = WrapList(value);
+        }
+
+        private IList<string> _preferredDownloadLocales = new SafeList<string>();
+        public IList<string> PreferredDownloadLocales
+        {
+            get => _preferredDownloadLocales;
+            set => _preferredDownloadLocales = WrapList(value);
+        }
+
+        private IList<string> _selectedDownloadLocales = new SafeList<string>();
+        public IList<string> SelectedDownloadLocales
+        {
+            get => _selectedDownloadLocales;
+            set => _selectedDownloadLocales = WrapList(value);
+        }
+
+        private IList<string> _discoveredManifestLocales = new SafeList<string>();
+        public IList<string> DiscoveredManifestLocales
+        {
+            get => _discoveredManifestLocales;
+            set => _discoveredManifestLocales = WrapList(value);
         }
 
         public ApiSettings ApiSettings { get; set; } = new ApiSettings();
@@ -337,6 +359,13 @@ namespace AssetsManager.Utils
                 settings.FavoritePaths ??= new SafeList<string>();
                 settings.SearchHistory ??= new SafeList<string>();
                 settings.AudioPlaylists ??= new SafeList<AudioPlaylistPack>();
+                settings.PreferredDownloadLocales ??= new SafeList<string>();
+                settings.SelectedDownloadLocales ??= new SafeList<string>();
+                settings.DiscoveredManifestLocales ??= new SafeList<string>();
+                if (string.IsNullOrWhiteSpace(settings.PreferredLocale))
+                {
+                    settings.PreferredLocale = "en_US";
+                }
 
                 // Robustly initialize and heal ApiSettings
                 if (settings.ApiSettings == null)
@@ -426,12 +455,16 @@ namespace AssetsManager.Utils
                 LastPbeCheckTime = null,
                 PreferredClient = PreferredClient.PBE,
                 PreferredDirectory = PreferredDirectory.All,
+                PreferredLocale = "en_US",
                 HashesSizes = new ConcurrentDictionary<string, long>(),
                 MonitoredAssets = new SafeList<MonitoredAsset>(),
                 DiffHistory = new SafeList<HistoryEntry>(),
                 FavoritePaths = new SafeList<string>(),
                 SearchHistory = new SafeList<string>(),
                 AudioPlaylists = new SafeList<AudioPlaylistPack>(),
+                PreferredDownloadLocales = new SafeList<string>(),
+                SelectedDownloadLocales = new SafeList<string>(),
+                DiscoveredManifestLocales = new SafeList<string>(),
                 ApiSettings = new ApiSettings
                 {
                     Connection = new ConnectionInfo(),
@@ -481,6 +514,7 @@ namespace AssetsManager.Utils
             LastPbeStatusMessage = defaultSettings.LastPbeStatusMessage;
             PreferredClient = defaultSettings.PreferredClient;
             PreferredDirectory = defaultSettings.PreferredDirectory;
+            PreferredLocale = defaultSettings.PreferredLocale;
             UpdateCheckFrequency = defaultSettings.UpdateCheckFrequency;
             PbeStatusFrequency = defaultSettings.PbeStatusFrequency;
             NewsUpdateFrequency = defaultSettings.NewsUpdateFrequency;
@@ -491,6 +525,9 @@ namespace AssetsManager.Utils
             FavoritePaths = defaultSettings.FavoritePaths;
             SearchHistory = defaultSettings.SearchHistory;
             AudioPlaylists = defaultSettings.AudioPlaylists;
+            PreferredDownloadLocales = defaultSettings.PreferredDownloadLocales;
+            SelectedDownloadLocales = defaultSettings.SelectedDownloadLocales;
+            DiscoveredManifestLocales = defaultSettings.DiscoveredManifestLocales;
             ApiSettings = defaultSettings.ApiSettings;
             SyncHashesWithCDTB = defaultSettings.SyncHashesWithCDTB;
             // Preserve the last recorded local catalog sizes.

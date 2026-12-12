@@ -82,23 +82,83 @@
             </StackPanel>
           </StackPanel>
 
-          <ItemsControl Grid.Column="1" ItemsSource="{Binding AvailableLocales}" HorizontalAlignment="Right" VerticalAlignment="Center">
-            <ItemsControl.ItemsPanel>
-              <ItemsPanelTemplate>
-                <WrapPanel Orientation="Horizontal" MaxWidth="560" />
-              </ItemsPanelTemplate>
-            </ItemsControl.ItemsPanel>
-            <ItemsControl.ItemTemplate>
-              <DataTemplate>
-                <ToggleButton Classes="chip"
-                              IsChecked="{Binding IsSelected, Mode=TwoWay}"
-                              ToolTip.Tip="{Binding DisplayName}"
-                              Margin="4,2,0,2">
-                  <TextBlock Text="{Binding Code}" VerticalAlignment="Center" />
-                </ToggleButton>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
+          <Grid Grid.Column="1" ColumnDefinitions="*,Auto" VerticalAlignment="Center">
+            <ItemsControl Grid.Column="0" ItemsSource="{Binding AvailableLocales}" HorizontalAlignment="Right" VerticalAlignment="Center">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <WrapPanel Orientation="Horizontal" MaxWidth="520" />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <ToggleButton Classes="chip"
+                                IsChecked="{Binding IsSelected, Mode=TwoWay}"
+                                ToolTip.Tip="{Binding DisplayName}"
+                                Margin="4,2,0,2">
+                    <TextBlock Text="{Binding Code}" VerticalAlignment="Center" />
+                  </ToggleButton>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <Button Grid.Column="1"
+                    ToolTip.Tip="Add or remove preferred locales"
+                    Background="#0E2438"
+                    BorderBrush="#1C3D5A"
+                    BorderThickness="1"
+                    Foreground="#38BDF8"
+                    CornerRadius="6"
+                    Padding="9,4"
+                    MinHeight="26"
+                    FontSize="11"
+                    FontWeight="SemiBold"
+                    Cursor="Hand"
+                    Margin="8,2,0,2"
+                    VerticalAlignment="Center">
+              <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                <icons:MaterialIcon Kind="Plus" Width="13" Height="13" VerticalAlignment="Center" />
+                <TextBlock Text="Add" VerticalAlignment="Center" />
+              </StackPanel>
+              <Button.Flyout>
+                <Flyout Placement="BottomEdgeAlignedRight" Opened="LocaleFlyout_Opened">
+                  <Border Width="270"
+                          Background="#0E131B"
+                          BorderBrush="#1C2433"
+                          BorderThickness="1"
+                          CornerRadius="10"
+                          Padding="12">
+                    <StackPanel Spacing="8">
+                      <StackPanel Spacing="1">
+                        <TextBlock Text="Manage Locales" FontSize="12.5" FontWeight="SemiBold" Foreground="#F1F5F9" />
+                        <TextBlock Text="Pinned locales are saved automatically" FontSize="10.5" Foreground="#64748B" />
+                      </StackPanel>
+
+                      <TextBox Text="{Binding LocaleSearchText, Mode=TwoWay}"
+                               Watermark="Search locale (e.g. ko_KR, Korean)..."
+                               FontSize="11.5" />
+
+                      <ScrollViewer MaxHeight="240" VerticalScrollBarVisibility="Auto">
+                        <ItemsControl ItemsSource="{Binding FilteredCatalogLocales}">
+                          <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                              <CheckBox IsChecked="{Binding IsPinned, Mode=TwoWay}"
+                                        Padding="6,4"
+                                        Margin="0,1">
+                                <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                  <TextBlock Text="{Binding Code}" FontSize="11.5" FontWeight="SemiBold" Foreground="#F1F5F9" VerticalAlignment="Center" />
+                                  <TextBlock Text="{Binding DisplayName}" FontSize="11" Foreground="#94A3B8" VerticalAlignment="Center" />
+                                </StackPanel>
+                              </CheckBox>
+                            </DataTemplate>
+                          </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                      </ScrollViewer>
+                    </StackPanel>
+                  </Border>
+                </Flyout>
+              </Button.Flyout>
+            </Button>
+          </Grid>
         </Grid>
 
         <Border Height="1" Background="#1C2433" Opacity="0.7" />

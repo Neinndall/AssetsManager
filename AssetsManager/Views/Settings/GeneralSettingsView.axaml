@@ -190,6 +190,14 @@
 
         <Grid ColumnDefinitions="*,Auto">
           <StackPanel VerticalAlignment="Center" Spacing="2">
+            <TextBlock Text="Preferred game locale" FontWeight="SemiBold" FontSize="13" Foreground="#F1F5F9" />
+            <TextBlock Text="Default game language shown in Manage Versions" FontSize="11.5" Foreground="#64748B" />
+          </StackPanel>
+          <ComboBox Grid.Column="1" Width="210" MaxDropDownHeight="280" ItemsSource="{Binding PreferredLocaleOptions}" SelectedItem="{Binding SelectedPreferredLocale, Mode=TwoWay}" DisplayMemberBinding="{Binding Name}" />
+        </Grid>
+
+        <Grid ColumnDefinitions="*,Auto">
+          <StackPanel VerticalAlignment="Center" Spacing="2">
             <TextBlock Text="Preserve folder structure on export" FontWeight="SemiBold" FontSize="13" Foreground="#F1F5F9" />
             <TextBlock Text="Keep original directory structure in Explorer and Comparator exports (disable for flat export)" FontSize="11.5" Foreground="#64748B" />
           </StackPanel>
