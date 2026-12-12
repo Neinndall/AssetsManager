@@ -1,3 +1,19 @@
+AssetsManager - League of Legends | v4.2.0.5
+
+New Features
+  - Manage Versions & Settings / Added a `Preferred game locale` setting so Manage Versions starts with only your chosen language, plus a searchable `+ Add` selector with automatic Riot manifest locale discovery and persistent preferences.
+
+Improvements
+  - Hash Guessing Lab / Expanded `Banner Guess` with automatic dynamic year derivation, learned league prefixes, and year-in-middle/variant templates (`{league}_{year}_{sponsor}`, `_alt`).
+  - Hash Guessing Lab / Separated the progress dialog window title (`Hash Guessing Lab`) from the active operation header and added a live `found` match badge.
+  - Hash Guessing Lab / Restored final resolved-count sync, GrepWad initial status messages, and pre-validation warnings on missing inventory or directories.
+
+Bug Fixes
+  - UI / Removed Avalonia's default gray outer frame around popup flyouts so all flyout panels render cleanly with the Obsidian theme.
+  - Notifications / Played the tray toast chime through Windows Media Foundation (WASAPI) so notification audio matches native Windows 11 quality instead of legacy WinMM output.
+
+>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
+
 AssetsManager - League of Legends | v4.2.0.4
 
 HOTFIX UPDATE

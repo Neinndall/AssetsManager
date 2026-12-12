@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using System;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
+using Avalonia.Media;
 using Avalonia.Threading;
 using AssetsManager.Services.Core;
 using AssetsManager.Utils;
@@ -12,6 +13,13 @@ namespace AssetsManager.Views.Dialogs
 {
     public partial class ProgressDetailsWindow : Window
     {
+        private static readonly IBrush NeutralBadgeBackground = new SolidColorBrush(Color.Parse("#131B29"));
+        private static readonly IBrush NeutralBadgeBorder = new SolidColorBrush(Color.Parse("#243044"));
+        private static readonly IBrush NeutralBadgeForeground = new SolidColorBrush(Color.Parse("#94A3B8"));
+        private static readonly IBrush PositiveBadgeBackground = new SolidColorBrush(Color.Parse("#0D281E"));
+        private static readonly IBrush PositiveBadgeBorder = new SolidColorBrush(Color.Parse("#1D5A43"));
+        private static readonly IBrush PositiveBadgeForeground = new SolidColorBrush(Color.Parse("#34D399"));
+
         private readonly LogService _logService;
         private readonly TaskCancellationManager _taskCancellationManager;
         private readonly DispatcherTimer _timer;
@@ -27,10 +35,30 @@ namespace AssetsManager.Views.Dialogs
             set => HeaderIconControl.Kind = value;
         }
 
+        public void SetHeaderBadge(string text, bool isPositive = false)
+        {
+            if (string.IsNullOrWhiteSpace(text))
+            {
+                HeaderBadge.IsVisible = false;
+                return;
+            }
+
+            HeaderBadgeText.Text = text.Trim();
+            HeaderBadge.Background = isPositive ? PositiveBadgeBackground : NeutralBadgeBackground;
+            HeaderBadge.BorderBrush = isPositive ? PositiveBadgeBorder : NeutralBadgeBorder;
+            HeaderBadgeText.Foreground = isPositive ? PositiveBadgeForeground : NeutralBadgeForeground;
+            HeaderBadge.IsVisible = true;
+        }
+
         public ProgressDetailsWindow() { InitializeComponent(); }
 
         [ActivatorUtilitiesConstructor]
-        public ProgressDetailsWindow(LogService logService, string windowTitle, TaskCancellationManager taskCancellationManager)
+        public ProgressDetailsWindow(
+            LogService logService,
+            string headerTitle,
+            TaskCancellationManager taskCancellationManager,
+            string windowTitle = null,
+            string badgeText = null)
         {
             InitializeComponent();
             _logService = logService;
@@ -40,8 +68,9 @@ namespace AssetsManager.Views.Dialogs
             ViewModel = new ProgressDetailsModel();
             DataContext = ViewModel;
 
-            Title = windowTitle;
-            HeaderTitleText.Text = windowTitle;
+            Title = !string.IsNullOrWhiteSpace(windowTitle) ? windowTitle : "Operation Progress";
+            HeaderTitleText.Text = headerTitle;
+            SetHeaderBadge(badgeText);
 
             _timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
             _timer.Tick += Timer_Tick;

@@ -155,4 +155,13 @@
   <Style Selector="Button.bento-card.accent-emerald:pointerover /template/ Border#PART_HoverOverlay">
     <Setter Property="BoxShadow" Value="0 0 14 0 #5510B981" />
   </Style>
+
+  <!-- Flyout Presenter (removes FluentTheme's default gray outer chrome across all Flyouts) -->
+  <Style Selector="FlyoutPresenter">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="CornerRadius" Value="10" />
+  </Style>
 </Styles>

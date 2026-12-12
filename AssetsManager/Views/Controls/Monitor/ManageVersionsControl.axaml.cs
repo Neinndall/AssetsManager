@@ -38,9 +38,15 @@ namespace AssetsManager.Views.Controls.Monitor
         {
             if (_viewModel == null && VersionService != null && LogService != null)
             {
-                _viewModel = new ManageVersions(VersionService, LogService);
+                _viewModel = new ManageVersions(VersionService, LogService, AppSettings);
                 DataContext = _viewModel;
                 await _viewModel.LoadVersionFilesAsync();
+            }
+
+            if (VersionService != null)
+            {
+                VersionService.ManifestLocalesDiscovered -= OnManifestLocalesDiscovered;
+                VersionService.ManifestLocalesDiscovered += OnManifestLocalesDiscovered;
             }
 
             if (AppSettings != null)
@@ -61,12 +67,25 @@ namespace AssetsManager.Views.Controls.Monitor
 
         private void ManageVersionsControl_Unloaded(object sender, RoutedEventArgs e)
         {
+            if (VersionService != null) VersionService.ManifestLocalesDiscovered -= OnManifestLocalesDiscovered;
             if (AppSettings != null) AppSettings.ConfigurationSaved -= OnConfigurationSaved;
             if (BackupManager != null) BackupManager.BackupsChanged -= OnBackupsChanged;
         }
 
+        private void OnManifestLocalesDiscovered(IReadOnlyCollection<string> locales)
+            => Dispatcher.UIThread.Post(() => _viewModel?.MergeDiscoveredLocales(locales));
+
+        private void LocaleFlyout_Opened(object sender, EventArgs e)
+        {
+            _viewModel?.ResetLocaleSearch();
+        }
+
         private void OnBackupsChanged() => Dispatcher.UIThread.Post(async () => await RefreshTargetInstallationsAsync());
-        private void OnConfigurationSaved(object sender, EventArgs e) => Dispatcher.UIThread.Post(async () => await RefreshTargetInstallationsAsync());
+        private void OnConfigurationSaved(object sender, EventArgs e) => Dispatcher.UIThread.Post(async () =>
+        {
+            _viewModel?.SyncPreferredLocale();
+            await RefreshTargetInstallationsAsync();
+        });
 
         private async Task RefreshTargetInstallationsAsync()
         {
