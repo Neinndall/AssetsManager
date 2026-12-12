@@ -12,7 +12,7 @@ namespace AssetsManager.Services.Hashes.Guessers.Game
     internal sealed partial class GameHashGuesser
     {
         private const int EsportsBannerSingleCandidateBudget = 2_000_000;
-        private const int EsportsBannerEventCandidateBudget = 3_000_000;
+        private const int EsportsBannerEventCandidateBudget = 4_000_000;
         private const int EsportsBannerCompoundCandidateBudget = 10_000_000;
         private const int EsportsBannerDoubleCandidateBudget = 2_000_000;
         private const int EsportsBannerInsertionCandidateBudget = 750_000;
@@ -28,18 +28,21 @@ namespace AssetsManager.Services.Hashes.Guessers.Game
         {
             "fst", "first_stand", "firststand", "loio", "msi", "worlds",
             "ewc", "lck", "lec", "lcs", "lta", "lcp", "cblol", "pcs", "vcs", "ljl", "lla",
-            "lpl", "lfl", "les", "nlc", "tcl", "ebl", "hll", "lrn", "lrs", "lit", "nacl", "lplol",
+            "lpl", "lfl", "les", "nlc", "tcl", "tsl", "ebl", "hll", "hm", "pg", "al", "lrn", "lrs",
+            "lit", "nacl", "lplol", "rol", "cd", "lco", "gll", "sl", "ul", "pl", "lp", "es", "em",
             "primeleague", "riftlegends", "roadoflegends", "greeklegends", "arabianleague", "emeamasters",
             "hitpointmasters", "superliga", "emea_masters", "arabian_league", "greek_legends", "rift_legends",
             "road_of_legends", "hitpoint_masters"
         };
         private static readonly string[] EsportsBannerBaseVersionSuffixes =
         {
-            "v1", "v2", "v3", "01", "02", "1", "2", "alt", "blue", "red", "black", "white", "neutral"
+            "v1", "v2", "v3", "01", "02", "1", "2", "3", "alt", "alt2", "blue", "red", "black", "white", "neutral"
         };
         private static readonly string[] EsportsBannerVariantTailTokens =
         {
-            "alt", "v1", "v2", "v3", "1", "2", "blue", "red", "black", "white", "neutral", "dark", "light"
+            "alt", "alt2", "v1", "v2", "v3", "1", "2", "3", "01", "02",
+            "blue", "red", "black", "white", "neutral", "dark", "light",
+            "winter", "spring", "summer", "split1", "split2", "split3", "lockin", "playoffs", "finals"
         };
 
         private static string[] BuildDynamicYearTokens(IReadOnlyList<string> paths, out string[] shortYearTokens)
@@ -221,10 +224,12 @@ namespace AssetsManager.Services.Hashes.Guessers.Game
             }
             var eventPrefixes = new List<string>(prioritizedEventPrefixes);
             var seenEventPrefixes = new HashSet<string>(prioritizedEventPrefixes, StringComparer.Ordinal);
-            void AddEventPrefix(string value)
+            var secondaryEventPrefixes = new List<string>();
+            void AddEventPrefix(string value, bool primary)
             {
-                if (!string.IsNullOrEmpty(value) && seenEventPrefixes.Add(value))
-                    eventPrefixes.Add(value);
+                if (string.IsNullOrEmpty(value) || !seenEventPrefixes.Add(value)) return;
+                if (primary) eventPrefixes.Add(value);
+                else secondaryEventPrefixes.Add(value);
             }
 
             var middleStems = new HashSet<string>(StringComparer.Ordinal)
@@ -242,14 +247,14 @@ namespace AssetsManager.Services.Hashes.Guessers.Game
                 string[] parts = stem.Split('_', StringSplitOptions.RemoveEmptyEntries);
                 if (parts.Length >= 1 && parts[0].Length is >= 2 and <= 24 && !parts[0].All(char.IsDigit))
                 {
-                    AddEventPrefix(parts[0]);
+                    AddEventPrefix(parts[0], primary: true);
                 }
                 if (parts.Length >= 2)
                 {
                     if (!parts[0].All(char.IsDigit) && !parts[1].All(char.IsDigit) && parts[0].Length + parts[1].Length <= 24)
                     {
-                        AddEventPrefix($"{parts[0]}_{parts[1]}");
-                        AddEventPrefix(string.Concat(parts[0], parts[1]));
+                        AddEventPrefix($"{parts[0]}_{parts[1]}", primary: false);
+                        AddEventPrefix(string.Concat(parts[0], parts[1]), primary: false);
                     }
                     middleStems.Add(string.Join('_', parts[1..]));
                     if (parts.Length >= 3)
@@ -262,6 +267,7 @@ namespace AssetsManager.Services.Hashes.Guessers.Game
                     }
                 }
             }
+            eventPrefixes.AddRange(secondaryEventPrefixes);
 
             // Pass 1: {league}_{year}.tex and {league}_{year}_{tail}.tex across all discovered event prefixes
             foreach (string eventPrefix in eventPrefixes)
@@ -284,50 +290,100 @@ namespace AssetsManager.Services.Hashes.Guessers.Game
                 }
             }
 
-            // Pass 2: {league}_{year}_{word}.tex and {league}_{word}_{year}.tex across all event prefixes x wordlist
+            // Pass 2: {league}_{year}_{word}.tex and {league}_{word}_{year}.tex across primary event prefixes x wordlist+compounds
             var secretWords = wordlist
                 .Concat(compoundWords.Take(250))
                 .Distinct(StringComparer.Ordinal)
                 .ToArray();
+            int pass2Limit = Math.Min(eventCandidateLimit, checkedCandidates + 1_500_000);
             foreach (string eventPrefix in eventPrefixes)
             {
-                if (checkedCandidates >= eventCandidateLimit || engine.RemainingUnknownCount == 0) break;
+                if (checkedCandidates >= pass2Limit || engine.RemainingUnknownCount == 0) break;
                 foreach (string year in yearTokens)
                 {
                     cancellationToken.ThrowIfCancellationRequested();
-                    if (checkedCandidates >= eventCandidateLimit || engine.RemainingUnknownCount == 0) break;
+                    if (checkedCandidates >= pass2Limit || engine.RemainingUnknownCount == 0) break;
                     string yearUnderscore = $"{EsportsSecretBannerDir}{eventPrefix}_{year}_";
                     string eventUnderscore = $"{EsportsSecretBannerDir}{eventPrefix}_";
                     string yearSuffix = $"_{year}.tex";
                     foreach (string word in secretWords)
                     {
-                        if (checkedCandidates >= eventCandidateLimit || engine.RemainingUnknownCount == 0) break;
+                        if (checkedCandidates >= pass2Limit || engine.RemainingUnknownCount == 0) break;
                         engine.CheckNormalizedParts(yearUnderscore, word, ".tex", HashGuessStrategy.BannerVariant, eventStage);
                         checkedCandidates++;
-                        if (checkedCandidates >= eventCandidateLimit || engine.RemainingUnknownCount == 0) break;
+                        if (checkedCandidates >= pass2Limit || engine.RemainingUnknownCount == 0) break;
                         engine.CheckNormalizedParts(eventUnderscore, word, yearSuffix, HashGuessStrategy.BannerVariant, eventStage);
                         checkedCandidates++;
                     }
                 }
             }
 
-            // Pass 3: {league}_{year}_{word}_{tail}.tex for prioritized event prefixes
+            // Pass 3a: {year}_{league}[_{word}].tex and {league}[_]{yy}[_{word}].tex across ALL prioritized event prefixes
+            int pass3aLimit = Math.Min(eventCandidateLimit, checkedCandidates + 1_000_000);
+            var tailTargetWords = wordlist
+                .Concat(compoundWords.Take(120))
+                .Distinct(StringComparer.Ordinal)
+                .ToArray();
             foreach (string eventPrefix in prioritizedEventPrefixes)
             {
-                if (checkedCandidates >= eventCandidateLimit || engine.RemainingUnknownCount == 0) break;
+                if (checkedCandidates >= pass3aLimit || engine.RemainingUnknownCount == 0) break;
                 foreach (string year in yearTokens)
                 {
                     cancellationToken.ThrowIfCancellationRequested();
-                    if (checkedCandidates >= eventCandidateLimit || engine.RemainingUnknownCount == 0) break;
-                    string yearUnderscore = $"{EsportsSecretBannerDir}{eventPrefix}_{year}_";
+                    if (checkedCandidates >= pass3aLimit || engine.RemainingUnknownCount == 0) break;
+                    string yearFirst = $"{EsportsSecretBannerDir}{year}_{eventPrefix}";
+                    engine.CheckNormalizedParts(yearFirst, "", ".tex", HashGuessStrategy.BannerVariant, eventStage);
+                    checkedCandidates++;
+                    string yearFirstUnderscore = $"{yearFirst}_";
+                    foreach (string word in tailTargetWords)
+                    {
+                        if (checkedCandidates >= pass3aLimit || engine.RemainingUnknownCount == 0) break;
+                        engine.CheckNormalizedParts(yearFirstUnderscore, word, ".tex", HashGuessStrategy.BannerVariant, eventStage);
+                        checkedCandidates++;
+                    }
+                }
+                foreach (string shortYear in shortYearTokens)
+                {
+                    if (checkedCandidates >= pass3aLimit || engine.RemainingUnknownCount == 0) break;
+                    string attached = $"{EsportsSecretBannerDir}{eventPrefix}{shortYear}";
+                    string spaced = $"{EsportsSecretBannerDir}{eventPrefix}_{shortYear}";
+                    engine.CheckNormalizedParts(attached, "", ".tex", HashGuessStrategy.BannerVariant, eventStage);
+                    engine.CheckNormalizedParts(spaced, "", ".tex", HashGuessStrategy.BannerVariant, eventStage);
+                    checkedCandidates += 2;
+                    string attachedUnderscore = $"{attached}_";
+                    string spacedUnderscore = $"{spaced}_";
                     foreach (string word in wordlist)
                     {
-                        if (checkedCandidates >= eventCandidateLimit || engine.RemainingUnknownCount == 0) break;
-                        string withWord = $"{yearUnderscore}{word}_";
-                        foreach (string tail in EsportsBannerVariantTailTokens)
+                        if (checkedCandidates >= pass3aLimit || engine.RemainingUnknownCount == 0) break;
+                        engine.CheckNormalizedParts(attachedUnderscore, word, ".tex", HashGuessStrategy.BannerVariant, eventStage);
+                        engine.CheckNormalizedParts(spacedUnderscore, word, ".tex", HashGuessStrategy.BannerVariant, eventStage);
+                        checkedCandidates += 2;
+                    }
+                }
+            }
+
+            // Pass 3b: {league}_{year}_{tail}_{word}.tex and {league}_{year}_{word}_{tail}.tex (loop tail outer so 'alt' hits all leagues first)
+            int pass3bLimit = Math.Min(eventCandidateLimit, checkedCandidates + 1_500_000);
+            foreach (string tail in EsportsBannerVariantTailTokens)
+            {
+                if (checkedCandidates >= pass3bLimit || engine.RemainingUnknownCount == 0) break;
+                foreach (string eventPrefix in prioritizedEventPrefixes)
+                {
+                    if (checkedCandidates >= pass3bLimit || engine.RemainingUnknownCount == 0) break;
+                    foreach (string year in yearTokens)
+                    {
+                        cancellationToken.ThrowIfCancellationRequested();
+                        if (checkedCandidates >= pass3bLimit || engine.RemainingUnknownCount == 0) break;
+                        string withTail = $"{EsportsSecretBannerDir}{eventPrefix}_{year}_{tail}_";
+                        string yearUnderscore = $"{EsportsSecretBannerDir}{eventPrefix}_{year}_";
+                        string tailSuffix = $"_{tail}.tex";
+                        foreach (string word in tailTargetWords)
                         {
-                            if (checkedCandidates >= eventCandidateLimit || engine.RemainingUnknownCount == 0) break;
-                            engine.CheckNormalizedParts(withWord, tail, ".tex", HashGuessStrategy.BannerVariant, eventStage);
+                            if (checkedCandidates >= pass3bLimit || engine.RemainingUnknownCount == 0) break;
+                            engine.CheckNormalizedParts(withTail, word, ".tex", HashGuessStrategy.BannerVariant, eventStage);
+                            checkedCandidates++;
+                            if (checkedCandidates >= pass3bLimit || engine.RemainingUnknownCount == 0) break;
+                            engine.CheckNormalizedParts(yearUnderscore, word, tailSuffix, HashGuessStrategy.BannerVariant, eventStage);
                             checkedCandidates++;
                         }
                     }
