@@ -53,7 +53,7 @@ namespace AssetsManager.Services.Core
             _owner = null;
         }
 
-        private void StartOperation(string headerText, string verb, string iconKind, int totalItems, string initialStatusMsg)
+        private void StartOperation(string headerText, string verb, string iconKind, int totalItems, string initialStatusMsg, string windowTitle = null, string badgeText = null)
         {
             Dispatcher.UIThread.Post(() =>
             {
@@ -66,7 +66,7 @@ namespace AssetsManager.Services.Core
                     icon = parsedIcon;
                 }
 
-                _progressDetailsWindow = new ProgressDetailsWindow(_logService, headerText, _taskCancellationManager)
+                _progressDetailsWindow = new ProgressDetailsWindow(_logService, headerText, _taskCancellationManager, windowTitle, badgeText)
                 {
                     HeaderIcon = icon
                 };
@@ -324,7 +324,7 @@ namespace AssetsManager.Services.Core
 
         public Task OnBackupCompletedAsync(bool success) => FinishOperation();
 
-        public void OnHashGuessingStarted(string operationName, string initialStatus = null, int totalItems = 0)
+        public void OnHashGuessingStarted(string operationName, string initialStatus = null, int totalItems = 0, string initialBadge = null)
         {
             Dispatcher.UIThread.Post(() =>
             {
@@ -336,14 +336,22 @@ namespace AssetsManager.Services.Core
                     _progressDetailsWindow.UpdateProgress(0, totalItems, "Initializing...", true, null);
                     return;
                 }
-                StartOperation($"Hash Lab: {operationName}", "Scanning", "TagSearchOutline", totalItems, status);
+                StartOperation(operationName, "Scanning", "TagSearchOutline", totalItems, status, windowTitle: "Hash Guessing Lab", badgeText: initialBadge);
             });
         }
 
-        public void OnHashGuessingProgressChanged(string statusMessage, int current, int total, string currentItemDetail, string customProgressText = null)
+        public void OnHashGuessingProgressChanged(string statusMessage, int current, int total, string currentItemDetail, string customProgressText = null, int? foundMatches = null)
         {
             string detail = string.IsNullOrEmpty(currentItemDetail) ? "Scanning..." : currentItemDetail;
             UpdateOperation(statusMessage, current, total, detail, success: true, errorMessage: null, customProgressText: customProgressText);
+            if (foundMatches.HasValue)
+            {
+                int found = foundMatches.Value;
+                Dispatcher.UIThread.Post(() =>
+                {
+                    _progressDetailsWindow?.SetHeaderBadge($"{found:N0} found", isPositive: found > 0);
+                });
+            }
         }
 
         public Task OnHashGuessingCompletedAsync() => FinishOperation();

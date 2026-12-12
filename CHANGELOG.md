@@ -1,5 +1,8 @@
 AssetsManager - League of Legends | v4.2.0.5
 
+Improvements
+  - Hash Guessing Lab / Separated the progress dialog window title (`Hash Guessing Lab`) from the active operation header and added a live `found` match badge.
+
 Bug Fixes
   - Notifications / Played the tray toast chime through Windows Media Foundation (WASAPI) so notification audio matches native Windows 11 quality instead of legacy WinMM output.
 

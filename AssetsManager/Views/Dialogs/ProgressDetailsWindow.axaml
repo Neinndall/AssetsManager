@@ -19,20 +19,40 @@
               BorderBrush="#1C2433"
               BorderThickness="0,0,0,1"
               Padding="18,14">
-        <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
-          <icons:MaterialIcon x:Name="HeaderIconControl"
-                              Kind="ProgressClock"
-                              Width="20"
-                              Height="20"
-                              Foreground="#38BDF8"
-                              VerticalAlignment="Center" />
-          <TextBlock x:Name="HeaderTitleText"
-                     Text="Operation Progress"
-                     FontSize="14"
-                     FontWeight="SemiBold"
-                     Foreground="#F1F5F9"
-                     VerticalAlignment="Center" />
-        </StackPanel>
+        <Grid ColumnDefinitions="*,Auto">
+          <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+            <icons:MaterialIcon x:Name="HeaderIconControl"
+                                Kind="ProgressClock"
+                                Width="20"
+                                Height="20"
+                                Foreground="#38BDF8"
+                                VerticalAlignment="Center" />
+            <TextBlock x:Name="HeaderTitleText"
+                       Text="Operation Progress"
+                       FontSize="14"
+                       FontWeight="SemiBold"
+                       Foreground="#F1F5F9"
+                       TextTrimming="CharacterEllipsis"
+                       VerticalAlignment="Center" />
+          </StackPanel>
+
+          <Border x:Name="HeaderBadge"
+                  Grid.Column="1"
+                  IsVisible="False"
+                  Background="#0E2438"
+                  BorderBrush="#1C3D5A"
+                  BorderThickness="1"
+                  CornerRadius="6"
+                  Padding="8,3"
+                  Margin="12,0,0,0"
+                  VerticalAlignment="Center">
+            <TextBlock x:Name="HeaderBadgeText"
+                       FontSize="10"
+                       FontWeight="Bold"
+                       Foreground="#38BDF8"
+                       VerticalAlignment="Center" />
+          </Border>
+        </Grid>
       </Border>
 
       <!-- Progress Body -->

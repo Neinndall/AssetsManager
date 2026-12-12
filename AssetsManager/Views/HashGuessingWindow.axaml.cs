@@ -472,7 +472,7 @@ namespace AssetsManager.Views
             var stopwatch = Stopwatch.StartNew();
             bool acceptProgressUpdates = true;
 
-            _progressUIManager?.OnHashGuessingStarted(_viewModel.SelectedMethod?.Name ?? mode.ToString(), currentStage);
+            _progressUIManager?.OnHashGuessingStarted(_viewModel.SelectedMethod?.Name ?? mode.ToString(), currentStage, initialBadge: "0 found");
 
             try
             {
@@ -494,14 +494,14 @@ namespace AssetsManager.Views
                         _viewModel.ProgressText = $"{_viewModel.ProgressValue:F0}%";
                         string statusMsg = $"Scanning {value.ProcessedWads} of {value.TotalWads} WADs: {currentStage} · {foundMatches:N0} found";
                         _viewModel.StatusText = $"{statusMsg} · {FormatElapsedTime(stopwatch.Elapsed)}";
-                        _progressUIManager?.OnHashGuessingProgressChanged(statusMsg, value.ProcessedWads, value.TotalWads, statusMsg, null);
+                        _progressUIManager?.OnHashGuessingProgressChanged(statusMsg, value.ProcessedWads, value.TotalWads, currentStage, null, foundMatches);
                     }
                     else
                     {
                         long checkedCount = value.CheckedCandidates > 0 ? value.CheckedCandidates : value.ProcessedChunks;
                         _viewModel.ProgressText = $"{checkedCount:N0} checked";
                         _viewModel.StatusText = $"{currentStage} · {foundMatches:N0} found · {FormatElapsedTime(stopwatch.Elapsed)}";
-                        _progressUIManager?.OnHashGuessingProgressChanged($"Hash Lab: {currentStage} · {foundMatches:N0} found", 0, 0, currentStage, _viewModel.ProgressText);
+                        _progressUIManager?.OnHashGuessingProgressChanged($"Hash Lab: {currentStage} · {foundMatches:N0} found", 0, 0, currentStage, _viewModel.ProgressText, foundMatches);
                     }
                 });
 
@@ -601,7 +601,7 @@ namespace AssetsManager.Views
             var displayedMatchHashes = new HashSet<ulong>();
             var stopwatch = Stopwatch.StartNew();
             bool acceptProgressUpdates = true;
-            _progressUIManager?.OnHashGuessingStarted($"{domainName} {action}", "Preparing Hashes...");
+            _progressUIManager?.OnHashGuessingStarted(_viewModel.SelectedMethod?.Name ?? $"{domainName} {action}", "Preparing Hashes...", initialBadge: "0 found");
 
             try
             {
@@ -619,13 +619,13 @@ namespace AssetsManager.Views
                         _viewModel.IsProgressIndeterminate = false;
                         _viewModel.ProgressValue = p.ProcessedWads * 100d / p.TotalWads;
                         _viewModel.ProgressText = $"{_viewModel.ProgressValue:F0}%";
-                        _progressUIManager?.OnHashGuessingProgressChanged($"Hash Lab: {p.CurrentStage} · {p.FoundMatches:N0} found", p.ProcessedWads, p.TotalWads, p.CurrentStage, _viewModel.ProgressText);
+                        _progressUIManager?.OnHashGuessingProgressChanged($"Hash Lab: {p.CurrentStage} · {p.FoundMatches:N0} found", p.ProcessedWads, p.TotalWads, p.CurrentStage, _viewModel.ProgressText, p.FoundMatches);
                     }
                     else
                     {
                         _viewModel.IsProgressIndeterminate = true;
                         _viewModel.ProgressText = p.CheckedCandidates > 0 ? $"{p.CheckedCandidates:N0} checked" : "Running";
-                        _progressUIManager?.OnHashGuessingProgressChanged($"Hash Lab: {p.CurrentStage} · {p.FoundMatches:N0} found", 0, 0, p.CurrentStage, _viewModel.ProgressText);
+                        _progressUIManager?.OnHashGuessingProgressChanged($"Hash Lab: {p.CurrentStage} · {p.FoundMatches:N0} found", 0, 0, p.CurrentStage, _viewModel.ProgressText, p.FoundMatches);
                     }
                     _viewModel.StatusText = $"{p.CurrentStage} · {p.FoundMatches:N0} found · {FormatElapsedTime(stopwatch.Elapsed)}";
                 });
