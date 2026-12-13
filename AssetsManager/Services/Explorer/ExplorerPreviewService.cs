@@ -28,12 +28,14 @@ namespace AssetsManager.Services.Explorer
 
         private readonly struct PreviewRequest
         {
-            public PreviewRequest(long generation, CancellationToken cancellationToken)
+            public PreviewRequest(FileSystemNodeModel node, long generation, CancellationToken cancellationToken)
             {
+                Node = node;
                 Generation = generation;
                 CancellationToken = cancellationToken;
             }
 
+            public FileSystemNodeModel Node { get; }
             public long Generation { get; }
             public CancellationToken CancellationToken { get; }
         }
@@ -57,7 +59,7 @@ namespace AssetsManager.Services.Explorer
         private readonly SemaphoreSlim _thumbnailLoadLimiter = new(4, 4);
         private FileSystemNodeModel _currentContentNode;
         private FileSystemNodeModel _currentImageNode;
-        internal FileSystemNodeModel VisibleImageNode => _viewModel?.IsImageVisible == true ? _currentImageNode : null;
+        internal FileSystemNodeModel VisibleImageNode => _currentImageNode;
         private Image _imagePreview;
         private TextEditor _textEditorPreview;
         private FilePreviewerModel _viewModel;
@@ -159,7 +161,7 @@ namespace AssetsManager.Services.Explorer
                 }
             }
 
-            var previewRequest = BeginPreviewRequest();
+            var previewRequest = BeginPreviewRequest(node);
 
             try
             {
@@ -186,7 +188,6 @@ namespace AssetsManager.Services.Explorer
 
                 if (isImage && IsCurrentPreview(previewRequest))
                 {
-                    _currentImageNode = node;
                     _viewModel.NarrativeMetadata = metadata;
                 }
             }
@@ -205,11 +206,16 @@ namespace AssetsManager.Services.Explorer
             }
         }
 
+        private void ClearImageSource()
+        {
+            _currentImageNode = null;
+            if (_imagePreview != null) _imagePreview.Source = null;
+        }
+
         public async Task ResetPreviewAsync()
         {
             CancelCurrentPreview();
             _currentContentNode = null;
-            _currentImageNode = null;
 
             // Step 1: Clean UI controls to release RAM
             if (_textEditorPreview != null)
@@ -217,20 +223,19 @@ namespace AssetsManager.Services.Explorer
                 // Assigning a new document is the most efficient way to release old large buffers
                 _textEditorPreview.Document = new TextDocument();
             }
-            _imagePreview.Source = null;
             _viewModel.NarrativeMetadata = null;
 
             // Step 2: Restore the UI state
             await SetPreviewerAsync(Previewer.StatusPanel);
         }
 
-        private PreviewRequest BeginPreviewRequest()
+        private PreviewRequest BeginPreviewRequest(FileSystemNodeModel node)
         {
             _previewCancellationTokenSource?.Cancel();
             _previewCancellationTokenSource?.Dispose();
 
             _previewCancellationTokenSource = new CancellationTokenSource();
-            return new PreviewRequest(Interlocked.Increment(ref _previewGeneration), _previewCancellationTokenSource.Token);
+            return new PreviewRequest(node, Interlocked.Increment(ref _previewGeneration), _previewCancellationTokenSource.Token);
         }
 
         private void CancelCurrentPreview()
@@ -289,12 +294,8 @@ namespace AssetsManager.Services.Explorer
             {
                 if (!hasMoreOfSameCategory)
                 {
-                    _currentImageNode = null;
+                    ClearImageSource();
                     _activeImagePreviewer = Previewer.None;
-                    if (_imagePreview != null)
-                    {
-                        _imagePreview.Source = null;
-                    }
                 }
             }
             else
@@ -428,8 +429,9 @@ namespace AssetsManager.Services.Explorer
             switch (newPreviewer)
             {
                 case Previewer.Image:
-                    if (content is IImage imageSource)
+                    if (content is IImage imageSource && previewRequest is { } request)
                     {
+                        _currentImageNode = request.Node;
                         _imagePreview.Source = imageSource;
                         _viewModel.ShowImagePreview();
                         _activeImagePreviewer = Previewer.Image;
@@ -483,7 +485,7 @@ namespace AssetsManager.Services.Explorer
                         // (which means Dual View should be maintained and we show the image error on the right)
                         bool isLeftPanelOccupied = _viewModel.ContentPreviewState == PreviewState.Text || _viewModel.ContentPreviewState == PreviewState.Media;
 
-                        if (isImageExt) _imagePreview.Source = null;
+                        if (isImageExt) ClearImageSource();
                         if (isImageExt && isLeftPanelOccupied)
                         {
                             // Dual View Scenario: Keep left panel active, show error on the right
@@ -509,8 +511,8 @@ namespace AssetsManager.Services.Explorer
                     {
                         _mediaWebViewPreviewService.Deactivate();
 
+                        ClearImageSource();
                         _viewModel.ResetAllVisibility();
-                        _imagePreview.Source = null;
                         _activeContentPreviewer = Previewer.None;
                         _activeImagePreviewer = Previewer.None;
                     }
@@ -588,7 +590,7 @@ namespace AssetsManager.Services.Explorer
         private void ShowEncryptedRiotTexturePreview(PreviewRequest previewRequest)
         {
             ThrowIfPreviewIsObsolete(previewRequest);
-            _imagePreview.Source = null;
+            ClearImageSource();
             _viewModel.ShowEncryptedRiotTexture();
             _activeImagePreviewer = Previewer.StatusPanel;
         }
@@ -601,7 +603,7 @@ namespace AssetsManager.Services.Explorer
             bool hasContentPreview = _viewModel.ContentPreviewState == PreviewState.Text ||
                                      _viewModel.ContentPreviewState == PreviewState.Media;
 
-            if (isImage) _imagePreview.Source = null;
+            if (isImage) ClearImageSource();
             if (isImage && hasContentPreview)
             {
                 _viewModel.ShowImageError(extension);
@@ -733,7 +735,7 @@ namespace AssetsManager.Services.Explorer
             finally
             {
                 _currentContentNode = null;
-                _currentImageNode = null;
+                ClearImageSource();
                 _activeContentPreviewer = Previewer.None;
                 _activeImagePreviewer = Previewer.None;
                 _isGridActive = false;
