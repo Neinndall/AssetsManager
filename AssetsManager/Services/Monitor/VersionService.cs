@@ -80,7 +80,7 @@ namespace AssetsManager.Services.Monitor
                 return;
             }
 
-            foreach (var v in riotVersions.Where(x => x.Product == "Game Client"))
+            foreach (var v in riotVersions.Where(x => x.Product == "Game Client" || x.Product == "TFT PBE"))
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 var path = Path.Combine(_directoriesCreator.VersionsPath, "PBE1", "windows", v.Category);
@@ -180,6 +180,11 @@ namespace AssetsManager.Services.Monitor
             await ExecuteNativeDownloadTaskAsync("Game Client", manifestUrl, gameDirectory, locales, cancellationToken);
         }
 
+        public async Task DownloadTftClientAsync(string manifestUrl, string tftPbeDirectory, CancellationToken cancellationToken)
+        {
+            await ExecuteNativeDownloadTaskAsync("TFT PBE", manifestUrl, tftPbeDirectory, null, cancellationToken);
+        }
+
         private async Task ExecuteNativeDownloadTaskAsync(string taskName, string manifestUrl, string targetDirectory, List<string> locales, CancellationToken cancellationToken)
         {
             try
@@ -193,9 +198,19 @@ namespace AssetsManager.Services.Monitor
                 var manifest = await Task.Run(
                     () => _rmanService.Parse(manifestBytes, cancellationToken),
                     cancellationToken);
-                NotifyManifestLocales(manifest);
+                if (locales != null)
+                {
+                    NotifyManifestLocales(manifest);
+                }
 
-                int updatedCount = await _manifestDownloader.DownloadManifestAsync(manifest, targetDirectory, null, locales, cancellationToken);
+                string bundleBaseUrl = ManifestDownloader.ResolveBundleBaseUrl(manifestUrl);
+                int updatedCount = await _manifestDownloader.DownloadManifestAsync(
+                    manifest,
+                    targetDirectory,
+                    null,
+                    locales,
+                    cancellationToken,
+                    bundleBaseUrl);
 
                 if (updatedCount > 0)
                 {

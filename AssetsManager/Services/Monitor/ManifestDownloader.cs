@@ -28,7 +28,19 @@ public sealed class ManifestDownloader : IDisposable
     private const long MaxAccumulatedRangeGapBytes = 256 * 1024;
     private const long MaxDownloadRangeBytes = 8 * 1024 * 1024;
     private const int GapBufferSize = 64 * 1024;
-    private const string BundleBaseUrl = "https://lol.dyn.riotcdn.net/channels/public/bundles";
+    private const string DefaultBundleBaseUrl = "https://lol.dyn.riotcdn.net/channels/public/bundles";
+
+    internal static string ResolveBundleBaseUrl(string manifestUrl)
+    {
+        if (Uri.TryCreate(manifestUrl, UriKind.Absolute, out Uri uri)
+            && (uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp)
+            && uri.AbsolutePath.Contains("/channels/public/releases/", StringComparison.OrdinalIgnoreCase))
+        {
+            return $"{uri.Scheme}://{uri.Authority}/channels/public/bundles";
+        }
+
+        return DefaultBundleBaseUrl;
+    }
 
     private readonly HttpClient _httpClient;
     private readonly LogService _logService;
@@ -80,16 +92,18 @@ public sealed class ManifestDownloader : IDisposable
         string outputPath,
         string filter = null,
         List<string> langs = null,
-        CancellationToken cancellationToken = default)
-        => RunManifestAsync(manifest, outputPath, filter, langs, verificationOnly: false, cancellationToken);
+        CancellationToken cancellationToken = default,
+        string bundleBaseUrl = null)
+        => RunManifestAsync(manifest, outputPath, filter, langs, verificationOnly: false, bundleBaseUrl, cancellationToken);
 
     public Task<int> VerifyManifestAsync(
         RmanManifest manifest,
         string outputPath,
         string filter = null,
         List<string> langs = null,
-        CancellationToken cancellationToken = default)
-        => RunManifestAsync(manifest, outputPath, filter, langs, verificationOnly: true, cancellationToken);
+        CancellationToken cancellationToken = default,
+        string bundleBaseUrl = null)
+        => RunManifestAsync(manifest, outputPath, filter, langs, verificationOnly: true, bundleBaseUrl, cancellationToken);
 
     private Task<int> RunManifestAsync(
         RmanManifest manifest,
@@ -97,6 +111,7 @@ public sealed class ManifestDownloader : IDisposable
         string filter,
         List<string> langs,
         bool verificationOnly,
+        string bundleBaseUrl,
         CancellationToken cancellationToken)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
@@ -105,7 +120,7 @@ public sealed class ManifestDownloader : IDisposable
         // Run the RMAN pipeline on the thread pool so filtering, lookup construction,
         // range planning, hashing, and patch bookkeeping never execute on the WPF dispatcher.
         return Task.Run(
-            () => DownloadManifestCoreAsync(manifest, outputPath, filter, langs, verificationOnly, cancellationToken),
+            () => DownloadManifestCoreAsync(manifest, outputPath, filter, langs, verificationOnly, bundleBaseUrl, cancellationToken),
             cancellationToken);
     }
 
@@ -146,8 +161,12 @@ public sealed class ManifestDownloader : IDisposable
         string filter,
         List<string> langs,
         bool verificationOnly,
+        string bundleBaseUrl,
         CancellationToken cancellationToken)
     {
+        string effectiveBundleBaseUrl = string.IsNullOrWhiteSpace(bundleBaseUrl)
+            ? DefaultBundleBaseUrl
+            : bundleBaseUrl.TrimEnd('/');
         string outputRoot = Path.GetFullPath(outputPath);
         string outputRootPrefix = Path.EndsInDirectorySeparator(outputRoot)
             ? outputRoot
@@ -470,7 +489,7 @@ public sealed class ManifestDownloader : IDisposable
                     try
                     {
                         bodyToken.ThrowIfCancellationRequested();
-                        string url = $"{BundleBaseUrl}/{bundleEntry.Key:X16}.bundle";
+                        string url = $"{effectiveBundleBaseUrl}/{bundleEntry.Key:X16}.bundle";
                         var sorted = bundleEntry.Value.OrderBy(t => t.Chunk.BundleOffset).ToList();
 
                         // Coalesce nearby pending chunks to reduce CDN round-trips. Per-gap, cumulative-waste,

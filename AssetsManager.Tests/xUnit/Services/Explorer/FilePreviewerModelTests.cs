@@ -25,7 +25,7 @@ namespace AssetsManager.Tests.xUnit.Services.Explorer
         }
 
         [Fact]
-        public void ImageLoading_PreservesTheDualViewLayout()
+        public void ImageLoading_KeepsTheVisibleImageAndDualViewUntilReplacement()
         {
             var model = new FilePreviewerModel();
             model.ShowContentPreview(PreviewState.Media);
@@ -33,9 +33,27 @@ namespace AssetsManager.Tests.xUnit.Services.Explorer
 
             model.BeginImageLoading();
 
-            Assert.Equal(PreviewState.Loading, model.ImagePreviewState);
+            Assert.True(model.IsImageVisible);
+            Assert.False(model.IsImageLoading);
             Assert.True(model.IsImagePreviewVisible);
             Assert.True(model.IsDualView);
+        }
+
+        [Fact]
+        public void ImageLoading_ReplacesAnOldStatusBeforeShowingTheImage()
+        {
+            var model = new FilePreviewerModel();
+            model.ShowEncryptedRiotTexture();
+
+            model.BeginImageLoading();
+
+            Assert.True(model.IsImageLoading);
+            Assert.False(model.IsImageStatusVisible);
+            Assert.Null(model.ImagePreviewMessage);
+
+            model.ShowImagePreview();
+            Assert.True(model.IsImageVisible);
+            Assert.False(model.IsImageLoading);
         }
 
         [Fact]

@@ -31,7 +31,6 @@ namespace AssetsManager.Views.Controls.Explorer
         public FilePreviewerModel ViewModel { get; } = new();
 
         private bool _initialized;
-        private FileSystemNodeModel _currentImageNode;
 
         public FilePreviewerControl()
         {
@@ -129,7 +128,6 @@ namespace AssetsManager.Views.Controls.Explorer
             if (!isContainer)
             {
                 ViewModel.PinnedFilesManager.PinFile(node, explicitPin);
-                if (SupportedFileTypes.IsImage(node.Extension)) _currentImageNode = node;
             }
 
             await ExplorerPreviewService.ShowPreviewAsync(node);
@@ -151,7 +149,6 @@ namespace AssetsManager.Views.Controls.Explorer
                 try
                 {
                     ViewModel.PinnedFilesManager.SelectedFile = pin;
-                    if (SupportedFileTypes.IsImage(pin.Node.Extension)) _currentImageNode = pin.Node;
                     await ExplorerPreviewService.ShowPreviewAsync(pin.Node);
                     if (FileExplorer != null) await FileExplorer.RevealNodeInTreeAsync(pin.Node);
                 }
@@ -192,7 +189,6 @@ namespace AssetsManager.Views.Controls.Explorer
                 if (ViewModel.PinnedFilesManager.PinnedFiles.Count == 0)
                 {
                     ViewModel.PinnedFilesManager.SelectedFile = null;
-                    _currentImageNode = null;
                     if (ExplorerPreviewService != null) await ExplorerPreviewService.ResetPreviewAsync();
                 }
                 else if (wasSelected)
@@ -201,7 +197,6 @@ namespace AssetsManager.Views.Controls.Explorer
                     ViewModel.PinnedFilesManager.SelectedFile = nextPin;
                     if (nextPin?.Node != null)
                     {
-                        if (SupportedFileTypes.IsImage(nextPin.Node.Extension)) _currentImageNode = nextPin.Node;
                         if (ExplorerPreviewService != null) await ExplorerPreviewService.ShowPreviewAsync(nextPin.Node);
                     }
                 }
@@ -219,7 +214,6 @@ namespace AssetsManager.Views.Controls.Explorer
             EnsureInitialized();
             ViewModel.PinnedFilesManager.PinnedFiles.Clear();
             ViewModel.PinnedFilesManager.SelectedFile = null;
-            _currentImageNode = null;
             if (ExplorerPreviewService != null) await ExplorerPreviewService.ResetPreviewAsync();
             UpdateLayoutColumns();
         }
@@ -270,9 +264,9 @@ namespace AssetsManager.Views.Controls.Explorer
         {
             try
             {
-                if (_currentImageNode != null && ImageMergerService != null)
+                if (ExplorerPreviewService?.VisibleImageNode is { } node && ImageMergerService != null)
                 {
-                    await ImageMergerService.AddNodeAsync(_currentImageNode);
+                    await ImageMergerService.AddNodeAsync(node);
                 }
             }
             catch (Exception ex)
@@ -283,15 +277,13 @@ namespace AssetsManager.Views.Controls.Explorer
 
         private async void ExportPreviewImage_Click(object sender, RoutedEventArgs e)
         {
-            if (PreviewImage.Source is not Bitmap bmp) return;
+            if (PreviewImage.Source is not Bitmap bmp || ExplorerPreviewService?.VisibleImageNode is not { } node) return;
             var top = TopLevel.GetTopLevel(this);
             if (top?.StorageProvider == null) return;
 
             try
             {
-                string baseName = _currentImageNode != null
-                    ? System.IO.Path.GetFileNameWithoutExtension(_currentImageNode.Name)
-                    : "preview";
+                string baseName = System.IO.Path.GetFileNameWithoutExtension(node.Name);
 
                 var file = await top.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
                 {

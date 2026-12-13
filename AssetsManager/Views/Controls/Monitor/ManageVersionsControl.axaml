@@ -194,11 +194,13 @@
             </Border>
             <StackPanel VerticalAlignment="Center" Spacing="1">
               <TextBlock Text="Target Installation" FontSize="13" FontWeight="SemiBold" Foreground="#F1F5F9" />
-              <TextBlock Text="{Binding SelectedTargetInstallation.TargetSummary, FallbackValue='Target: League of Legends PBE (MAIN)'}" FontSize="11" Foreground="#94A3B8" />
+              <TextBlock x:Name="TxtLoLTargetSummary" Text="{Binding SelectedTargetInstallation.TargetSummary, FallbackValue='Target: League of Legends PBE (MAIN)'}" FontSize="11" Foreground="#94A3B8" />
+              <TextBlock x:Name="TxtTftTargetSummary" Text="{Binding SelectedTftTargetInstallation.TargetSummary, FallbackValue='Target: Teamfight Tactics PBE (MAIN)', TargetNullValue='Target: Not configured (Settings > Default Paths)'}" FontSize="11" Foreground="#94A3B8" IsVisible="False" />
             </StackPanel>
           </StackPanel>
 
-          <ComboBox Grid.Column="1"
+          <ComboBox x:Name="CmbTargetInstallation"
+                    Grid.Column="1"
                     Width="250"
                     MaxDropDownHeight="260"
                     ItemsSource="{Binding TargetInstallations}"
@@ -207,12 +209,24 @@
                     ItemTemplate="{StaticResource TargetInstallItemTemplate}"
                     PlaceholderText="Select target installation..."
                     VerticalAlignment="Center" />
+
+          <ComboBox x:Name="CmbTftTargetInstallation"
+                    Grid.Column="1"
+                    Width="250"
+                    MaxDropDownHeight="260"
+                    ItemsSource="{Binding TftTargetInstallations}"
+                    SelectedItem="{Binding SelectedTftTargetInstallation, Mode=TwoWay}"
+                    SelectionBoxItemTemplate="{StaticResource TargetInstallSelectionTemplate}"
+                    ItemTemplate="{StaticResource TargetInstallItemTemplate}"
+                    PlaceholderText="Select target installation..."
+                    IsVisible="False"
+                    VerticalAlignment="Center" />
         </Grid>
       </StackPanel>
     </Border>
 
-    <!-- 2. UNIFIED ACTION CARDS (4 Cohesive Cards) -->
-    <Grid Grid.Row="1" ColumnDefinitions="*,10,*,10,*,10,*" Margin="0,0,0,10">
+    <!-- 2. UNIFIED ACTION CARDS (5 Cohesive Cards) -->
+    <Grid Grid.Row="1" ColumnDefinitions="*,10,*,10,*,10,*,10,*" Margin="0,0,0,10">
       <Button Grid.Column="0" Classes="util-card" Height="72" Padding="10,8" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" Click="FetchVersions_Click">
         <StackPanel VerticalAlignment="Center" Spacing="3">
           <icons:MaterialIcon Kind="Refresh" Width="19" Height="19" Foreground="#38BDF8" HorizontalAlignment="Center" />
@@ -237,7 +251,15 @@
         </StackPanel>
       </Button>
 
-      <Button Grid.Column="6" Classes="util-card" Height="72" Padding="10,8" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" Click="DeleteSelectedVersions_Click">
+      <Button Grid.Column="6" Classes="util-card" Height="72" Padding="10,8" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" Click="GetTftPbe_Click">
+        <StackPanel VerticalAlignment="Center" Spacing="3">
+          <icons:MaterialIcon Kind="ChessQueen" Width="19" Height="19" Foreground="#F59E0B" HorizontalAlignment="Center" />
+          <TextBlock Text="Install TFT" FontSize="12" FontWeight="SemiBold" Foreground="#F1F5F9" HorizontalAlignment="Center" />
+          <TextBlock Text="Download TFT PBE" FontSize="10" Foreground="#64748B" HorizontalAlignment="Center" />
+        </StackPanel>
+      </Button>
+
+      <Button Grid.Column="8" Classes="util-card" Height="72" Padding="10,8" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" Click="DeleteSelectedVersions_Click">
         <StackPanel VerticalAlignment="Center" Spacing="3">
           <icons:MaterialIcon Kind="TrashCanOutline" Width="19" Height="19" Foreground="#F87171" HorizontalAlignment="Center" />
           <TextBlock Text="Delete Selected" FontSize="12" FontWeight="SemiBold" Foreground="#F87171" HorizontalAlignment="Center" />
@@ -260,6 +282,12 @@
             <StackPanel Orientation="Horizontal" Spacing="6">
               <icons:MaterialIcon Kind="GamepadVariantOutline" Width="14" Height="14" />
               <TextBlock Text="Game Client" FontSize="11.5" VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
+          <Button x:Name="BtnTabTft" Classes="pill" Padding="14,6" CornerRadius="6" Click="TabTft_Click">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <icons:MaterialIcon Kind="ChessQueen" Width="14" Height="14" />
+              <TextBlock Text="TFT PBE" FontSize="11.5" VerticalAlignment="Center" />
             </StackPanel>
           </Button>
         </StackPanel>
@@ -376,6 +404,56 @@
           <icons:MaterialIcon Kind="GamepadVariantOutline" Width="40" Height="40" Foreground="#2A364B" HorizontalAlignment="Center" />
           <TextBlock Text="No Game Client manifests loaded" FontSize="14" FontWeight="SemiBold" Foreground="#94A3B8" HorizontalAlignment="Center" />
           <TextBlock Text="Click Fetch Versions above to pull the latest LoL Game manifests from Riot." FontSize="12" Foreground="#64748B" HorizontalAlignment="Center" />
+        </StackPanel>
+      </Grid>
+
+      <!-- TFT PBE List -->
+      <Grid x:Name="PanelTftPbe" IsVisible="False">
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+          <ItemsControl ItemsSource="{Binding TftPbePaginator.PagedItems}" Margin="0,0,8,8">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="models:VersionFileInfo">
+                <Grid Margin="0,0,0,6" Cursor="Hand" PointerPressed="VersionCard_PointerPressed">
+                  <Border Classes="panel" Padding="0" />
+                  <Border Background="#241D0E" CornerRadius="8" IsVisible="{Binding IsSelected}" IsHitTestVisible="False" />
+                  <Border BorderBrush="#F59E0B" BorderThickness="2.5,0,0,0" CornerRadius="8" IsVisible="{Binding !IsSelected}" IsHitTestVisible="False" />
+                  <Grid ColumnDefinitions="Auto,*,Auto" Margin="4,0,0,0">
+                    <Border Grid.Column="0" Background="#241D0E" BorderBrush="#4D3B12" BorderThickness="1" CornerRadius="8" Width="34" Height="34" Margin="10,8,12,8" VerticalAlignment="Center">
+                      <icons:MaterialIcon Kind="ChessQueen" Width="17" Height="17" Foreground="#F59E0B" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2" Margin="0,7">
+                      <StackPanel Orientation="Horizontal" Spacing="8">
+                        <TextBlock Text="{Binding FileName}" FontSize="12.5" FontWeight="SemiBold" Foreground="#F1F5F9" VerticalAlignment="Center" />
+                        <Border IsVisible="{Binding IsNew}" Background="#241D0E" BorderBrush="#4D3B12" BorderThickness="1" CornerRadius="4" Padding="6,1" VerticalAlignment="Center">
+                          <TextBlock Text="NEW" FontSize="9" FontWeight="Bold" Foreground="#F59E0B" />
+                        </Border>
+                      </StackPanel>
+                      <StackPanel Orientation="Horizontal" Spacing="5">
+                        <icons:MaterialIcon Kind="CalendarClock" Width="11" Height="11" Foreground="#64748B" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding Date, StringFormat='Published: {0}'}" FontSize="10.5" Foreground="#94A3B8" VerticalAlignment="Center" />
+                      </StackPanel>
+                    </StackPanel>
+                    <icons:MaterialIcon Grid.Column="2"
+                                        Kind="CheckCircle"
+                                        Width="20"
+                                        Height="20"
+                                        Foreground="#F59E0B"
+                                        Margin="12,0,16,0"
+                                        IsVisible="{Binding IsSelected}"
+                                        VerticalAlignment="Center" />
+                  </Grid>
+                  <!-- Overlay Selection Border (follows all 4 rounded corners cleanly) -->
+                  <Border BorderBrush="#F59E0B" BorderThickness="1.5" CornerRadius="8" IsVisible="{Binding IsSelected}" IsHitTestVisible="False" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+
+        <StackPanel x:Name="EmptyTftState" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8" IsVisible="False" IsHitTestVisible="False">
+          <icons:MaterialIcon Kind="ChessQueen" Width="40" Height="40" Foreground="#2A364B" HorizontalAlignment="Center" />
+          <TextBlock Text="No TFT PBE manifests loaded" FontSize="14" FontWeight="SemiBold" Foreground="#94A3B8" HorizontalAlignment="Center" />
+          <TextBlock Text="Click Fetch Versions above to pull the latest TFT PBE manifests from Riot." FontSize="12" Foreground="#64748B" HorizontalAlignment="Center" />
         </StackPanel>
       </Grid>
     </Grid>

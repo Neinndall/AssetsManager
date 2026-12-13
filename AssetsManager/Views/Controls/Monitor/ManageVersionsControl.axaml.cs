@@ -25,7 +25,7 @@ namespace AssetsManager.Views.Controls.Monitor
 
         private ManageVersions _viewModel;
         public ManageVersions ViewModel => _viewModel;
-        private bool _isGameTab;
+        private ManageVersionsTab _activeTab = ManageVersionsTab.LeagueClient;
 
         public ManageVersionsControl()
         {
@@ -84,6 +84,7 @@ namespace AssetsManager.Views.Controls.Monitor
         private void OnConfigurationSaved(object sender, EventArgs e) => Dispatcher.UIThread.Post(async () =>
         {
             _viewModel?.SyncPreferredLocale();
+            _viewModel?.RefreshTftTargetDisplay();
             await RefreshTargetInstallationsAsync();
         });
 
@@ -101,26 +102,62 @@ namespace AssetsManager.Views.Controls.Monitor
         }
 
         private void TabClient_Click(object sender, RoutedEventArgs e)
+            => SwitchTab(ManageVersionsTab.LeagueClient);
+
+        private void TabGame_Click(object sender, RoutedEventArgs e)
+            => SwitchTab(ManageVersionsTab.GameClient);
+
+        private void TabTft_Click(object sender, RoutedEventArgs e)
+            => SwitchTab(ManageVersionsTab.TftPbe);
+
+        private void SwitchTab(ManageVersionsTab tab)
         {
-            _isGameTab = false;
-            if (!BtnTabClient.Classes.Contains("active")) BtnTabClient.Classes.Add("active");
-            BtnTabGame.Classes.Remove("active");
-            PanelLeagueClient.IsVisible = true;
-            PanelGameClient.IsVisible = false;
-            _viewModel?.SetActiveTab(false);
+            _activeTab = tab;
+
+            SetPillActive(BtnTabClient, tab == ManageVersionsTab.LeagueClient);
+            SetPillActive(BtnTabGame, tab == ManageVersionsTab.GameClient);
+            SetPillActive(BtnTabTft, tab == ManageVersionsTab.TftPbe);
+
+            PanelLeagueClient.IsVisible = tab == ManageVersionsTab.LeagueClient;
+            PanelGameClient.IsVisible = tab == ManageVersionsTab.GameClient;
+            PanelTftPbe.IsVisible = tab == ManageVersionsTab.TftPbe;
+
+            bool isTft = tab == ManageVersionsTab.TftPbe;
+            TxtLoLTargetSummary.IsVisible = !isTft;
+            TxtTftTargetSummary.IsVisible = isTft;
+            CmbTargetInstallation.IsVisible = !isTft;
+            CmbTftTargetInstallation.IsVisible = isTft;
+
+            _viewModel?.SetActiveTab(tab);
+            _viewModel?.RefreshTftTargetDisplay();
             UpdateTabsAndPagination();
         }
 
-        private void TabGame_Click(object sender, RoutedEventArgs e)
+        private static void SetPillActive(Button button, bool active)
         {
-            _isGameTab = true;
-            if (!BtnTabGame.Classes.Contains("active")) BtnTabGame.Classes.Add("active");
-            BtnTabClient.Classes.Remove("active");
-            PanelLeagueClient.IsVisible = false;
-            PanelGameClient.IsVisible = true;
-            _viewModel?.SetActiveTab(true);
-            UpdateTabsAndPagination();
+            if (active)
+            {
+                if (!button.Classes.Contains("active")) button.Classes.Add("active");
+            }
+            else
+            {
+                button.Classes.Remove("active");
+            }
         }
+
+        private List<VersionFileInfo> GetActiveVersionList() => _activeTab switch
+        {
+            ManageVersionsTab.GameClient => _viewModel?.AllLoLGameClientVersions,
+            ManageVersionsTab.TftPbe => _viewModel?.AllTftPbeVersions,
+            _ => _viewModel?.AllLeagueClientVersions
+        };
+
+        private IPaginationModel GetActivePaginator() => _activeTab switch
+        {
+            ManageVersionsTab.GameClient => _viewModel?.LoLGameClientPaginator,
+            ManageVersionsTab.TftPbe => _viewModel?.TftPbePaginator,
+            _ => _viewModel?.LeagueClientPaginator
+        };
 
         private void VersionCard_PointerPressed(object sender, PointerPressedEventArgs e)
         {
@@ -130,7 +167,7 @@ namespace AssetsManager.Views.Controls.Monitor
                 if (!multiSelect)
                 {
                     bool wasSelected = info.IsSelected;
-                    var list = _isGameTab ? _viewModel?.AllLoLGameClientVersions : _viewModel?.AllLeagueClientVersions;
+                    var list = GetActiveVersionList();
                     if (list != null)
                     {
                         foreach (var item in list) item.IsSelected = false;
@@ -150,8 +187,9 @@ namespace AssetsManager.Views.Controls.Monitor
 
             EmptyClientState.IsVisible = _viewModel.LeagueClientPaginator.PagedItems.Count == 0;
             EmptyGameState.IsVisible = _viewModel.LoLGameClientPaginator.PagedItems.Count == 0;
+            EmptyTftState.IsVisible = _viewModel.TftPbePaginator.PagedItems.Count == 0;
 
-            IPaginationModel paginator = _isGameTab ? _viewModel.LoLGameClientPaginator : _viewModel.LeagueClientPaginator;
+            IPaginationModel paginator = GetActivePaginator();
             if (paginator != null && paginator.TotalPages > 1)
             {
                 PaginationPanel.IsVisible = true;
@@ -167,7 +205,7 @@ namespace AssetsManager.Views.Controls.Monitor
 
         private void PrevPage_Click(object sender, RoutedEventArgs e)
         {
-            IPaginationModel paginator = _isGameTab ? _viewModel?.LoLGameClientPaginator : _viewModel?.LeagueClientPaginator;
+            IPaginationModel paginator = GetActivePaginator();
             if (paginator != null && paginator.CanGoToPreviousPage)
             {
                 paginator.PreviousPage();
@@ -177,7 +215,7 @@ namespace AssetsManager.Views.Controls.Monitor
 
         private void NextPage_Click(object sender, RoutedEventArgs e)
         {
-            IPaginationModel paginator = _isGameTab ? _viewModel?.LoLGameClientPaginator : _viewModel?.LeagueClientPaginator;
+            IPaginationModel paginator = GetActivePaginator();
             if (paginator != null && paginator.CanGoToNextPage)
             {
                 paginator.NextPage();
@@ -197,7 +235,10 @@ namespace AssetsManager.Views.Controls.Monitor
             try
             {
                 var knownFileNames = _viewModel != null
-                    ? new HashSet<string>(_viewModel.AllLeagueClientVersions.Concat(_viewModel.AllLoLGameClientVersions).Select(f => f.FileName))
+                    ? new HashSet<string>(_viewModel.AllLeagueClientVersions
+                        .Concat(_viewModel.AllLoLGameClientVersions)
+                        .Concat(_viewModel.AllTftPbeVersions)
+                        .Select(f => f.FileName))
                     : new HashSet<string>();
 
                 DateTime? manifestDate = _viewModel?.SelectedManifestDate?.Date;
@@ -261,6 +302,32 @@ namespace AssetsManager.Views.Controls.Monitor
             await VersionService.DownloadGameClientAsync(selected[0].Content, target.Path, locales, ct);
         }
 
+        private async void GetTftPbe_Click(object sender, RoutedEventArgs e)
+        {
+            var owner = TopLevel.GetTopLevel(this) as Window ?? App.MainWindowInstance;
+            var selected = _viewModel?.AllTftPbeVersions.Where(v => v.IsSelected).ToList();
+            if (selected == null || selected.Count == 0)
+            {
+                await CustomMessageBoxService.ShowWarningAsync("Warning", "Please select a TFT PBE version from the list first.", owner);
+                return;
+            }
+            if (selected.Count > 1)
+            {
+                await CustomMessageBoxService.ShowWarningAsync("Warning", "Please select only one TFT PBE version at a time.", owner);
+                return;
+            }
+
+            string tftDirectory = _viewModel?.SelectedTftTargetInstallation?.Path ?? AppSettings?.TftPbeDirectory;
+            if (string.IsNullOrWhiteSpace(tftDirectory))
+            {
+                await CustomMessageBoxService.ShowErrorAsync("Error", "TFT PBE directory is not configured. Set it in Settings > Default Paths > TFT PBE Directory.", owner);
+                return;
+            }
+
+            var ct = TaskCancellationManager.PrepareNewOperation();
+            await VersionService.DownloadTftClientAsync(selected[0].Content, tftDirectory, ct);
+        }
+
         private async Task<(TargetInstallationOption Target, List<string> Locales)> ValidateDownloadTargetAndLocalesAsync(Window owner)
         {
             var target = _viewModel?.SelectedTargetInstallation;
@@ -285,6 +352,7 @@ namespace AssetsManager.Views.Controls.Monitor
             var owner = TopLevel.GetTopLevel(this) as Window ?? App.MainWindowInstance;
             var selected = _viewModel.AllLeagueClientVersions.Where(v => v.IsSelected)
                 .Concat(_viewModel.AllLoLGameClientVersions.Where(v => v.IsSelected))
+                .Concat(_viewModel.AllTftPbeVersions.Where(v => v.IsSelected))
                 .ToList();
 
             if (!selected.Any())
@@ -301,9 +369,11 @@ namespace AssetsManager.Views.Controls.Monitor
                     {
                         _viewModel.AllLeagueClientVersions.Remove(v);
                         _viewModel.AllLoLGameClientVersions.Remove(v);
+                        _viewModel.AllTftPbeVersions.Remove(v);
                     }
                     _viewModel.LeagueClientPaginator.SetFullList(_viewModel.AllLeagueClientVersions);
                     _viewModel.LoLGameClientPaginator.SetFullList(_viewModel.AllLoLGameClientVersions);
+                    _viewModel.TftPbePaginator.SetFullList(_viewModel.AllTftPbeVersions);
                     UpdateTabsAndPagination();
                 }
             }

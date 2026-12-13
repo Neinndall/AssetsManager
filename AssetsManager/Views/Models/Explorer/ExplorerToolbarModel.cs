@@ -6,7 +6,6 @@ using AssetsManager.Views.Controls.Explorer;
 using AssetsManager.Utils;
 using Material.Icons;
 using Microsoft.Extensions.DependencyInjection;
-using AssetsManager.Utils.Framework;
 
 namespace AssetsManager.Views.Models.Explorer
 {
@@ -27,13 +26,6 @@ namespace AssetsManager.Views.Models.Explorer
         private string _currentClientName;
         private IBrush _currentClientBrush;
         private MaterialIconKind _currentClientIcon;
-        private ObservableRangeCollection<string> _searchHistory = new();
-
-        public ObservableRangeCollection<string> SearchHistory
-        {
-            get => _searchHistory;
-            set { if (_searchHistory != value) { _searchHistory = value; OnPropertyChanged(); } }
-        }
 
         public string CurrentClientName
         {

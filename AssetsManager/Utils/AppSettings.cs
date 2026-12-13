@@ -84,6 +84,13 @@ namespace AssetsManager.Utils
             set => SetProperty(ref _lolLiveDirectory, value);
         }
 
+        private string _tftPbeDirectory;
+        public string TftPbeDirectory
+        {
+            get => _tftPbeDirectory;
+            set => SetProperty(ref _tftPbeDirectory, value);
+        }
+
         private string _defaultExtractedSelectDirectory;
         public string DefaultExtractedSelectDirectory
         {
@@ -213,7 +220,7 @@ namespace AssetsManager.Utils
         private async Task SaveInternalAsync()
         {
             var json = JsonConvert.SerializeObject(this, Formatting.Indented);
-            await File.WriteAllTextAsync(ConfigFilePath, json);
+            await File.WriteAllTextAsync(ConfigFilePath, json).ConfigureAwait(false);
         }
 
         public void Save()
@@ -232,16 +239,22 @@ namespace AssetsManager.Utils
 
         public async Task SaveAsync()
         {
-            await _saveSemaphore.WaitAsync();
+            await PersistAsync();
+            ConfigurationSaved?.Invoke(this, EventArgs.Empty);
+        }
+
+        // Persist without notifying views that preferences have changed.
+        internal async Task PersistAsync()
+        {
+            await _saveSemaphore.WaitAsync().ConfigureAwait(false);
             try
             {
-                await SaveInternalAsync();
+                await SaveInternalAsync().ConfigureAwait(false);
             }
             finally
             {
                 _saveSemaphore.Release();
             }
-            ConfigurationSaved?.Invoke(this, EventArgs.Empty);
         }
 
         public static AppSettings LoadSettings()

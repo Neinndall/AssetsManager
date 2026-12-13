@@ -47,5 +47,25 @@ namespace AssetsManager.Tests.xUnit.Services.Monitor
             Assert.False(File.Exists(gameFile));
             Assert.True(File.Exists(leagueFile));
         }
+
+        [Fact]
+        public async Task GetVersionFilesLoadsTftPbeCategoryIndependently()
+        {
+            using var bridge = new AssetsManagerTestBridge();
+            string tftDir = Path.Combine(bridge.Directories.VersionsPath, "PBE1", "windows", "tft-pbe");
+            Directory.CreateDirectory(tftDir);
+
+            string tftFile = Path.Combine(tftDir, "rls-19.2.0.6133309.Set19.Shipping.pbe.txt");
+            string manifestUrl = "https://teamfighttactics.secure.dyn.riotcdn.net/channels/public/releases/04445F7BCBB053BD.manifest";
+            File.WriteAllText(tftFile, manifestUrl);
+
+            var service = new VersionService(bridge.LogService, null, bridge.Directories, null, null, null);
+            var loaded = await service.GetVersionFilesAsync();
+            var tftEntry = Assert.Single(loaded, f => f.Category == "tft-pbe");
+
+            Assert.Equal("rls-19.2.0.6133309.Set19.Shipping.pbe.txt", tftEntry.FileName);
+            Assert.Equal(manifestUrl, tftEntry.Content);
+            Assert.Equal(tftFile, tftEntry.FilePath);
+        }
     }
 }

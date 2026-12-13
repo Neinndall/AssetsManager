@@ -324,7 +324,7 @@ namespace AssetsManager.Views.Models.Explorer
 
         public void BeginImageLoading()
         {
-            if (ImagePreviewState != PreviewState.Empty)
+            if (IsImageStatusVisible)
             {
                 ImagePreviewTitle = null;
                 ImagePreviewMessage = null;
