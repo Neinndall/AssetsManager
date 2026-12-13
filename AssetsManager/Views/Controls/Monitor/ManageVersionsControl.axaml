@@ -201,7 +201,8 @@
 
           <ComboBox x:Name="CmbTargetInstallation"
                     Grid.Column="1"
-                    Width="250"
+                    MinWidth="210"
+                    MaxWidth="280"
                     MaxDropDownHeight="260"
                     ItemsSource="{Binding TargetInstallations}"
                     SelectedItem="{Binding SelectedTargetInstallation, Mode=TwoWay}"
@@ -212,7 +213,8 @@
 
           <ComboBox x:Name="CmbTftTargetInstallation"
                     Grid.Column="1"
-                    Width="250"
+                    MinWidth="210"
+                    MaxWidth="280"
                     MaxDropDownHeight="260"
                     ItemsSource="{Binding TftTargetInstallations}"
                     SelectedItem="{Binding SelectedTftTargetInstallation, Mode=TwoWay}"

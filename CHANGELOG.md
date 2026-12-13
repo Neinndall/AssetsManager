@@ -7,6 +7,7 @@ Bug Fixes
   - Output Console / Fixed the latest log entry being clipped below the viewport so newly added messages always scroll fully into view.
   - Asset Explorer / Fitted image previews to the available viewport without overflowing into horizontal or vertical scrollbars.
   - Asset Explorer / Removed extra spacing inserted around highlighted search matches in tree item names.
+  - WAD Comparator & Manage Versions / Adjusted installation and quick-pick dropdown widths to fit installation names cleanly without unnecessary truncation.
 
 >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
 
