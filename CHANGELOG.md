@@ -1,5 +1,8 @@
 AssetsManager - League of Legends | v4.2.0.6
 
+HOTFIX UPDATE
+This hotfix adds standalone Teamfight Tactics PBE support to Manage Versions and polishes everyday navigation in Asset Explorer. You can now configure a dedicated "TFT PBE Directory" in Settings > Default Paths, fetch the latest TFT PBE manifests alongside League of Legends, and patch your TFT PBE installation directly from the new "TFT PBE" tab. In Asset Explorer, image previews now stay visible while the next image loads to eliminate visual flicker, and the filter box once again remembers your last five searches so you can quickly reuse or remove them.
+
 New Features
   - Manage Versions & Settings / Added TFT PBE manifest fetching and patching with a dedicated `TFT PBE` tab and configurable `TFT PBE Directory` in Default Paths.
 
