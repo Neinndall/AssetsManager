@@ -666,9 +666,9 @@ namespace AssetsManager.Views.Controls.Explorer
 
             query = query.Trim();
             var history = settings.SearchHistory;
-            if (history.FirstOrDefault() == query) return false;
+            if (string.Equals(history.FirstOrDefault(), query, StringComparison.OrdinalIgnoreCase)) return false;
 
-            settings.SearchHistory = history.Prepend(query).Distinct().Take(5).ToList();
+            settings.SearchHistory = history.Prepend(query).Distinct(StringComparer.OrdinalIgnoreCase).Take(5).ToList();
             return true;
         }
 
@@ -686,6 +686,7 @@ namespace AssetsManager.Views.Controls.Explorer
 
         private void ClearHistory_Click(object sender, RoutedEventArgs e)
         {
+            if (AppSettings?.SearchHistory == null) return;
             AppSettings.SearchHistory.Clear();
             SearchHistoryPopup.IsOpen = false;
             _ = SaveSearchHistoryAsync();
@@ -693,7 +694,7 @@ namespace AssetsManager.Views.Controls.Explorer
 
         private void RemoveHistory_Click(object sender, RoutedEventArgs e)
         {
-            if (sender is Button { DataContext: string query } && AppSettings.SearchHistory.Remove(query))
+            if (sender is Button { DataContext: string query } && AppSettings?.SearchHistory.Remove(query) == true)
             {
                 ShowSearchHistory();
                 _ = SaveSearchHistoryAsync();
@@ -742,8 +743,11 @@ namespace AssetsManager.Views.Controls.Explorer
                 if (e.Key is Key.Up or Key.Down)
                 {
                     int count = HistoryList.ItemCount;
-                    int index = HistoryList.SelectedIndex;
-                    HistoryList.SelectedIndex = e.Key == Key.Down ? (index + 1) % count : index <= 0 ? count - 1 : index - 1;
+                    if (count > 0)
+                    {
+                        int index = HistoryList.SelectedIndex;
+                        HistoryList.SelectedIndex = e.Key == Key.Down ? (index + 1) % count : index <= 0 ? count - 1 : index - 1;
+                    }
                     e.Handled = true;
                     return;
                 }

@@ -15,7 +15,7 @@ namespace AssetsManager.Tests.xUnit.Services.Explorer
 
             Assert.True(FileExplorerControl.AddSearchToHistory(settings, "  skin  "));
             Assert.True(FileExplorerControl.AddSearchToHistory(settings, "*metadata"));
-            Assert.False(FileExplorerControl.AddSearchToHistory(settings, "*metadata"));
+            Assert.False(FileExplorerControl.AddSearchToHistory(settings, "*METADATA"));
 
             var restored = JsonConvert.DeserializeObject<AppSettings>(JsonConvert.SerializeObject(settings));
             Assert.Equal(new[] { "*metadata", "skin", "banner", "lux", "map" }, restored.SearchHistory);
