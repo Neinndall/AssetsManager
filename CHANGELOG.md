@@ -1,3 +1,10 @@
+AssetsManager - League of Legends | v4.2.0.6
+
+Improvements
+  - Asset Explorer / The current image stays visible until the next preview is ready.
+
+>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
+
 AssetsManager - League of Legends | v4.2.0.5
 
 HOTFIX UPDATE
@@ -7,7 +14,6 @@ New Features
   - Manage Versions & Settings / Added a `Preferred game locale` setting so Manage Versions starts with only your chosen language, plus a searchable `+ Add` selector with automatic Riot manifest locale discovery and persistent preferences.
 
 Improvements
-  - Asset Explorer / The current image stays visible until the next preview is ready.
   - Hash Guessing Lab / Expanded `Banner Guess` with automatic dynamic year derivation, learned league prefixes, and year-in-middle/variant templates (`{league}_{year}_{sponsor}`, `_alt`).
   - Hash Guessing Lab / Separated the progress dialog window title (`Hash Guessing Lab`) from the active operation header and added a live `found` match badge.
   - Hash Guessing Lab / Restored final resolved-count sync, GrepWad initial status messages, and pre-validation warnings on missing inventory or directories.
