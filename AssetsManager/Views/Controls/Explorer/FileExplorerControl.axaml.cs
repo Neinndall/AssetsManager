@@ -81,7 +81,7 @@ namespace AssetsManager.Views.Controls.Explorer
         private CancellationTokenSource _loadCts;
         private int _loadGeneration;
         private bool _isLoading;
-        private CancellationTokenSource _searchDebounceCts;
+        private readonly DispatcherTimer _searchTimer = new() { Interval = TimeSpan.FromMilliseconds(280) };
         private readonly HashSet<FileSystemNodeModel> _expandedAudioBanks = new();
         private readonly HashSet<FileSystemNodeModel> _loadingNodes = new();
         private readonly HashSet<TreeViewItem> _wiredContainers = new();
@@ -93,6 +93,9 @@ namespace AssetsManager.Views.Controls.Explorer
         public FileExplorerControl()
         {
             InitializeComponent();
+            _searchTimer.Tick += SearchTimer_Tick;
+            TxtSearch.AddHandler(KeyDownEvent, TxtSearch_KeyDown, RoutingStrategies.Tunnel);
+            TxtSearch.AddHandler(PointerPressedEvent, Search_PointerPressed, RoutingStrategies.Tunnel);
             FileTreeView.ItemsSource = RootNodes;
             FileTreeView.ContainerPrepared += FileTreeView_ContainerPrepared;
             FileTreeView.AddHandler(InputElement.PointerPressedEvent, FileTreeView_PointerPressed, RoutingStrategies.Tunnel);
@@ -165,6 +168,8 @@ namespace AssetsManager.Views.Controls.Explorer
 
         private void FileExplorerControl_Unloaded(object sender, RoutedEventArgs e)
         {
+            _searchTimer.Stop();
+            SearchHistoryPopup.IsOpen = false;
             if (FavoritesManager?.Favorites != null)
             {
                 FavoritesManager.Favorites.CollectionChanged -= OnFavoritesChanged;
@@ -639,34 +644,117 @@ namespace AssetsManager.Views.Controls.Explorer
             }
         }
 
-        private void TxtSearch_TextChanged(object sender, TextChangedEventArgs e)
+        private void Search_GotFocus(object sender, GotFocusEventArgs e) => ShowSearchHistory();
+
+        private void Search_LostFocus(object sender, RoutedEventArgs e) => SearchHistoryPopup.IsOpen = false;
+
+        private void Search_PointerPressed(object sender, PointerPressedEventArgs e)
         {
-            string query = TxtSearch.Text ?? string.Empty;
-            BtnClearSearch.IsVisible = !string.IsNullOrEmpty(query);
+            if (TxtSearch.IsFocused && e.GetCurrentPoint(TxtSearch).Properties.IsLeftButtonPressed) ShowSearchHistory();
+        }
 
-            _searchDebounceCts?.Cancel();
-            _searchDebounceCts?.Dispose();
-            _searchDebounceCts = new CancellationTokenSource();
-            var ct = _searchDebounceCts.Token;
+        private void ShowSearchHistory()
+        {
+            HistoryList.ItemsSource = AppSettings?.SearchHistory.ToArray();
+            HistoryList.SelectedIndex = -1;
+            SearchHistoryPopup.IsOpen = HistoryList.ItemCount > 0;
+        }
 
-            _ = Task.Run(async () =>
+        private async Task SaveSearchHistoryAsync()
+        {
+            try
             {
-                try
-                {
-                    await Task.Delay(280, ct);
-                    await Dispatcher.UIThread.InvokeAsync(async () => await ExecuteSearchAsync(query));
-                }
-                catch (OperationCanceledException) { }
-            }, ct);
+                await AppSettings.PersistAsync();
+            }
+            catch (Exception ex)
+            {
+                LogService?.LogError(ex, "Failed to save Explorer search history.");
+            }
+        }
+
+        private void ClearHistory_Click(object sender, RoutedEventArgs e)
+        {
+            AppSettings.SearchHistory.Clear();
+            SearchHistoryPopup.IsOpen = false;
+            _ = SaveSearchHistoryAsync();
+        }
+
+        private void RemoveHistory_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is Button { DataContext: string query } && AppSettings.SearchHistory.Remove(query))
+            {
+                ShowSearchHistory();
+                _ = SaveSearchHistoryAsync();
+            }
+        }
+
+        private void UseHistory_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is Button { DataContext: string query }) ApplySearchHistory(query);
+        }
+
+        private void ApplySearchHistory(string query)
+        {
+            SearchHistoryPopup.IsOpen = false;
+            TxtSearch.Text = query;
+            TxtSearch.CaretIndex = query.Length;
+            _searchTimer.Stop();
+            _ = ExecuteSearchAsync(query);
+        }
+
+        private void TxtSearch_TextChanging(object sender, TextChangingEventArgs e)
+        {
+            SearchHistoryPopup.IsOpen = false;
+            BtnClearSearch.IsVisible = !string.IsNullOrEmpty(TxtSearch.Text);
+            _searchTimer.Stop();
+            _searchTimer.Start();
+        }
+
+        private async void SearchTimer_Tick(object sender, EventArgs e)
+        {
+            _searchTimer.Stop();
+            await ExecuteSearchAsync(TxtSearch.Text ?? string.Empty);
         }
 
         private async void TxtSearch_KeyDown(object sender, KeyEventArgs e)
         {
+            if (e.Key == Key.Down && !SearchHistoryPopup.IsOpen)
+            {
+                ShowSearchHistory();
+                e.Handled = SearchHistoryPopup.IsOpen;
+                return;
+            }
+
+            if (SearchHistoryPopup.IsOpen)
+            {
+                if (e.Key is Key.Up or Key.Down)
+                {
+                    int count = HistoryList.ItemCount;
+                    int index = HistoryList.SelectedIndex;
+                    HistoryList.SelectedIndex = e.Key == Key.Down ? (index + 1) % count : index <= 0 ? count - 1 : index - 1;
+                    e.Handled = true;
+                    return;
+                }
+                if (e.Key == Key.Escape)
+                {
+                    SearchHistoryPopup.IsOpen = false;
+                    e.Handled = true;
+                    return;
+                }
+                if (e.Key == Key.Enter && HistoryList.SelectedItem is string query)
+                {
+                    ApplySearchHistory(query);
+                    e.Handled = true;
+                    return;
+                }
+            }
+
             if (e.Key == Key.Enter)
             {
-                _searchDebounceCts?.Cancel();
-                await ExecuteSearchAsync(TxtSearch.Text ?? string.Empty);
                 e.Handled = true;
+                SearchHistoryPopup.IsOpen = false;
+                _searchTimer.Stop();
+                await ExecuteSearchAsync(TxtSearch.Text ?? string.Empty);
             }
             else if (e.Key == Key.Escape)
             {
@@ -680,6 +768,7 @@ namespace AssetsManager.Views.Controls.Explorer
         private async Task ExecuteSearchAsync(string query)
         {
             if (WadSearchBoxService == null || RootNodes.Count == 0) return;
+            if (AppSettings?.RecordSearch(query) == true) _ = SaveSearchHistoryAsync();
             var currentSelected = FileTreeView.SelectedItem as FileSystemNodeModel;
             var navTarget = await WadSearchBoxService.PerformSearchAsync(query, RootNodes, currentSelected);
             if (navTarget != null)
@@ -1031,9 +1120,8 @@ namespace AssetsManager.Views.Controls.Explorer
             _loadCts?.Cancel();
             _loadCts?.Dispose();
             _loadCts = null;
-            _searchDebounceCts?.Cancel();
-            _searchDebounceCts?.Dispose();
-            _searchDebounceCts = null;
+            _searchTimer.Stop();
+            SearchHistoryPopup.IsOpen = false;
             WadSearchBoxService?.InvalidateIndex(RootNodes);
             RootNodes.Clear();
         }

@@ -79,8 +79,9 @@
                Padding="28,5,26,5"
                FontSize="12"
                Watermark="Filter assets, *metadata, or path..."
-               KeyDown="TxtSearch_KeyDown"
-               TextChanged="TxtSearch_TextChanged" />
+               GotFocus="Search_GotFocus"
+               LostFocus="Search_LostFocus"
+               TextChanging="TxtSearch_TextChanging" />
       <icons:MaterialIcon Kind="Magnify" Width="14" Height="14" Foreground="#64748B" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="9,0,0,0" IsHitTestVisible="False" />
       <Button x:Name="BtnClearSearch"
               Classes="ghost"
@@ -93,6 +94,62 @@
               ToolTip.Tip="Clear Search">
         <icons:MaterialIcon Kind="Close" Width="12" Height="12" Foreground="#94A3B8" />
       </Button>
+      <Popup x:Name="SearchHistoryPopup" PlacementTarget="{Binding #TxtSearch}"
+             Placement="Bottom" VerticalOffset="4" IsLightDismissEnabled="True"
+             OverlayDismissEventPassThrough="True">
+        <Border Width="{Binding #TxtSearch.Bounds.Width}" Background="{StaticResource BgSurface}"
+                BorderBrush="{StaticResource BorderStrong}" BorderThickness="1" CornerRadius="8" Padding="5" BoxShadow="0 4 16 0 #77000000">
+          <StackPanel>
+            <Grid ColumnDefinitions="Auto,*,Auto" Margin="7,0,0,3">
+              <icons:MaterialIcon Kind="History" Width="14" Height="14" Foreground="{StaticResource AccentBrush}" />
+              <TextBlock Grid.Column="1" Margin="8,0,0,0" Text="RECENT SEARCHES" Foreground="{StaticResource TextSecondary}" FontSize="10"
+                         FontWeight="SemiBold" VerticalAlignment="Center" />
+              <Button Grid.Column="2" Classes="ghost" Content="Clear all" FontSize="11" Padding="7,3"
+                      Focusable="False" Click="ClearHistory_Click" ToolTip.Tip="Clear search history" />
+            </Grid>
+            <ListBox x:Name="HistoryList" Padding="0"
+                     Focusable="False" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                     ScrollViewer.VerticalScrollBarVisibility="Disabled">
+              <ListBox.ItemsPanel>
+                <ItemsPanelTemplate><StackPanel /></ItemsPanelTemplate>
+              </ListBox.ItemsPanel>
+              <ListBox.Styles>
+                <Style Selector="ListBoxItem">
+                  <Setter Property="Focusable" Value="False" />
+                  <Setter Property="MinHeight" Value="28" />
+                </Style>
+                <Style Selector="Button.removeSearch">
+                  <Setter Property="Opacity" Value="0" />
+                </Style>
+                <Style Selector="ListBoxItem:pointerover Button.removeSearch, ListBoxItem:selected Button.removeSearch">
+                  <Setter Property="Opacity" Value="1" />
+                </Style>
+                <Style Selector="Button.removeSearch:pointerover icons|MaterialIcon">
+                  <Setter Property="Foreground" Value="{StaticResource DangerBrush}" />
+                </Style>
+              </ListBox.Styles>
+              <ListBox.ItemTemplate>
+                <DataTemplate>
+                  <Grid ColumnDefinitions="*,Auto">
+                    <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                            Focusable="False" Click="UseHistory_Click">
+                      <Grid ColumnDefinitions="Auto,*">
+                        <icons:MaterialIcon Kind="Magnify" Width="14" Height="14" Foreground="{StaticResource TextMuted}" />
+                        <TextBlock Grid.Column="1" Margin="8,0,0,0" Text="{Binding}" FontSize="12" Foreground="{StaticResource TextPrimary}"
+                                   TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding}" />
+                      </Grid>
+                    </Button>
+                    <Button Grid.Column="1" Classes="ghost removeSearch" Padding="6" Focusable="False"
+                            Click="RemoveHistory_Click" ToolTip.Tip="Remove from history">
+                      <icons:MaterialIcon Kind="Close" Width="12" Height="12" />
+                    </Button>
+                  </Grid>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+          </StackPanel>
+        </Border>
+      </Popup>
     </Grid>
 
     <!-- ROW 3: COMPLETE EXPLORER TOOLS STRIP -->

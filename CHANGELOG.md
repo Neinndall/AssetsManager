@@ -3,6 +3,9 @@ AssetsManager - League of Legends | v4.2.0.6
 Improvements
   - Asset Explorer / The current image stays visible until the next preview is ready.
 
+Bug Fixes
+  - Asset Explorer / Restored the five most recent searches in the filter box, with keyboard navigation and options to remove individual searches or clear the list.
+
 >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
 
 AssetsManager - League of Legends | v4.2.0.5

@@ -158,6 +158,16 @@ namespace AssetsManager.Utils
             set => _favoritePaths = WrapList(value);
         }
 
+        internal bool RecordSearch(string query)
+        {
+            if (string.IsNullOrWhiteSpace(query)) return false;
+            query = query.Trim();
+            if (SearchHistory.FirstOrDefault() == query) return false;
+
+            SearchHistory = SearchHistory.Prepend(query).Distinct().Take(5).ToList();
+            return true;
+        }
+
         private IList<string> _searchHistory = new SafeList<string>();
         public IList<string> SearchHistory
         {
@@ -213,7 +223,7 @@ namespace AssetsManager.Utils
         private async Task SaveInternalAsync()
         {
             var json = JsonConvert.SerializeObject(this, Formatting.Indented);
-            await File.WriteAllTextAsync(ConfigFilePath, json);
+            await File.WriteAllTextAsync(ConfigFilePath, json).ConfigureAwait(false);
         }
 
         public void Save()
@@ -232,16 +242,22 @@ namespace AssetsManager.Utils
 
         public async Task SaveAsync()
         {
-            await _saveSemaphore.WaitAsync();
+            await PersistAsync();
+            ConfigurationSaved?.Invoke(this, EventArgs.Empty);
+        }
+
+        // History updates share the settings file without triggering a refresh of other views.
+        internal async Task PersistAsync()
+        {
+            await _saveSemaphore.WaitAsync().ConfigureAwait(false);
             try
             {
-                await SaveInternalAsync();
+                await SaveInternalAsync().ConfigureAwait(false);
             }
             finally
             {
                 _saveSemaphore.Release();
             }
-            ConfigurationSaved?.Invoke(this, EventArgs.Empty);
         }
 
         public static AppSettings LoadSettings()
