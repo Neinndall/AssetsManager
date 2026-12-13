@@ -57,6 +57,7 @@ namespace AssetsManager.Services.Explorer
         private readonly SemaphoreSlim _thumbnailLoadLimiter = new(4, 4);
         private FileSystemNodeModel _currentContentNode;
         private FileSystemNodeModel _currentImageNode;
+        internal FileSystemNodeModel VisibleImageNode => _viewModel?.IsImageVisible == true ? _currentImageNode : null;
         private Image _imagePreview;
         private TextEditor _textEditorPreview;
         private FilePreviewerModel _viewModel;
@@ -139,6 +140,11 @@ namespace AssetsManager.Services.Explorer
 
             // Step 1: Prepare the correct slot (Image or Content)
             PrepareSlotForFile(node);
+            if (isImage)
+            {
+                // A pending replacement must not satisfy the same-file shortcut.
+                _activeImagePreviewer = Previewer.None;
+            }
 
             // Step 1b: If transitioning from grid/folder view, hide old content immediately.
             // The grid was showing and the preview content is stale — reset visibility
@@ -162,22 +168,9 @@ namespace AssetsManager.Services.Explorer
                 // If it's a text file, we keep the metadata of the image shown in the other slot (Dual View).
                 var metadata = await _narrativeMetadataService.GetMetadataAsync(node);
                 ThrowIfPreviewIsObsolete(previewRequest);
-                if (isImage || metadata != null)
+                if (!isImage)
                 {
-                    _viewModel.NarrativeMetadata = metadata;
-                }
-
-                // Step 3: SELECTIVE clearing to maintain Dual View
-                if (isImage)
-                {
-                    _imagePreview.Source = null;
-                    _currentImageNode = node;
-                }
-                else
-                {
-                    // Keep old content visible until new data is ready in SetPreviewerAsync.
-                    // This prevents both the blank ContentPanel flash (Dual View collapsing)
-                    // and the empty TextEditor flash during async I/O + parsing.
+                    if (metadata != null) _viewModel.NarrativeMetadata = metadata;
                     _currentContentNode = node;
                 }
 
@@ -190,6 +183,12 @@ namespace AssetsManager.Services.Explorer
 
                 if (data != null) { await DispatchPreview(data, node.Extension, node, previewRequest); }
                 else { await ShowUnsupportedPreviewAsync(node.Extension, previewRequest); }
+
+                if (isImage && IsCurrentPreview(previewRequest))
+                {
+                    _currentImageNode = node;
+                    _viewModel.NarrativeMetadata = metadata;
+                }
             }
             catch (OperationCanceledException)
             {
@@ -200,6 +199,7 @@ namespace AssetsManager.Services.Explorer
                 _logService.LogError(ex, $"Failed to preview file '{node.VirtualPath}'.");
                 if (IsCurrentPreview(previewRequest))
                 {
+                    if (isImage) _viewModel.NarrativeMetadata = null;
                     await ShowPreviewErrorAsync(node.Extension, previewRequest);
                 }
             }
@@ -287,7 +287,7 @@ namespace AssetsManager.Services.Explorer
 
             if (isImage)
             {
-                if (!hasMoreOfSameCategory || _currentImageNode == node)
+                if (!hasMoreOfSameCategory)
                 {
                     _currentImageNode = null;
                     _activeImagePreviewer = Previewer.None;
@@ -413,6 +413,11 @@ namespace AssetsManager.Services.Explorer
         {
             if (previewRequest.HasValue)
             {
+                if (newPreviewer == Previewer.Image && !IsCurrentPreview(previewRequest.Value))
+                {
+                    (content as IDisposable)?.Dispose();
+                    return;
+                }
                 ThrowIfPreviewIsObsolete(previewRequest.Value);
             }
             if (newPreviewer == Previewer.AvalonEdit)
@@ -478,6 +483,7 @@ namespace AssetsManager.Services.Explorer
                         // (which means Dual View should be maintained and we show the image error on the right)
                         bool isLeftPanelOccupied = _viewModel.ContentPreviewState == PreviewState.Text || _viewModel.ContentPreviewState == PreviewState.Media;
 
+                        if (isImageExt) _imagePreview.Source = null;
                         if (isImageExt && isLeftPanelOccupied)
                         {
                             // Dual View Scenario: Keep left panel active, show error on the right
@@ -582,6 +588,7 @@ namespace AssetsManager.Services.Explorer
         private void ShowEncryptedRiotTexturePreview(PreviewRequest previewRequest)
         {
             ThrowIfPreviewIsObsolete(previewRequest);
+            _imagePreview.Source = null;
             _viewModel.ShowEncryptedRiotTexture();
             _activeImagePreviewer = Previewer.StatusPanel;
         }
@@ -594,6 +601,7 @@ namespace AssetsManager.Services.Explorer
             bool hasContentPreview = _viewModel.ContentPreviewState == PreviewState.Text ||
                                      _viewModel.ContentPreviewState == PreviewState.Media;
 
+            if (isImage) _imagePreview.Source = null;
             if (isImage && hasContentPreview)
             {
                 _viewModel.ShowImageError(extension);
