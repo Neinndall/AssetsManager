@@ -1,10 +1,12 @@
 AssetsManager - League of Legends | v4.2.0.7
 
 HOTFIX UPDATE
-This hotfix fixes an Output Console scrolling issue where the latest log entry could remain clipped below the visible area after operations finished.
+This hotfix fixes an Output Console scrolling issue where the latest log entry could remain clipped below the visible area after operations finished, restores proper fit-to-viewport image preview scaling in Asset Explorer without scrollbars, and removes stray whitespace around highlighted search matches in the Explorer tree.
 
 Bug Fixes
   - Output Console / Fixed the latest log entry being clipped below the viewport so newly added messages always scroll fully into view.
+  - Asset Explorer / Fitted image previews to the available viewport without overflowing into horizontal or vertical scrollbars.
+  - Asset Explorer / Removed extra spacing inserted around highlighted search matches in tree item names.
 
 >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
 

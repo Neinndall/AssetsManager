@@ -320,11 +320,7 @@
                          Foreground="{Binding NodeNameBrush}"
                          TextTrimming="CharacterEllipsis"
                          IsVisible="{Binding HasMatch}"
-                         VerticalAlignment="Center">
-                <Run Text="{Binding PreMatch}" />
-                <Run Text="{Binding Match}" Foreground="#38BDF8" FontWeight="Bold" />
-                <Run Text="{Binding PostMatch}" />
-              </TextBlock>
+                         VerticalAlignment="Center"><Run Text="{Binding PreMatch}" /><Run Text="{Binding Match}" Foreground="#38BDF8" FontWeight="Bold" /><Run Text="{Binding PostMatch}" /></TextBlock>
             </Grid>
           </TreeDataTemplate>
         </TreeView.ItemTemplate>
