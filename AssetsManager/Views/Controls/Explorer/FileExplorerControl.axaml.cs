@@ -660,6 +660,18 @@ namespace AssetsManager.Views.Controls.Explorer
             SearchHistoryPopup.IsOpen = HistoryList.ItemCount > 0;
         }
 
+        internal static bool AddSearchToHistory(AppSettings settings, string query)
+        {
+            if (settings == null || string.IsNullOrWhiteSpace(query)) return false;
+
+            query = query.Trim();
+            var history = settings.SearchHistory;
+            if (history.FirstOrDefault() == query) return false;
+
+            settings.SearchHistory = history.Prepend(query).Distinct().Take(5).ToList();
+            return true;
+        }
+
         private async Task SaveSearchHistoryAsync()
         {
             try
@@ -768,7 +780,7 @@ namespace AssetsManager.Views.Controls.Explorer
         private async Task ExecuteSearchAsync(string query)
         {
             if (WadSearchBoxService == null || RootNodes.Count == 0) return;
-            if (AppSettings?.RecordSearch(query) == true) _ = SaveSearchHistoryAsync();
+            if (AddSearchToHistory(AppSettings, query)) _ = SaveSearchHistoryAsync();
             var currentSelected = FileTreeView.SelectedItem as FileSystemNodeModel;
             var navTarget = await WadSearchBoxService.PerformSearchAsync(query, RootNodes, currentSelected);
             if (navTarget != null)

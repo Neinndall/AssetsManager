@@ -158,16 +158,6 @@ namespace AssetsManager.Utils
             set => _favoritePaths = WrapList(value);
         }
 
-        internal bool RecordSearch(string query)
-        {
-            if (string.IsNullOrWhiteSpace(query)) return false;
-            query = query.Trim();
-            if (SearchHistory.FirstOrDefault() == query) return false;
-
-            SearchHistory = SearchHistory.Prepend(query).Distinct().Take(5).ToList();
-            return true;
-        }
-
         private IList<string> _searchHistory = new SafeList<string>();
         public IList<string> SearchHistory
         {
@@ -246,7 +236,7 @@ namespace AssetsManager.Utils
             ConfigurationSaved?.Invoke(this, EventArgs.Empty);
         }
 
-        // History updates share the settings file without triggering a refresh of other views.
+        // Persist without notifying views that preferences have changed.
         internal async Task PersistAsync()
         {
             await _saveSemaphore.WaitAsync().ConfigureAwait(false);

@@ -4,7 +4,7 @@ Improvements
   - Asset Explorer / The current image stays visible until the next preview is ready.
 
 Bug Fixes
-  - Asset Explorer / Restored the five most recent searches in the filter box, with keyboard navigation and options to remove individual searches or clear the list.
+  - Asset Explorer / Restored the last five searches in the filter box so you can reuse or remove them.
 
 >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
 

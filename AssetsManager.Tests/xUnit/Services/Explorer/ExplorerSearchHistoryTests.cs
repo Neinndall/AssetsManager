@@ -1,4 +1,5 @@
 using AssetsManager.Utils;
+using AssetsManager.Views.Controls.Explorer;
 using Newtonsoft.Json;
 using Xunit;
 
@@ -7,14 +8,14 @@ namespace AssetsManager.Tests.xUnit.Services.Explorer
     public class ExplorerSearchHistoryTests
     {
         [Fact]
-        public void RecordSearch_UsesSavedHistoryAndKeepsFiveMostRecentQueries()
+        public void AddSearchToHistory_UsesSavedHistoryAndKeepsFiveMostRecentQueries()
         {
             var settings = JsonConvert.DeserializeObject<AppSettings>(
                 """{"SearchHistory":["banner","lux","map","skin","audio"]}""");
 
-            Assert.True(settings.RecordSearch("  skin  "));
-            Assert.True(settings.RecordSearch("*metadata"));
-            Assert.False(settings.RecordSearch("*metadata"));
+            Assert.True(FileExplorerControl.AddSearchToHistory(settings, "  skin  "));
+            Assert.True(FileExplorerControl.AddSearchToHistory(settings, "*metadata"));
+            Assert.False(FileExplorerControl.AddSearchToHistory(settings, "*metadata"));
 
             var restored = JsonConvert.DeserializeObject<AppSettings>(JsonConvert.SerializeObject(settings));
             Assert.Equal(new[] { "*metadata", "skin", "banner", "lux", "map" }, restored.SearchHistory);
@@ -27,9 +28,9 @@ namespace AssetsManager.Tests.xUnit.Services.Explorer
         public void ClearingFilter_DoesNotChangeHistory(string query)
         {
             var settings = new AppSettings();
-            settings.RecordSearch("assets/maps");
+            FileExplorerControl.AddSearchToHistory(settings, "assets/maps");
 
-            Assert.False(settings.RecordSearch(query));
+            Assert.False(FileExplorerControl.AddSearchToHistory(settings, query));
             Assert.Equal("assets/maps", Assert.Single(settings.SearchHistory));
         }
     }
