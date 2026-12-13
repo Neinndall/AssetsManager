@@ -22,7 +22,7 @@ public sealed class RmanApiServiceTests
 
         var versions = await service.FetchVersionsAsync();
 
-        Assert.Equal(4, versions.Count);
+        Assert.Equal(6, versions.Count);
         Assert.Equal(3, versions.Count(item => item.Product == "Game Client"));
         Assert.Contains(versions, item => item.Product == "Game Client"
                                           && item.Category == "lol-game-client"
@@ -33,6 +33,13 @@ public sealed class RmanApiServiceTests
         Assert.Contains(versions, item => item.Product == "Game Client"
                                           && item.Category == "lol-game-client"
                                           && item.Version == "16.15.2");
+        Assert.Equal(2, versions.Count(item => item.Product == "TFT PBE"));
+        Assert.Contains(versions, item => item.Product == "TFT PBE"
+                                          && item.Category == "tft-pbe"
+                                          && item.Version == "rls-19.2.0.6133309.Set19.Shipping.pbe");
+        Assert.Contains(versions, item => item.Product == "TFT PBE"
+                                          && item.Category == "tft-pbe"
+                                          && item.Version == "rls-19.2.0.6064077.Set19.Shipping.pbe");
         Assert.Single(versions, item => item.Product == "League Client");
     }
 
@@ -45,8 +52,10 @@ public sealed class RmanApiServiceTests
 
         var versions = await service.FetchVersionsAsync(DateTime.Today);
 
-        Assert.Equal(3, versions.Count);
+        Assert.Equal(4, versions.Count);
         Assert.Equal(2, versions.Count(item => item.Product == "Game Client"));
+        Assert.Single(versions, item => item.Product == "TFT PBE"
+                                        && item.Version == "rls-19.2.0.6133309.Set19.Shipping.pbe");
         Assert.DoesNotContain(versions, item => item.Version == "16.14.9");
     }
 
@@ -61,6 +70,8 @@ public sealed class RmanApiServiceTests
 
         var gameVersion = Assert.Single(versions, item => item.Product == "Game Client");
         Assert.Equal("16.14.9", gameVersion.Version);
+        var tftVersion = Assert.Single(versions, item => item.Product == "TFT PBE");
+        Assert.Equal("rls-19.2.0.6064077.Set19.Shipping.pbe", tftVersion.Version);
     }
 
     [Fact]
@@ -92,7 +103,19 @@ public sealed class RmanApiServiceTests
                 .ToString("O");
 
             string json;
-            if (request.RequestUri!.Host.StartsWith("sieve", StringComparison.OrdinalIgnoreCase))
+            if (request.RequestUri!.Host.StartsWith("sieve", StringComparison.OrdinalIgnoreCase)
+                && request.RequestUri.AbsolutePath.Contains("/products/teamfighttactics/", StringComparison.OrdinalIgnoreCase))
+            {
+                json = """
+                       {"releases":[
+                         {"release":{"created_at":"YESTERDAY","labels":{"riot:artifact_type_id":{"values":["client"]},"riot:artifact_version_id":{"values":["rls-19.2.0.6064077.Set19.Shipping.pbe"]}}},"download":{"url":"https://teamfighttactics.secure.dyn.riotcdn.net/channels/public/releases/OLD.manifest"}},
+                         {"release":{"created_at":"TODAY_23","labels":{"riot:artifact_type_id":{"values":["client"]},"riot:artifact_version_id":{"values":["rls-19.2.0.6133309.Set19.Shipping.pbe"]}}},"download":{"url":"https://teamfighttactics.secure.dyn.riotcdn.net/channels/public/releases/NEW.manifest"}}
+                       ]}
+                       """
+                    .Replace("YESTERDAY", yesterday)
+                    .Replace("TODAY_23", todayAt23);
+            }
+            else if (request.RequestUri.Host.StartsWith("sieve", StringComparison.OrdinalIgnoreCase))
             {
                 json = """
                        {"releases":[

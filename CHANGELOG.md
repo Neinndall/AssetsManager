@@ -1,5 +1,8 @@
 AssetsManager - League of Legends | v4.2.0.6
 
+New Features
+  - Manage Versions & Settings / Added TFT PBE manifest fetching and patching with a dedicated `TFT PBE` tab and configurable `TFT PBE Directory` in Default Paths.
+
 Improvements
   - Asset Explorer / The current image stays visible until the next preview is ready.
 

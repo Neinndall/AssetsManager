@@ -14,6 +14,7 @@ namespace AssetsManager.Services.Monitor;
 public sealed class RmanApiService
 {
     private const string GameVersionsUrl = "https://sieve.services.riotcdn.net/api/v1/products/lol/version-sets/PBE1?q[platform]=windows";
+    private const string TftVersionsUrl = "https://sieve.services.riotcdn.net/api/v1/products/teamfighttactics/version-sets/pbe-global?q[platform]=windows";
     private const string ClientConfigUrl = "https://clientconfig.rpg.riotgames.com/api/v1/config/public?namespace=keystone.products.league_of_legends.patchlines";
     private const string PbeConfigurationKey = "keystone.products.league_of_legends.patchlines.pbe";
 
@@ -35,24 +36,31 @@ public sealed class RmanApiService
         DateTime? manifestDate,
         CancellationToken cancellationToken = default)
     {
-        Task<List<RiotVersionInfo>> gameVersions = FetchGameVersionsAsync(manifestDate, cancellationToken);
+        Task<List<RiotVersionInfo>> gameVersions = FetchSieveVersionsAsync(
+            GameVersionsUrl, "Game Client", manifestDate, cancellationToken);
+        Task<List<RiotVersionInfo>> tftVersions = FetchSieveVersionsAsync(
+            TftVersionsUrl, "TFT PBE", manifestDate, cancellationToken, categoryOverride: "tft-pbe");
         Task<List<RiotVersionInfo>> clientVersions = FetchClientVersionsAsync(cancellationToken);
-        await Task.WhenAll(gameVersions, clientVersions).ConfigureAwait(false);
+        await Task.WhenAll(gameVersions, tftVersions, clientVersions).ConfigureAwait(false);
 
         return gameVersions.Result
+            .Concat(tftVersions.Result)
             .Concat(clientVersions.Result)
             .DistinctBy(version => (version.Product, version.Category, version.ManifestUrl))
             .ToList();
     }
 
-    private async Task<List<RiotVersionInfo>> FetchGameVersionsAsync(
+    private async Task<List<RiotVersionInfo>> FetchSieveVersionsAsync(
+        string endpointUrl,
+        string productName,
         DateTime? manifestDate,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        string categoryOverride = null)
     {
         var versions = new List<RiotVersionInfo>();
         try
         {
-            string response = await _httpClient.GetStringAsync(GameVersionsUrl, cancellationToken).ConfigureAwait(false);
+            string response = await _httpClient.GetStringAsync(endpointUrl, cancellationToken).ConfigureAwait(false);
             using JsonDocument document = JsonDocument.Parse(response);
             if (!document.RootElement.TryGetProperty("releases", out JsonElement releases)
                 || releases.ValueKind != JsonValueKind.Array)
@@ -77,8 +85,8 @@ public sealed class RmanApiService
                     : "latest";
                 versions.Add(new RiotVersionInfo
                 {
-                    Product = "Game Client",
-                    Category = artifactId,
+                    Product = productName,
+                    Category = categoryOverride ?? artifactId,
                     Version = version,
                     ManifestUrl = manifestUrl,
                     CreatedAt = TryGetTimestamp(releaseInfo, "created_at")
@@ -97,7 +105,7 @@ public sealed class RmanApiService
         }
         catch (Exception ex)
         {
-            _logService.LogError(ex, "Failed to fetch game manifests from Riot Sieve API.");
+            _logService.LogError(ex, $"Failed to fetch {productName} manifests from Riot Sieve API.");
         }
 
         return versions;

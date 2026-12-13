@@ -84,6 +84,13 @@ namespace AssetsManager.Utils
             set => SetProperty(ref _lolLiveDirectory, value);
         }
 
+        private string _tftPbeDirectory;
+        public string TftPbeDirectory
+        {
+            get => _tftPbeDirectory;
+            set => SetProperty(ref _tftPbeDirectory, value);
+        }
+
         private string _defaultExtractedSelectDirectory;
         public string DefaultExtractedSelectDirectory
         {

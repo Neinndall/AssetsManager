@@ -38,6 +38,20 @@
             </Button>
           </Grid>
         </StackPanel>
+
+        <Border Height="1" Background="#161E2C" />
+
+        <!-- TFT PBE -->
+        <StackPanel Spacing="6">
+          <TextBlock Text="TFT PBE Directory" FontWeight="SemiBold" FontSize="13" Foreground="#F1F5F9" />
+          <TextBlock Text="Main location for Teamfight Tactics Public Beta Environment files" FontSize="11.5" Foreground="#64748B" />
+          <Grid ColumnDefinitions="*,Auto" Margin="0,4,0,0">
+            <TextBox Grid.Column="0" Text="{Binding Settings.TftPbeDirectory, Mode=TwoWay}" Margin="0,0,8,0" Watermark="C:\Riot Games\Teamfight Tactics\PBE" />
+            <Button Grid.Column="1" Classes="subtle" Click="BtnBrowseTftPbe_Click" ToolTip.Tip="Browse TFT PBE Directory" Padding="12,6">
+              <icons:MaterialIcon Kind="FolderOpenOutline" Width="17" Height="17" Foreground="#F59E0B" />
+            </Button>
+          </Grid>
+        </StackPanel>
       </StackPanel>
     </Border>
 

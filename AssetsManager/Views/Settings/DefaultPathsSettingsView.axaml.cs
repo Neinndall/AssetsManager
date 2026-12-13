@@ -61,6 +61,17 @@ namespace AssetsManager.Views.Settings
             }
         }
 
+        private async void BtnBrowseTftPbe_Click(object sender, RoutedEventArgs e)
+        {
+            if (ViewModel?.Settings == null) return;
+            var path = await PickFolderAsync("Select Teamfight Tactics PBE Directory", ViewModel.Settings.TftPbeDirectory);
+            if (!string.IsNullOrEmpty(path))
+            {
+                ViewModel.Settings.TftPbeDirectory = path;
+                ViewModel.NotifySettingsChanged();
+            }
+        }
+
         private async void BtnBrowseExtraction_Click(object sender, RoutedEventArgs e)
         {
             if (ViewModel?.Settings == null) return;

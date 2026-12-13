@@ -29,6 +29,13 @@ namespace AssetsManager.Views.Models.Versions
         public override string ToString() => DisplayName;
     }
 
+    public enum ManageVersionsTab
+    {
+        LeagueClient,
+        GameClient,
+        TftPbe
+    }
+
     public class ManageVersions : INotifyPropertyChanged
     {
         private readonly VersionService _versionService;
@@ -43,11 +50,17 @@ namespace AssetsManager.Views.Models.Versions
 
         public List<VersionFileInfo> AllLeagueClientVersions { get; private set; }
         public List<VersionFileInfo> AllLoLGameClientVersions { get; private set; }
+        public List<VersionFileInfo> AllTftPbeVersions { get; private set; }
 
         public event PropertyChangedEventHandler PropertyChanged;
 
         public PaginationModel<VersionFileInfo> LeagueClientPaginator { get; }
         public PaginationModel<VersionFileInfo> LoLGameClientPaginator { get; }
+        public PaginationModel<VersionFileInfo> TftPbePaginator { get; }
+
+        public string TftPbeDirectorySummary => !string.IsNullOrWhiteSpace(_appSettings?.TftPbeDirectory)
+            ? $"Target: {_appSettings.TftPbeDirectory}"
+            : "Target: Not configured (Settings > Default Paths > TFT PBE Directory)";
 
         private IPaginationModel _paginator;
         public IPaginationModel Paginator
@@ -64,6 +77,7 @@ namespace AssetsManager.Views.Models.Versions
         public ObservableCollection<LocaleOption> FilteredCatalogLocales { get; } = new();
         public ObservableCollection<ManifestDateOption> ManifestDateOptions { get; }
         public ObservableCollection<TargetInstallationOption> TargetInstallations { get; } = new();
+        public ObservableCollection<TargetInstallationOption> TftTargetInstallations { get; } = new();
 
         public string LocaleSearchText
         {
@@ -108,6 +122,20 @@ namespace AssetsManager.Views.Models.Versions
             }
         }
 
+        private TargetInstallationOption _selectedTftTargetInstallation;
+        public TargetInstallationOption SelectedTftTargetInstallation
+        {
+            get => _selectedTftTargetInstallation;
+            set
+            {
+                if (_selectedTftTargetInstallation != value)
+                {
+                    _selectedTftTargetInstallation = value;
+                    OnPropertyChanged();
+                }
+            }
+        }
+
         public ManageVersions(VersionService versionService, LogService logService, AppSettings appSettings = null)
         {
             _versionService = versionService;
@@ -116,9 +144,11 @@ namespace AssetsManager.Views.Models.Versions
 
             AllLeagueClientVersions = new List<VersionFileInfo>();
             AllLoLGameClientVersions = new List<VersionFileInfo>();
+            AllTftPbeVersions = new List<VersionFileInfo>();
 
             LeagueClientPaginator = new PaginationModel<VersionFileInfo>();
             LoLGameClientPaginator = new PaginationModel<VersionFileInfo>();
+            TftPbePaginator = new PaginationModel<VersionFileInfo>();
 
             _paginator = LeagueClientPaginator;
 
@@ -366,7 +396,22 @@ namespace AssetsManager.Views.Models.Versions
 
         public void SetActiveTab(bool isGame)
         {
-            Paginator = isGame ? (IPaginationModel)LoLGameClientPaginator : (IPaginationModel)LeagueClientPaginator;
+            SetActiveTab(isGame ? ManageVersionsTab.GameClient : ManageVersionsTab.LeagueClient);
+        }
+
+        public void SetActiveTab(ManageVersionsTab tab)
+        {
+            Paginator = tab switch
+            {
+                ManageVersionsTab.GameClient => LoLGameClientPaginator,
+                ManageVersionsTab.TftPbe => TftPbePaginator,
+                _ => LeagueClientPaginator
+            };
+        }
+
+        public void RefreshTftTargetDisplay()
+        {
+            OnPropertyChanged(nameof(TftPbeDirectorySummary));
         }
 
         internal void SelectVersion(IList<VersionFileInfo> visibleVersions, VersionFileInfo version,
@@ -403,20 +448,25 @@ namespace AssetsManager.Views.Models.Versions
 
                     return (
                         LeagueClient: sortedFiles.Where(f => f.Category == "league-client").ToList(),
-                        GameClient: sortedFiles.Where(f => f.Category == "lol-game-client").ToList());
+                        GameClient: sortedFiles.Where(f => f.Category == "lol-game-client").ToList(),
+                        TftPbe: sortedFiles.Where(f => f.Category == "tft-pbe").ToList());
                 });
 
                 AllLeagueClientVersions = preparedLists.LeagueClient;
                 AllLoLGameClientVersions = preparedLists.GameClient;
+                AllTftPbeVersions = preparedLists.TftPbe;
 
                 LeagueClientPaginator.SetFullList(AllLeagueClientVersions);
                 LoLGameClientPaginator.SetFullList(AllLoLGameClientVersions);
+                TftPbePaginator.SetFullList(AllTftPbeVersions);
             }
         }
 
         public void MarkNewFiles(ISet<string> knownFileNames)
         {
-            var allFiles = AllLeagueClientVersions.Concat(AllLoLGameClientVersions);
+            var allFiles = AllLeagueClientVersions
+                .Concat(AllLoLGameClientVersions)
+                .Concat(AllTftPbeVersions);
             foreach (var file in allFiles)
             {
                 file.IsNew = !knownFileNames.Contains(file.FileName);
@@ -507,6 +557,31 @@ namespace AssetsManager.Views.Models.Versions
             else
             {
                 SelectedTargetInstallation = null;
+            }
+
+            TftTargetInstallations.Clear();
+            if (!string.IsNullOrWhiteSpace(appSettings?.TftPbeDirectory))
+            {
+                DateTime? tftLastWriteTime = System.IO.Directory.Exists(appSettings.TftPbeDirectory)
+                    ? System.IO.Directory.GetLastWriteTime(appSettings.TftPbeDirectory)
+                    : null;
+
+                var tftOption = new TargetInstallationOption
+                {
+                    Name = "Teamfight Tactics PBE",
+                    DisplayName = "Teamfight Tactics PBE",
+                    Path = appSettings.TftPbeDirectory,
+                    IsMain = true,
+                    IsPbe = true,
+                    Version = "Active PBE",
+                    CreationDate = tftLastWriteTime
+                };
+                TftTargetInstallations.Add(tftOption);
+                SelectedTftTargetInstallation = tftOption;
+            }
+            else
+            {
+                SelectedTftTargetInstallation = null;
             }
         }
 

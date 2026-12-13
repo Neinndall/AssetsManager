@@ -18,6 +18,16 @@ namespace AssetsManager.Tests.xUnit.Services.Monitor;
 
 public sealed class ManifestDownloaderTests
 {
+    [Theory]
+    [InlineData("https://teamfighttactics.secure.dyn.riotcdn.net/channels/public/releases/04445F7BCBB053BD.manifest", "https://teamfighttactics.secure.dyn.riotcdn.net/channels/public/bundles")]
+    [InlineData("https://lol.secure.dyn.riotcdn.net/channels/public/releases/1234567890ABCDEF.manifest", "https://lol.secure.dyn.riotcdn.net/channels/public/bundles")]
+    [InlineData("https://example.com/custom.manifest", "https://lol.dyn.riotcdn.net/channels/public/bundles")]
+    [InlineData(null, "https://lol.dyn.riotcdn.net/channels/public/bundles")]
+    public void ResolveBundleBaseUrlDerivesProductCdnHostOrFallsBackToDefault(string manifestUrl, string expectedBaseUrl)
+    {
+        Assert.Equal(expectedBaseUrl, ManifestDownloader.ResolveBundleBaseUrl(manifestUrl));
+    }
+
     [Fact]
     public async Task UnlistedSelectedLocaleKeepsCommonFilesWithoutSelectingOtherLanguages()
     {
