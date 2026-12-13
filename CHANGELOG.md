@@ -1,3 +1,13 @@
+AssetsManager - League of Legends | v4.2.0.7
+
+HOTFIX UPDATE
+This hotfix fixes an Output Console scrolling issue where the latest log entry could remain clipped below the visible area after operations finished.
+
+Bug Fixes
+  - Output Console / Fixed the latest log entry being clipped below the viewport so newly added messages always scroll fully into view.
+
+>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
+
 AssetsManager - League of Legends | v4.2.0.6
 
 HOTFIX UPDATE
