@@ -14,9 +14,11 @@ using Avalonia.Media.Imaging;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using Material.Icons;
+using Microsoft.Extensions.DependencyInjection;
 using SixLabors.ImageSharp;
 using SixLabors.ImageSharp.PixelFormats;
 using SixLabors.ImageSharp.Processing;
+using AssetsManager.Services.Core;
 using AssetsManager.Services.Formatting;
 using Color = Avalonia.Media.Color;
 using Point = Avalonia.Point;
@@ -35,6 +37,7 @@ namespace AssetsManager.Views.Dialogs
         private static readonly IBrush ActiveIconBrush = new SolidColorBrush(Color.Parse("#38BDF8"));
         private static readonly IBrush MutedIconBrush = new SolidColorBrush(Color.Parse("#64748B"));
 
+        private readonly LogService _logService;
         private DiffMode _mode = DiffMode.SideBySide;
         private TimelineEffect _effect = TimelineEffect.Wipe;
         private double _zoom = 1.0;
@@ -60,6 +63,12 @@ namespace AssetsManager.Views.Dialogs
         private double _timelineProgress; // 0..1
         private DateTime _lastTickUtc;
         private CancellationTokenSource _exportCts;
+
+        [ActivatorUtilitiesConstructor]
+        public ImageDiffWindow(LogService logService) : this()
+        {
+            _logService = logService;
+        }
 
         public ImageDiffWindow()
         {
@@ -602,10 +611,15 @@ namespace AssetsManager.Views.Dialogs
                         progress,
                         ct);
                 }
+
+                string formatLabel = asGif ? "GIF" : "MP4";
+                string fileName = Path.GetFileName(outputPath);
+                _logService?.LogInteractiveSuccess($"Exported image comparison as {formatLabel} to {fileName}", outputPath, fileName);
             }
             catch (OperationCanceledException) { }
             catch (Exception ex)
             {
+                _logService?.LogError(ex, $"Failed to export image comparison to {outputPath}.");
                 System.Diagnostics.Debug.WriteLine($"Failed to export image diff animation: {ex.Message}");
             }
             finally
