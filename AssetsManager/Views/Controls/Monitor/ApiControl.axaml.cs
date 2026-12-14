@@ -181,6 +181,16 @@ namespace AssetsManager.Views.Controls.Monitor
             });
         }
 
+        internal static bool IsActiveRpSkinSale(CatalogItem item)
+        {
+            return item != null
+                && item.InventoryType == "CHAMPION_SKIN"
+                && item.SubInventoryType != "RECOLOR"
+                && item.Sale != null
+                && item.Sale.Rp > 0
+                && item.Sale.PercentOff > 0;
+        }
+
         private async Task LoadSalesCacheAsync()
         {
             string filePath = Path.Combine(DirectoriesCreator.ApiCachePath, "sales.json");
@@ -193,7 +203,7 @@ namespace AssetsManager.Views.Controls.Monitor
                 if (catalog?.Catalog != null)
                 {
                     var salesItems = catalog.Catalog
-                        .Where(i => i.InventoryType == "CHAMPION_SKIN" && i.Sale != null && i.SubInventoryType != "RECOLOR")
+                        .Where(IsActiveRpSkinSale)
                         .ToList();
                     await Dispatcher.UIThread.InvokeAsync(() =>
                     {
@@ -435,7 +445,7 @@ namespace AssetsManager.Views.Controls.Monitor
                 if (catalog?.Catalog != null)
                 {
                     var salesOnly = catalog.Catalog
-                        .Where(item => item.InventoryType == "CHAMPION_SKIN" && item.Sale != null && item.SubInventoryType != "RECOLOR")
+                        .Where(IsActiveRpSkinSale)
                         .ToList();
 
                     ViewModel.SetFullSalesCatalog(salesOnly);
