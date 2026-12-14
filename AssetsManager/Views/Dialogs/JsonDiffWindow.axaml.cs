@@ -297,7 +297,7 @@ namespace AssetsManager.Views.Dialogs
 
             if (IsVisible)
             {
-                Dispatcher.UIThread.Post(TryApplyPendingRestore, DispatcherPriority.Background);
+                Dispatcher.UIThread.Post(TryApplyPendingRestore, DispatcherPriority.Render);
             }
         }
 
@@ -305,7 +305,7 @@ namespace AssetsManager.Views.Dialogs
         {
             if (_hasPendingRestore)
             {
-                Dispatcher.UIThread.Post(TryApplyPendingRestore, DispatcherPriority.Background);
+                Dispatcher.UIThread.Post(TryApplyPendingRestore, DispatcherPriority.Render);
             }
         }
 
@@ -316,7 +316,7 @@ namespace AssetsManager.Views.Dialogs
             var sv = GetScrollViewer(_isInlineMode ? UnifiedEditor : NewEditor);
             if (sv != null && sv.Viewport.Height > 0)
             {
-                Dispatcher.UIThread.Post(TryApplyPendingRestore, DispatcherPriority.Background);
+                TryApplyPendingRestore();
             }
         }
 
