@@ -1,7 +1,7 @@
 AssetsManager - League of Legends | v4.2.0.8
 
 Improvements
-  - Diff Viewer / Precomputed minimap markers and cached editor scroll views for smoother scrolling on very large files.
+  - Diff Viewer / Improved scrolling smoothness and responsiveness on very large text and JSON comparisons.
 
 Bug Fixes
   - Diff Viewer / Restored automatic jump to the first difference and visible text caret focus when opening or navigating a text or JSON comparison, and prevented scrolling past the end of the document into empty space.
