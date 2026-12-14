@@ -9,6 +9,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using AvaloniaEdit;
@@ -29,6 +30,9 @@ namespace AssetsManager.Views.Dialogs
     {
         private static readonly IDiffer DifferEngine = new Differ();
         private static IHighlightingDefinition _jsonHighlighting;
+
+        private static readonly IBrush CurrentLineBgBrush = new SolidColorBrush(Color.Parse("#1438BDF8"));
+        private static readonly IPen CurrentLineBorderPen = new Pen(new SolidColorBrush(Color.Parse("#6638BDF8")), 1);
 
         private readonly JsonFormatterService _jsonFormatterService = new();
         private SideBySideDiffModel _originalDiffModel;
@@ -382,12 +386,23 @@ namespace AssetsManager.Views.Dialogs
 
         private void HookEditorEvents()
         {
+            ConfigureCurrentLineHighlight(OldEditor);
+            ConfigureCurrentLineHighlight(NewEditor);
+            ConfigureCurrentLineHighlight(UnifiedEditor);
+
             OldEditor.TextArea.TextView.ScrollOffsetChanged += OldEditor_ScrollOffsetChanged;
             NewEditor.TextArea.TextView.ScrollOffsetChanged += NewEditor_ScrollOffsetChanged;
             UnifiedEditor.TextArea.TextView.ScrollOffsetChanged += (_, _) => { if (_isInlineMode) UpdateMinimapViewport(); };
             OldEditor.TextArea.Caret.PositionChanged += Caret_PositionChanged;
             NewEditor.TextArea.Caret.PositionChanged += Caret_PositionChanged;
             UnifiedEditor.TextArea.Caret.PositionChanged += Caret_PositionChanged;
+        }
+
+        private static void ConfigureCurrentLineHighlight(TextEditor editor)
+        {
+            editor.Options.HighlightCurrentLine = true;
+            editor.TextArea.TextView.CurrentLineBackground = CurrentLineBgBrush;
+            editor.TextArea.TextView.CurrentLineBorder = CurrentLineBorderPen;
         }
 
         private void OldEditor_ScrollOffsetChanged(object sender, EventArgs e)
