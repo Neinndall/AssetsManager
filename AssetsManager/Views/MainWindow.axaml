@@ -278,10 +278,13 @@
         </Border>
 
         <!-- Refined Pill Glinder Handle -->
-        <GridSplitter Grid.Row="1"
+        <GridSplitter x:Name="LogConsoleSplitter"
+                      Grid.Row="1"
                       Classes="glinder"
                       HorizontalAlignment="Stretch"
-                      ResizeDirection="Rows" />
+                      ResizeDirection="Rows"
+                      DragDelta="LogConsoleSplitter_DragDelta"
+                      DragCompleted="LogConsoleSplitter_DragCompleted" />
 
         <!-- Resizable / Collapsible Output Console -->
         <controls:LogView x:Name="LogConsole" Grid.Row="2" />
