@@ -1,7 +1,7 @@
 AssetsManager - League of Legends | v4.2.0.7
 
 HOTFIX UPDATE
-This hotfix fixes an Output Console scrolling issue where the latest log entry could remain clipped below the visible area after operations finished, restores proper fit-to-viewport image preview scaling in Asset Explorer without scrollbars, and removes stray whitespace around highlighted search matches in the Explorer tree.
+This hotfix polishes the Output Console, API Center, Image Comparison, and Asset Explorer. In API Center, you can now pick active, upcoming, or past Event Passes directly from `event-hub.json` next to Manual Pass ID, exported Sales PNG cards render their clock and placeholder icons cleanly, and non-RP Essence Emporium skins are filtered out of Sales. In Image Comparison, MP4 and GIF timeline exports now complete reliably, include optional OLD / NEW corner badges, and log clickable output links in the Output Console. Finally, this update fixes Output Console auto-scroll and splitter resizing from a collapsed state, restores fit-to-viewport image previews and clean search-match highlighting in Asset Explorer, and adjusts installation dropdown widths in WAD Comparator and Manage Versions.
 
 Improvements
   - API Center / Added a quick picker next to Manual Pass ID to select active, upcoming, or past passes directly from `event-hub.json`.
