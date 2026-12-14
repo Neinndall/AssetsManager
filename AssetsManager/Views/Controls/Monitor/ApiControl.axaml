@@ -148,15 +148,29 @@
             </Border>
             <StackPanel VerticalAlignment="Center" Spacing="1">
               <TextBlock Text="Manual Pass ID" FontSize="13" FontWeight="SemiBold" Foreground="#F1F5F9" />
-              <TextBlock Text="Enter a trackConfig ID for manual event tracking or leave empty for auto-discovery" FontSize="11" Foreground="#94A3B8" />
+              <TextBlock Text="Pick a pass from event-hub.json, enter a trackConfig ID, or leave empty for auto-discovery" FontSize="11" Foreground="#94A3B8" />
             </StackPanel>
           </StackPanel>
 
-          <TextBox Grid.Column="1"
-                   Width="250"
-                   Text="{Binding ManualPassId, Mode=TwoWay}"
-                   Watermark="Enter custom Event ID..."
-                   VerticalAlignment="Center" />
+          <Grid Grid.Column="1" Width="250" ColumnDefinitions="*,Auto" VerticalAlignment="Center">
+            <TextBox Grid.Column="0"
+                     Text="{Binding ManualPassId, Mode=TwoWay}"
+                     Watermark="Enter custom Event ID..."
+                     VerticalAlignment="Center" />
+            <Button x:Name="BtnPickHubPass"
+                    Grid.Column="1"
+                    Classes="subtle"
+                    Width="32"
+                    Height="32"
+                    Padding="0"
+                    Margin="6,0,0,0"
+                    IsEnabled="{Binding !IsBusy}"
+                    Click="PickHubPass_Click"
+                    ToolTip.Tip="Pick pass from event-hub.json"
+                    VerticalAlignment="Center">
+              <icons:MaterialIcon Kind="FormatListBulleted" Width="15" Height="15" Foreground="#38BDF8" />
+            </Button>
+          </Grid>
         </Grid>
       </StackPanel>
     </Border>

@@ -86,6 +86,29 @@ public sealed class RiotApiServiceTests
         Assert.Equal(expectedId, pass.Id);
     }
 
+    [Fact]
+    public void ParseEventHubPassesListsAllSeasonPassesNewestFirstWithStatusLabels()
+    {
+        using var hub = JsonDocument.Parse("""
+            [
+              {"event":{"eventHubType":"kOtherEvent","localizedName":"Ignore","rewardTrack":{"trackConfig":{"id":"other"}}}},
+              {"event":{"eventHubType":"kSeasonPass","localizedName":"Expired","startDate":"2026-06-10T18:00:00Z","endDate":"2026-07-29T06:59:00Z","rewardTrack":{"trackConfig":{"id":"expired"}}}},
+              {"event":{"eventHubType":"kSeasonPass","localizedName":"Current","startDate":"2026-07-29T18:00:00Z","endDate":"2026-10-07T06:59:00Z","rewardTrack":{"trackConfig":{"id":"current"}}}},
+              {"event":{"eventHubType":"kSeasonPass","localizedName":"Current Duplicate","startDate":"2026-07-29T18:00:00Z","endDate":"2026-10-07T06:59:00Z","rewardTrack":{"trackConfig":{"id":"current"}}}},
+              {"event":{"eventHubType":"kSeasonPass","localizedName":"Worlds","startDate":"2026-10-07T20:00:00+02:00","endDate":"2027-01-07T07:59:00Z","rewardTrack":{"trackConfig":{"id":"worlds"}}}}
+            ]
+            """);
+
+        var passes = RiotApiService.ParseEventHubPasses(hub.RootElement);
+        Assert.Equal(3, passes.Count);
+        Assert.Equal(["worlds", "current", "expired"], [passes[0].Id, passes[1].Id, passes[2].Id]);
+
+        var now = DateTimeOffset.Parse("2026-09-30T19:15:00Z");
+        Assert.Equal("Upcoming", passes[0].GetStatusLabel(now));
+        Assert.Equal("Active", passes[1].GetStatusLabel(now));
+        Assert.Equal("Ended", passes[2].GetStatusLabel(now));
+    }
+
     private static RiotApiService CreateService(HttpClient client, AssetsManagerTestBridge bridge)
     {
         var settings = new AppSettings();

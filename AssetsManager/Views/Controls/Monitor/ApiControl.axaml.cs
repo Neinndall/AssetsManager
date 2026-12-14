@@ -569,6 +569,96 @@ namespace AssetsManager.Views.Controls.Monitor
             });
         }
 
+        private async void PickHubPass_Click(object sender, RoutedEventArgs e)
+        {
+            if (RiotApiService == null || sender is not Control anchor) return;
+
+            BtnPickHubPass.IsEnabled = false;
+            try
+            {
+                var passes = await RiotApiService.GetEventHubPassesAsync();
+                var utcNow = DateTimeOffset.UtcNow;
+                var flyout = new MenuFlyout { Placement = PlacementMode.BottomEdgeAlignedRight };
+
+                if (passes.Count == 0)
+                {
+                    flyout.Items.Add(new MenuItem
+                    {
+                        Header = "No passes found in event-hub.json",
+                        IsEnabled = false
+                    });
+                }
+                else
+                {
+                    foreach (var pass in passes)
+                    {
+                        string displayName = PathUtils.CleanPassName(pass.Name, forUI: true);
+                        if (string.IsNullOrWhiteSpace(displayName)) displayName = pass.Name;
+
+                        string status = pass.GetStatusLabel(utcNow);
+                        string badgeColor = status switch
+                        {
+                            "Active" => "#34D399",
+                            "Upcoming" => "#38BDF8",
+                            _ => "#64748B"
+                        };
+
+                        var row = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), MinWidth = 220 };
+                        var nameText = new TextBlock
+                        {
+                            Text = displayName,
+                            FontSize = 12,
+                            Foreground = new SolidColorBrush(Color.Parse("#F1F5F9")),
+                            VerticalAlignment = VerticalAlignment.Center,
+                            Margin = new Thickness(0, 0, 12, 0)
+                        };
+                        Grid.SetColumn(nameText, 0);
+                        row.Children.Add(nameText);
+
+                        var statusText = new TextBlock
+                        {
+                            Text = status,
+                            FontSize = 10,
+                            FontWeight = FontWeight.SemiBold,
+                            Foreground = new SolidColorBrush(Color.Parse(badgeColor)),
+                            VerticalAlignment = VerticalAlignment.Center
+                        };
+                        Grid.SetColumn(statusText, 1);
+                        row.Children.Add(statusText);
+
+                        var item = new MenuItem { Header = row };
+                        ToolTip.SetTip(item, pass.Id);
+                        var selectedPass = pass;
+                        var selectedLabel = displayName;
+                        item.Click += (_, _) =>
+                        {
+                            ViewModel.ManualPassId = selectedPass.Id;
+                            LogService?.Log($"Selected pass from event-hub.json: {selectedLabel} ({selectedPass.Id})");
+                        };
+                        flyout.Items.Add(item);
+                    }
+
+                    if (!string.IsNullOrWhiteSpace(ViewModel.ManualPassId))
+                    {
+                        flyout.Items.Add(new Separator());
+                        var clearItem = new MenuItem { Header = "Clear (Auto-discover active pass)" };
+                        clearItem.Click += (_, _) => ViewModel.ManualPassId = string.Empty;
+                        flyout.Items.Add(clearItem);
+                    }
+                }
+
+                flyout.ShowAt(anchor);
+            }
+            catch (Exception ex)
+            {
+                LogService?.LogError(ex, "Failed to load passes from event-hub.json.");
+            }
+            finally
+            {
+                BtnPickHubPass.IsEnabled = !ViewModel.IsBusy;
+            }
+        }
+
         private async void FetchPass_Click(object sender, RoutedEventArgs e)
         {
             if (RiotApiService == null) return;
