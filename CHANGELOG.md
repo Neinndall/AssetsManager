@@ -1,3 +1,10 @@
+AssetsManager - League of Legends | v4.2.0.8
+
+Bug Fixes
+  - Diff Viewer / Restored automatic jump to the first difference when opening a text or JSON comparison.
+
+>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
+
 AssetsManager - League of Legends | v4.2.0.7
 
 HOTFIX UPDATE

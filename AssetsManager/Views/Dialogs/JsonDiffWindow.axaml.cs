@@ -41,6 +41,9 @@ namespace AssetsManager.Views.Dialogs
         private bool _isInitialComparison;
         private bool _isSyncing;
         private int _lastAbsoluteLine = 1;
+        private bool _hasPendingRestore;
+        private int? _pendingRestoreLine;
+        private double? _pendingRestorePercentage;
 
         private List<(string oldText, string newText, string oldPath, string newPath)> _batchItems;
         private int _batchIndex;
@@ -52,6 +55,8 @@ namespace AssetsManager.Views.Dialogs
             HookEditorEvents();
             DiffMinimap.ScrollPercentageRequested += ScrollToPercentage;
             KeyDown += JsonDiffWindow_KeyDown;
+            Opened += JsonDiffWindow_Opened;
+            LayoutUpdated += JsonDiffWindow_LayoutUpdated;
             Closed += (_, _) => Cleanup();
         }
 
@@ -175,11 +180,7 @@ namespace AssetsManager.Views.Dialogs
             RebuildDiffLines(modelToShow, null);
             DiffMinimap.SetDiffModel(modelToShow, _isInitialComparison);
 
-            Dispatcher.UIThread.Post(() =>
-            {
-                RestorePosition(explicitLine, percentageToRestore);
-                UpdateMinimapViewport();
-            }, DispatcherPriority.Loaded);
+            ScheduleRestorePosition(explicitLine, percentageToRestore);
         }
 
         private async Task RenderInlineViewAsync(double? percentageToRestore, int? explicitLine)
@@ -216,11 +217,7 @@ namespace AssetsManager.Views.Dialogs
             RebuildDiffLines(null, linesToShow);
             DiffMinimap.SetUnifiedLines(linesToShow, _isInitialComparison);
 
-            Dispatcher.UIThread.Post(() =>
-            {
-                RestorePosition(explicitLine, percentageToRestore);
-                UpdateMinimapViewport();
-            }, DispatcherPriority.Loaded);
+            ScheduleRestorePosition(explicitLine, percentageToRestore);
         }
 
         private void ApplySideBySideHighlighting(SideBySideDiffModel model)
@@ -290,6 +287,52 @@ namespace AssetsManager.Views.Dialogs
                     if (isStart) _diffLines.Add(i + 1);
                 }
             }
+        }
+
+        private void ScheduleRestorePosition(int? explicitLine, double? percentage)
+        {
+            _pendingRestoreLine = explicitLine;
+            _pendingRestorePercentage = percentage;
+            _hasPendingRestore = true;
+
+            if (IsVisible)
+            {
+                Dispatcher.UIThread.Post(TryApplyPendingRestore, DispatcherPriority.Background);
+            }
+        }
+
+        private void JsonDiffWindow_Opened(object sender, EventArgs e)
+        {
+            if (_hasPendingRestore)
+            {
+                Dispatcher.UIThread.Post(TryApplyPendingRestore, DispatcherPriority.Background);
+            }
+        }
+
+        private void JsonDiffWindow_LayoutUpdated(object sender, EventArgs e)
+        {
+            if (!_hasPendingRestore || !IsVisible) return;
+
+            var sv = GetScrollViewer(_isInlineMode ? UnifiedEditor : NewEditor);
+            if (sv != null && sv.Viewport.Height > 0)
+            {
+                Dispatcher.UIThread.Post(TryApplyPendingRestore, DispatcherPriority.Background);
+            }
+        }
+
+        private void TryApplyPendingRestore()
+        {
+            if (!_hasPendingRestore || !IsVisible) return;
+
+            var sv = GetScrollViewer(_isInlineMode ? UnifiedEditor : NewEditor);
+            if (sv == null || sv.Viewport.Height <= 0) return;
+
+            int? explicitLine = _pendingRestoreLine;
+            double? percentage = _pendingRestorePercentage;
+            _hasPendingRestore = false;
+
+            RestorePosition(explicitLine, percentage);
+            UpdateMinimapViewport();
         }
 
         private void RestorePosition(int? explicitLine, double? percentage)
@@ -478,10 +521,15 @@ namespace AssetsManager.Views.Dialogs
             int clampedOld = Math.Clamp(lineNumber, 1, maxOld);
             int clampedNew = Math.Clamp(lineNumber, 1, maxNew);
 
-            OldEditor.ScrollTo(clampedOld, 0);
-            NewEditor.ScrollTo(clampedNew, 0);
-            OldEditor.TextArea.Caret.Line = clampedOld;
-            NewEditor.TextArea.Caret.Line = clampedNew;
+            _isSyncing = true;
+            try
+            {
+                OldEditor.ScrollTo(clampedOld, 0);
+                NewEditor.ScrollTo(clampedNew, 0);
+                OldEditor.TextArea.Caret.Line = clampedOld;
+                NewEditor.TextArea.Caret.Line = clampedNew;
+            }
+            finally { _isSyncing = false; }
             TxtCurrentLine.Text = $"Line {clampedNew:N0}";
             UpdateMinimapViewport();
         }
@@ -669,6 +717,8 @@ namespace AssetsManager.Views.Dialogs
 
         private void Cleanup()
         {
+            Opened -= JsonDiffWindow_Opened;
+            LayoutUpdated -= JsonDiffWindow_LayoutUpdated;
             OldEditor.TextArea.TextView.ScrollOffsetChanged -= OldEditor_ScrollOffsetChanged;
             NewEditor.TextArea.TextView.ScrollOffsetChanged -= NewEditor_ScrollOffsetChanged;
             OldEditor.TextArea.Caret.PositionChanged -= Caret_PositionChanged;
