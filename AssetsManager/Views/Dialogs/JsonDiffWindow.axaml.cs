@@ -31,8 +31,7 @@ namespace AssetsManager.Views.Dialogs
         private static readonly IDiffer DifferEngine = new Differ();
         private static IHighlightingDefinition _jsonHighlighting;
 
-        private static readonly IBrush CurrentLineBgBrush = new SolidColorBrush(Color.Parse("#1438BDF8"));
-        private static readonly IPen CurrentLineBorderPen = new Pen(new SolidColorBrush(Color.Parse("#6638BDF8")), 1);
+        private static readonly IBrush CaretBrush = new SolidColorBrush(Color.Parse("#38BDF8"));
 
         private readonly JsonFormatterService _jsonFormatterService = new();
         private SideBySideDiffModel _originalDiffModel;
@@ -397,6 +396,10 @@ namespace AssetsManager.Views.Dialogs
             {
                 Dispatcher.UIThread.Post(TryApplyPendingRestore, DispatcherPriority.Render);
             }
+            else
+            {
+                (_isInlineMode ? UnifiedEditor : NewEditor).TextArea.Focus();
+            }
         }
 
         private void JsonDiffWindow_LayoutUpdated(object sender, EventArgs e)
@@ -483,9 +486,9 @@ namespace AssetsManager.Views.Dialogs
 
         private void HookEditorEvents()
         {
-            ConfigureCurrentLineHighlight(OldEditor);
-            ConfigureCurrentLineHighlight(NewEditor);
-            ConfigureCurrentLineHighlight(UnifiedEditor);
+            ConfigureEditorCaret(OldEditor);
+            ConfigureEditorCaret(NewEditor);
+            ConfigureEditorCaret(UnifiedEditor);
 
             OldEditor.TextArea.TextView.ScrollOffsetChanged += OldEditor_ScrollOffsetChanged;
             NewEditor.TextArea.TextView.ScrollOffsetChanged += NewEditor_ScrollOffsetChanged;
@@ -495,11 +498,9 @@ namespace AssetsManager.Views.Dialogs
             UnifiedEditor.TextArea.Caret.PositionChanged += Caret_PositionChanged;
         }
 
-        private static void ConfigureCurrentLineHighlight(TextEditor editor)
+        private static void ConfigureEditorCaret(TextEditor editor)
         {
-            editor.Options.HighlightCurrentLine = true;
-            editor.TextArea.TextView.CurrentLineBackground = CurrentLineBgBrush;
-            editor.TextArea.TextView.CurrentLineBorder = CurrentLineBorderPen;
+            editor.TextArea.Caret.CaretBrush = CaretBrush;
         }
 
         private void OldEditor_ScrollOffsetChanged(object sender, EventArgs e)
@@ -632,7 +633,8 @@ namespace AssetsManager.Views.Dialogs
                 int max = Math.Max(1, UnifiedEditor.Document?.LineCount ?? 1);
                 int clamped = Math.Clamp(lineNumber, 1, max);
                 UnifiedEditor.ScrollTo(clamped, 0);
-                UnifiedEditor.TextArea.Caret.Line = clamped;
+                UnifiedEditor.TextArea.Caret.Location = new TextLocation(clamped, 1);
+                UnifiedEditor.TextArea.Focus();
                 TxtCurrentLine.Text = $"Line {clamped:N0}";
                 UpdateMinimapViewport();
                 return;
@@ -648,10 +650,11 @@ namespace AssetsManager.Views.Dialogs
             {
                 OldEditor.ScrollTo(clampedOld, 0);
                 NewEditor.ScrollTo(clampedNew, 0);
-                OldEditor.TextArea.Caret.Line = clampedOld;
-                NewEditor.TextArea.Caret.Line = clampedNew;
+                OldEditor.TextArea.Caret.Location = new TextLocation(clampedOld, 1);
+                NewEditor.TextArea.Caret.Location = new TextLocation(clampedNew, 1);
             }
             finally { _isSyncing = false; }
+            NewEditor.TextArea.Focus();
             TxtCurrentLine.Text = $"Line {clampedNew:N0}";
             UpdateMinimapViewport();
         }
