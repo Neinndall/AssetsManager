@@ -5,6 +5,7 @@ This hotfix fixes an Output Console scrolling issue where the latest log entry c
 
 Improvements
   - API Center / Added a quick picker next to Manual Pass ID to select active, upcoming, or past passes directly from `event-hub.json`.
+  - Image Comparison / Added optional OLD / NEW corner badges to exported MP4 and GIF timeline animations (enabled by default in Export Settings).
 
 Bug Fixes
   - Output Console / Fixed the latest log entry being clipped below the viewport so newly added messages always scroll fully into view.

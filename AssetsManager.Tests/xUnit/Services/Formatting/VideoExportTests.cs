@@ -15,6 +15,7 @@ using AssetsManager.Services.Parsers;
 using AssetsManager.Tests.xUnit.Infrastructure;
 using AssetsManager.Utils;
 using AssetsManager.Utils.Framework;
+using AssetsManager.Views.Dialogs;
 using AssetsManager.Views.Models.Explorer;
 using AssetsManager.Views.Models.Home;
 using AssetsManager.Views.Models.Settings;
@@ -233,6 +234,45 @@ namespace AssetsManager.Tests.xUnit.Services.Formatting
             Assert.True(mp4.Length > 0);
             Assert.Equal("ftyp", Encoding.ASCII.GetString(mp4, 4, 4));
             Assert.Contains("avc1", Encoding.Latin1.GetString(mp4));
+        }
+
+        [Fact]
+        public void OverlayBadgeBgraBlendsAlphaAndClipsToFrameBounds()
+        {
+            byte[] frame = new byte[4 * 4 * 4];
+            for (int i = 0; i < frame.Length; i += 4)
+            {
+                frame[i] = 20;
+                frame[i + 1] = 40;
+                frame[i + 2] = 60;
+                frame[i + 3] = 255;
+            }
+
+            // 2x1 badge: [0] = opaque amber, [1] = ~50% alpha white
+            byte[] badge =
+            [
+                11, 158, 245, 255,
+                255, 255, 255, 128
+            ];
+
+            ImageDiffWindow.OverlayBadgeBgra(frame, 4, 4, badge, 2, 1, dstX: 1, dstY: 2);
+
+            int p0 = (2 * 4 + 1) * 4;
+            Assert.Equal(11, frame[p0]);
+            Assert.Equal(158, frame[p0 + 1]);
+            Assert.Equal(245, frame[p0 + 2]);
+            Assert.Equal(255, frame[p0 + 3]);
+
+            int p1 = (2 * 4 + 2) * 4;
+            Assert.InRange(frame[p1], 135, 141);
+            Assert.InRange(frame[p1 + 1], 145, 151);
+            Assert.InRange(frame[p1 + 2], 155, 161);
+            Assert.Equal(255, frame[p1 + 3]);
+
+            // Out-of-bounds placement should clip cleanly without throwing.
+            ImageDiffWindow.OverlayBadgeBgra(frame, 4, 4, badge, 2, 1, dstX: 3, dstY: 3);
+            int corner = (3 * 4 + 3) * 4;
+            Assert.Equal(245, frame[corner + 2]);
         }
 
         private static byte[] ReadFixture(string name)
