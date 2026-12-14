@@ -107,6 +107,16 @@ namespace AssetsManager.Tests.xUnit.Views.Dialogs
             Assert.Equal([2, 4], JsonDiffWindow.ComputeDiffLines(null, unified, isInitialComparison: false));
         }
 
+        [Theory]
+        [InlineData(0, "View Differences")]
+        [InlineData(1, "View Differences")]
+        [InlineData(2, "View Selected Differences")]
+        [InlineData(10, "View Selected Differences")]
+        public void WadComparisonContextMenuSwitchesHeaderForMultiSelection(int count, string expected)
+        {
+            Assert.Equal(expected, WadComparisonResultWindow.ResolveViewDifferencesHeader(count));
+        }
+
         private sealed class DummyRenderer : IBackgroundRenderer
         {
             public KnownLayer Layer => KnownLayer.Background;
