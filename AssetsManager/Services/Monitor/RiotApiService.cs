@@ -582,45 +582,97 @@ namespace AssetsManager.Services.Monitor
             return null;
         }
 
-        public async Task<(string Id, string Name)> GetActivePassGroupIdAsync()
+        public sealed record EventHubPassInfo(string Id, string Name, DateTimeOffset StartDate, DateTimeOffset EndDate)
+        {
+            public string GetStatusLabel(DateTimeOffset utcNow)
+            {
+                if (StartDate > utcNow) return "Upcoming";
+                if (EndDate < utcNow) return "Ended";
+                return "Active";
+            }
+        }
+
+        public async Task<List<EventHubPassInfo>> GetEventHubPassesAsync()
         {
             string lolDirectory = GetEffectiveGameDirectory();
-            if (string.IsNullOrEmpty(lolDirectory)) return (null, null);
+            if (string.IsNullOrEmpty(lolDirectory)) return new List<EventHubPassInfo>();
 
             string pluginPath = Path.Combine(lolDirectory, "Plugins", "rcp-be-lol-game-data");
             var node = await _wadContentProvider.FindNodeByVirtualPathAsync(RiotCatalogDefinitions.EventHubJsonPath, pluginPath);
-            if (node == null) return (null, null);
+            if (node == null) return new List<EventHubPassInfo>();
 
             try
             {
                 byte[] data = await _wadContentProvider.GetVirtualFileBytesAsync(node);
-                if (data == null) return (null, null);
+                if (data == null) return new List<EventHubPassInfo>();
 
                 using var doc = JsonDocument.Parse(data);
-                var bestEvent = FindActivePass(doc.RootElement, DateTimeOffset.UtcNow);
-                if (bestEvent.Id != null)
-                {
-                    _logService.LogSuccess($"Active Pass found: {bestEvent.Name}");
-                    return bestEvent;
-                }
+                return ParseEventHubPasses(doc.RootElement);
             }
-            catch (Exception ex) { _logService.LogError(ex, $"Error parsing event-hub from {node.SourceWadPath}"); }
+            catch (Exception ex)
+            {
+                _logService.LogError(ex, $"Error parsing event-hub from {node.SourceWadPath}");
+                return new List<EventHubPassInfo>();
+            }
+        }
+
+        public async Task<(string Id, string Name)> GetActivePassGroupIdAsync()
+        {
+            var passes = await GetEventHubPassesAsync();
+            var bestEvent = FindActivePass(passes, DateTimeOffset.UtcNow);
+            if (bestEvent.Id != null)
+            {
+                _logService.LogSuccess($"Active Pass found: {bestEvent.Name}");
+                return bestEvent;
+            }
             return (null, null);
         }
 
-        internal static (string Id, string Name) FindActivePass(JsonElement hub, DateTimeOffset utcNow)
+        internal static List<EventHubPassInfo> ParseEventHubPasses(JsonElement hub)
         {
-            var bestEvent = hub.EnumerateArray()
-                .Select(e => e.TryGetProperty("event", out var ev) ? ev : (JsonElement?)null)
-                .Where(ev => ev != null && ev.Value.TryGetProperty("eventHubType", out var t) && t.GetString() == "kSeasonPass")
-                .Select(ev => new {
-                    Id = ev.Value.GetProperty("rewardTrack").GetProperty("trackConfig").GetProperty("id").GetString(),
-                    Name = ev.Value.TryGetProperty("localizedName", out var n) ? n.GetString() : "Unknown Event",
-                    Start = ev.Value.TryGetProperty("startDate", out var s) && DateTimeOffset.TryParse(s.GetString(), out var sd) ? sd : DateTimeOffset.MinValue,
-                    End = ev.Value.TryGetProperty("endDate", out var ed) && DateTimeOffset.TryParse(ed.GetString(), out var edd) ? edd : DateTimeOffset.MaxValue
-                })
-                .Where(e => e.Start <= utcNow && utcNow <= e.End)
-                .OrderByDescending(e => e.Start)
+            var result = new List<EventHubPassInfo>();
+            if (hub.ValueKind != JsonValueKind.Array) return result;
+
+            var seenIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var entry in hub.EnumerateArray())
+            {
+                if (!entry.TryGetProperty("event", out var ev)) continue;
+                if (!ev.TryGetProperty("eventHubType", out var typeProp) || typeProp.GetString() != "kSeasonPass") continue;
+                if (!ev.TryGetProperty("rewardTrack", out var rt) ||
+                    !rt.TryGetProperty("trackConfig", out var tc) ||
+                    !tc.TryGetProperty("id", out var idProp))
+                {
+                    continue;
+                }
+
+                string id = idProp.GetString();
+                if (string.IsNullOrWhiteSpace(id) || !seenIds.Add(id)) continue;
+
+                string name = ev.TryGetProperty("localizedName", out var n) && !string.IsNullOrWhiteSpace(n.GetString())
+                    ? n.GetString()
+                    : "Unknown Event";
+                var start = ev.TryGetProperty("startDate", out var s) && DateTimeOffset.TryParse(s.GetString(), out var sd)
+                    ? sd
+                    : DateTimeOffset.MinValue;
+                var end = ev.TryGetProperty("endDate", out var ed) && DateTimeOffset.TryParse(ed.GetString(), out var edd)
+                    ? edd
+                    : DateTimeOffset.MaxValue;
+
+                result.Add(new EventHubPassInfo(id, name, start, end));
+            }
+
+            result.Sort((a, b) => b.StartDate.CompareTo(a.StartDate));
+            return result;
+        }
+
+        internal static (string Id, string Name) FindActivePass(JsonElement hub, DateTimeOffset utcNow)
+            => FindActivePass(ParseEventHubPasses(hub), utcNow);
+
+        private static (string Id, string Name) FindActivePass(List<EventHubPassInfo> passes, DateTimeOffset utcNow)
+        {
+            var bestEvent = passes
+                .Where(e => e.StartDate <= utcNow && utcNow <= e.EndDate)
+                .OrderByDescending(e => e.StartDate)
                 .FirstOrDefault();
 
             return bestEvent == null ? (null, null) : (bestEvent.Id, bestEvent.Name);

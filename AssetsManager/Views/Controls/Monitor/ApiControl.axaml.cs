@@ -181,6 +181,16 @@ namespace AssetsManager.Views.Controls.Monitor
             });
         }
 
+        internal static bool IsActiveRpSkinSale(CatalogItem item)
+        {
+            return item != null
+                && item.InventoryType == "CHAMPION_SKIN"
+                && item.SubInventoryType != "RECOLOR"
+                && item.Sale != null
+                && item.Sale.Rp > 0
+                && item.Sale.PercentOff > 0;
+        }
+
         private async Task LoadSalesCacheAsync()
         {
             string filePath = Path.Combine(DirectoriesCreator.ApiCachePath, "sales.json");
@@ -193,7 +203,7 @@ namespace AssetsManager.Views.Controls.Monitor
                 if (catalog?.Catalog != null)
                 {
                     var salesItems = catalog.Catalog
-                        .Where(i => i.InventoryType == "CHAMPION_SKIN" && i.Sale != null && i.SubInventoryType != "RECOLOR")
+                        .Where(IsActiveRpSkinSale)
                         .ToList();
                     await Dispatcher.UIThread.InvokeAsync(() =>
                     {
@@ -435,7 +445,7 @@ namespace AssetsManager.Views.Controls.Monitor
                 if (catalog?.Catalog != null)
                 {
                     var salesOnly = catalog.Catalog
-                        .Where(item => item.InventoryType == "CHAMPION_SKIN" && item.Sale != null && item.SubInventoryType != "RECOLOR")
+                        .Where(IsActiveRpSkinSale)
                         .ToList();
 
                     ViewModel.SetFullSalesCatalog(salesOnly);
@@ -557,6 +567,217 @@ namespace AssetsManager.Views.Controls.Monitor
                     catch { /* Silent skip for individual items */ }
                 }
             });
+        }
+
+        private async void PickHubPass_Click(object sender, RoutedEventArgs e)
+        {
+            if (RiotApiService == null || sender is not Control anchor) return;
+
+            BtnPickHubPass.IsEnabled = false;
+            try
+            {
+                var passes = await RiotApiService.GetEventHubPassesAsync();
+                var utcNow = DateTimeOffset.UtcNow;
+                string currentId = ViewModel.ManualPassId?.Trim();
+
+                var flyout = new Flyout { Placement = PlacementMode.BottomEdgeAlignedRight };
+                var contentStack = new StackPanel { Spacing = 0 };
+
+                // Header
+                var headerGrid = new Grid
+                {
+                    ColumnDefinitions = new ColumnDefinitions("*,Auto"),
+                    Margin = new Thickness(8, 4, 8, 6)
+                };
+                var headerTitle = new TextBlock
+                {
+                    Text = "EVENT-HUB PASSES",
+                    FontSize = 10,
+                    FontWeight = FontWeight.Bold,
+                    Foreground = new SolidColorBrush(Color.Parse("#64748B")),
+                    VerticalAlignment = VerticalAlignment.Center
+                };
+                Grid.SetColumn(headerTitle, 0);
+                headerGrid.Children.Add(headerTitle);
+
+                var countBadge = new Border
+                {
+                    Background = new SolidColorBrush(Color.Parse("#111827")),
+                    BorderBrush = new SolidColorBrush(Color.Parse("#1E293B")),
+                    BorderThickness = new Thickness(1),
+                    CornerRadius = new CornerRadius(5),
+                    Padding = new Thickness(6, 1),
+                    Child = new TextBlock
+                    {
+                        Text = passes.Count.ToString(),
+                        FontSize = 10,
+                        FontWeight = FontWeight.SemiBold,
+                        Foreground = new SolidColorBrush(Color.Parse("#94A3B8"))
+                    }
+                };
+                Grid.SetColumn(countBadge, 1);
+                headerGrid.Children.Add(countBadge);
+                contentStack.Children.Add(headerGrid);
+
+                contentStack.Children.Add(new Border
+                {
+                    Height = 1,
+                    Background = new SolidColorBrush(Color.Parse("#1C2433")),
+                    Margin = new Thickness(4, 0, 4, 4)
+                });
+
+                if (passes.Count == 0)
+                {
+                    contentStack.Children.Add(new TextBlock
+                    {
+                        Text = "No passes found in event-hub.json",
+                        FontSize = 11.5,
+                        Foreground = new SolidColorBrush(Color.Parse("#64748B")),
+                        Margin = new Thickness(10, 10)
+                    });
+                }
+                else
+                {
+                    var listStack = new StackPanel { Spacing = 2 };
+
+                    foreach (var pass in passes)
+                    {
+                        string displayName = PathUtils.CleanPassName(pass.Name, forUI: true);
+                        if (string.IsNullOrWhiteSpace(displayName)) displayName = pass.Name;
+
+                        bool isSelected = !string.IsNullOrEmpty(currentId)
+                            && string.Equals(pass.Id, currentId, StringComparison.OrdinalIgnoreCase);
+
+                        string status = pass.GetStatusLabel(utcNow);
+                        (string bg, string border, string fg) = status switch
+                        {
+                            "Active" => ("#0D2820", "#1A4D3E", "#34D399"),
+                            "Upcoming" => ("#0F2744", "#1E4D8C", "#38BDF8"),
+                            _ => ("#111622", "#1E293B", "#64748B")
+                        };
+
+                        var rowGrid = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
+                        var nameText = new TextBlock
+                        {
+                            Text = displayName,
+                            FontSize = 12,
+                            FontWeight = isSelected ? FontWeight.SemiBold : FontWeight.Medium,
+                            Foreground = new SolidColorBrush(Color.Parse(isSelected ? "#38BDF8" : "#F1F5F9")),
+                            TextTrimming = TextTrimming.CharacterEllipsis,
+                            VerticalAlignment = VerticalAlignment.Center,
+                            Margin = new Thickness(0, 0, 10, 0)
+                        };
+                        Grid.SetColumn(nameText, 0);
+                        rowGrid.Children.Add(nameText);
+
+                        var statusPill = new Border
+                        {
+                            Background = new SolidColorBrush(Color.Parse(bg)),
+                            BorderBrush = new SolidColorBrush(Color.Parse(border)),
+                            BorderThickness = new Thickness(1),
+                            CornerRadius = new CornerRadius(5),
+                            Padding = new Thickness(6, 1.5),
+                            VerticalAlignment = VerticalAlignment.Center,
+                            Child = new TextBlock
+                            {
+                                Text = status,
+                                FontSize = 9.5,
+                                FontWeight = FontWeight.Bold,
+                                Foreground = new SolidColorBrush(Color.Parse(fg))
+                            }
+                        };
+                        Grid.SetColumn(statusPill, 1);
+                        rowGrid.Children.Add(statusPill);
+
+                        var itemButton = new Button
+                        {
+                            Classes = { "ghost" },
+                            HorizontalAlignment = HorizontalAlignment.Stretch,
+                            HorizontalContentAlignment = HorizontalAlignment.Stretch,
+                            Padding = new Thickness(8, 7),
+                            CornerRadius = new CornerRadius(7),
+                            Content = rowGrid
+                        };
+                        if (isSelected)
+                        {
+                            itemButton.Background = new SolidColorBrush(Color.Parse("#0D1929"));
+                        }
+
+                        ToolTip.SetTip(itemButton, pass.Id);
+                        var selectedPass = pass;
+                        var selectedLabel = displayName;
+                        itemButton.Click += (_, _) =>
+                        {
+                            flyout.Hide();
+                            ViewModel.ManualPassId = selectedPass.Id;
+                            LogService?.Log($"Selected pass from event-hub.json: {selectedLabel} ({selectedPass.Id})");
+                        };
+                        listStack.Children.Add(itemButton);
+                    }
+
+                    contentStack.Children.Add(new ScrollViewer
+                    {
+                        MaxHeight = 280,
+                        HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+                        VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+                        Content = listStack
+                    });
+
+                    if (!string.IsNullOrEmpty(currentId))
+                    {
+                        contentStack.Children.Add(new Border
+                        {
+                            Height = 1,
+                            Background = new SolidColorBrush(Color.Parse("#1C2433")),
+                            Margin = new Thickness(4, 4, 4, 4)
+                        });
+
+                        var clearButton = new Button
+                        {
+                            Classes = { "ghost" },
+                            HorizontalAlignment = HorizontalAlignment.Stretch,
+                            HorizontalContentAlignment = HorizontalAlignment.Center,
+                            Padding = new Thickness(8, 6),
+                            CornerRadius = new CornerRadius(7),
+                            Content = new TextBlock
+                            {
+                                Text = "Clear (Auto-discover active pass)",
+                                FontSize = 11,
+                                FontWeight = FontWeight.Medium,
+                                Foreground = new SolidColorBrush(Color.Parse("#94A3B8"))
+                            }
+                        };
+                        clearButton.Click += (_, _) =>
+                        {
+                            flyout.Hide();
+                            ViewModel.ManualPassId = string.Empty;
+                        };
+                        contentStack.Children.Add(clearButton);
+                    }
+                }
+
+                flyout.Content = new Border
+                {
+                    Width = 296,
+                    Background = new SolidColorBrush(Color.Parse("#0E131D")),
+                    BorderBrush = new SolidColorBrush(Color.Parse("#1C2433")),
+                    BorderThickness = new Thickness(1),
+                    CornerRadius = new CornerRadius(10),
+                    Padding = new Thickness(6),
+                    BoxShadow = BoxShadows.Parse("0 10 28 0 #99000000"),
+                    Child = contentStack
+                };
+
+                flyout.ShowAt(anchor);
+            }
+            catch (Exception ex)
+            {
+                LogService?.LogError(ex, "Failed to load passes from event-hub.json.");
+            }
+            finally
+            {
+                BtnPickHubPass.IsEnabled = !ViewModel.IsBusy;
+            }
         }
 
         private async void FetchPass_Click(object sender, RoutedEventArgs e)

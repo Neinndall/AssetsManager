@@ -125,8 +125,8 @@
                     Background="#090C11"
                     HorizontalScrollBarVisibility="Auto"
                     VerticalScrollBarVisibility="Auto"
-                    Padding="12,6">
-        <ItemsControl x:Name="LogItemsControl">
+                    Padding="0">
+        <ItemsControl x:Name="LogItemsControl" Margin="12,6">
           <ItemsControl.ItemTemplate>
             <DataTemplate x:DataType="core:LogService+LogEntry">
               <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,2">

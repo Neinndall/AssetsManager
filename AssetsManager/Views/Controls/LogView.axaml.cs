@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Specialized;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
@@ -14,11 +15,12 @@ namespace AssetsManager.Views.Controls
         private NotificationService _notificationService;
         private MainWindow _parentWindow;
         private bool _pendingScrollToEnd;
+        private bool _scrollDispatchQueued;
 
         public LogView()
         {
             InitializeComponent();
-            LogScrollViewer.PropertyChanged += OnLogScrollViewerPropertyChanged;
+            LogScrollViewer.ScrollChanged += OnLogScrollViewerScrollChanged;
         }
 
         public void Initialize(LogService logService, NotificationService notificationService, MainWindow parentWindow)
@@ -33,6 +35,10 @@ namespace AssetsManager.Views.Controls
 
             UpdateCount();
             UpdateUnreadBadge();
+            if (_logService.Entries.Count > 0 && LogScrollViewer.IsVisible)
+            {
+                RequestScrollToEnd();
+            }
         }
 
         public void SetExpanded(bool expanded)
@@ -41,8 +47,7 @@ namespace AssetsManager.Views.Controls
             ToggleChevronIcon.Kind = expanded ? MaterialIconKind.ChevronDown : MaterialIconKind.ChevronUp;
             if (expanded && (_logService?.Entries.Count ?? 0) > 0)
             {
-                _pendingScrollToEnd = true;
-                Dispatcher.UIThread.Post(ScrollToEndIfPending, DispatcherPriority.Loaded);
+                RequestScrollToEnd();
             }
         }
 
@@ -61,9 +66,16 @@ namespace AssetsManager.Views.Controls
             void Handle()
             {
                 UpdateCount();
-                if (_logService.Entries.Count > 0 && LogScrollViewer.IsVisible)
+                int count = _logService?.Entries.Count ?? 0;
+                if (count == 0)
                 {
-                    _pendingScrollToEnd = true;
+                    _pendingScrollToEnd = false;
+                    return;
+                }
+
+                if (ShouldAutoScrollOnCollectionChange(e.Action, count, LogScrollViewer.IsVisible))
+                {
+                    RequestScrollToEnd();
                 }
             }
 
@@ -71,20 +83,63 @@ namespace AssetsManager.Views.Controls
             else Dispatcher.UIThread.Post(Handle);
         }
 
-        private void OnLogScrollViewerPropertyChanged(object sender, Avalonia.AvaloniaPropertyChangedEventArgs e)
+        private void RequestScrollToEnd()
         {
-            if (e.Property == ScrollViewer.ExtentProperty)
+            _pendingScrollToEnd = true;
+            if (_scrollDispatchQueued) return;
+
+            // Defer final scroll until after layout, ScrollBarMaximum sync, and render complete.
+            _scrollDispatchQueued = true;
+            Dispatcher.UIThread.Post(PerformDeferredScrollToEnd, DispatcherPriority.Background);
+        }
+
+        private void OnLogScrollViewerScrollChanged(object sender, ScrollChangedEventArgs e)
+        {
+            if (ShouldScrollOnViewportOrExtentChange(_pendingScrollToEnd, LogScrollViewer.IsVisible, e.ExtentDelta, e.ViewportDelta))
             {
-                ScrollToEndIfPending();
+                ScrollToBottom();
             }
         }
 
-        private void ScrollToEndIfPending()
+        private void PerformDeferredScrollToEnd()
         {
+            _scrollDispatchQueued = false;
             if (!_pendingScrollToEnd || !LogScrollViewer.IsVisible) return;
+
+            ScrollToBottom();
             _pendingScrollToEnd = false;
-            LogScrollViewer.ScrollToEnd();
         }
+
+        private void ScrollToBottom()
+        {
+            double maxY = ComputeBottomOffsetY(LogScrollViewer.Extent.Height, LogScrollViewer.Viewport.Height);
+            LogScrollViewer.Offset = new Vector(0, maxY);
+        }
+
+        internal static bool ShouldAutoScrollOnCollectionChange(
+            NotifyCollectionChangedAction action,
+            int entryCount,
+            bool isScrollViewerVisible)
+        {
+            return entryCount > 0 &&
+                   isScrollViewerVisible &&
+                   (action == NotifyCollectionChangedAction.Add ||
+                    action == NotifyCollectionChangedAction.Reset);
+        }
+
+        internal static bool ShouldScrollOnViewportOrExtentChange(
+            bool pendingScrollToEnd,
+            bool isScrollViewerVisible,
+            Vector extentDelta,
+            Vector viewportDelta)
+        {
+            return pendingScrollToEnd &&
+                   isScrollViewerVisible &&
+                   (extentDelta.Y != 0 || viewportDelta.Y != 0);
+        }
+
+        internal static double ComputeBottomOffsetY(double extentHeight, double viewportHeight)
+            => Math.Max(0, extentHeight - viewportHeight);
 
         private void UpdateCount()
         {

@@ -44,9 +44,13 @@ namespace AssetsManager.Views
 
         private readonly Dictionary<string, (Button Button, Path Icon)> _navItems;
         private readonly TextBlock[] _collapsibleLabels;
+        private const double CollapsedLogHeight = 36;
+        private const double DefaultLogHeight = 170;
+        private const double ExpandedLogThreshold = 42;
+
         private bool _sidebarCollapsed = true;
         private bool _isLogMinimized;
-        private double _lastLogHeight = 170;
+        private double _lastLogHeight = DefaultLogHeight;
         private TrayIcon _trayIcon;
         private WindowsTrayNotifier _trayNotifier;
         private string _activeModuleKey = "Home";
@@ -435,20 +439,86 @@ namespace AssetsManager.Views
         public void ToggleLogConsole()
         {
             var logRow = WorkspaceSplitGrid.RowDefinitions[2];
-            if (_isLogMinimized || logRow.ActualHeight <= 42)
+            double currentHeight = logRow.ActualHeight > 0 ? logRow.ActualHeight : GetLogRowHeight(logRow);
+            var next = ComputeLogToggleState(_isLogMinimized, currentHeight, _lastLogHeight);
+
+            logRow.Height = new GridLength(next.RowHeight);
+            _lastLogHeight = next.LastExpandedHeight;
+            _isLogMinimized = next.IsMinimized;
+            LogConsole.SetExpanded(!_isLogMinimized);
+        }
+
+        private void LogConsoleSplitter_DragDelta(object sender, VectorEventArgs e)
+        {
+            var logRow = WorkspaceSplitGrid.RowDefinitions[2];
+            var next = ComputeLogDragDeltaState(_isLogMinimized, GetLogRowHeight(logRow));
+            if (next.ExpandedStateChanged)
             {
-                if (_lastLogHeight <= 42) _lastLogHeight = 170;
-                logRow.Height = new GridLength(_lastLogHeight);
-                _isLogMinimized = false;
-                LogConsole.SetExpanded(true);
+                _isLogMinimized = next.IsMinimized;
+                LogConsole.SetExpanded(!_isLogMinimized);
             }
-            else
+        }
+
+        private void LogConsoleSplitter_DragCompleted(object sender, VectorEventArgs e)
+        {
+            var logRow = WorkspaceSplitGrid.RowDefinitions[2];
+            var next = ComputeLogDragCompletedState(_isLogMinimized, GetLogRowHeight(logRow), _lastLogHeight);
+
+            _lastLogHeight = next.LastExpandedHeight;
+            if (next.SnapRowHeight.HasValue)
             {
-                _lastLogHeight = logRow.ActualHeight > 42 ? logRow.ActualHeight : 170;
-                logRow.Height = new GridLength(36);
-                _isLogMinimized = true;
-                LogConsole.SetExpanded(false);
+                logRow.Height = new GridLength(next.SnapRowHeight.Value);
             }
+
+            if (next.ExpandedStateChanged)
+            {
+                _isLogMinimized = next.IsMinimized;
+                LogConsole.SetExpanded(!_isLogMinimized);
+            }
+        }
+
+        private static double GetLogRowHeight(RowDefinition logRow)
+        {
+            return logRow.Height.IsAbsolute
+                ? Math.Max(logRow.MinHeight, logRow.Height.Value)
+                : logRow.ActualHeight;
+        }
+
+        internal static (bool IsMinimized, double RowHeight, double LastExpandedHeight) ComputeLogToggleState(
+            bool isMinimized,
+            double currentHeight,
+            double lastExpandedHeight)
+        {
+            if (isMinimized || currentHeight <= ExpandedLogThreshold)
+            {
+                double restoredHeight = lastExpandedHeight > ExpandedLogThreshold ? lastExpandedHeight : DefaultLogHeight;
+                return (false, restoredHeight, restoredHeight);
+            }
+
+            double savedHeight = currentHeight > ExpandedLogThreshold ? currentHeight : DefaultLogHeight;
+            return (true, CollapsedLogHeight, savedHeight);
+        }
+
+        internal static (bool IsMinimized, bool ExpandedStateChanged) ComputeLogDragDeltaState(
+            bool isMinimized,
+            double currentHeight)
+        {
+            bool shouldBeMinimized = currentHeight <= ExpandedLogThreshold;
+            return (shouldBeMinimized, shouldBeMinimized != isMinimized);
+        }
+
+        internal static (bool IsMinimized, double? SnapRowHeight, double LastExpandedHeight, bool ExpandedStateChanged) ComputeLogDragCompletedState(
+            bool isMinimized,
+            double currentHeight,
+            double lastExpandedHeight)
+        {
+            if (currentHeight <= ExpandedLogThreshold)
+            {
+                double preservedHeight = lastExpandedHeight > ExpandedLogThreshold ? lastExpandedHeight : DefaultLogHeight;
+                return (true, CollapsedLogHeight, preservedHeight, !isMinimized);
+            }
+
+            return (false, null, currentHeight, isMinimized);
         }
 
         public void ClearStatusBar()

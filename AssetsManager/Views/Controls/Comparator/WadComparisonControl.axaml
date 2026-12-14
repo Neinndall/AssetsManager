@@ -127,7 +127,8 @@
               </StackPanel>
               <ComboBox Grid.Column="2"
                         x:Name="TargetBackupCombo"
-                        Width="190"
+                        MinWidth="150"
+                        MaxWidth="250"
                         Margin="10,0,0,0"
                         VerticalAlignment="Center"
                         MaxDropDownHeight="260"
@@ -195,7 +196,8 @@
               </StackPanel>
               <ComboBox Grid.Column="2"
                         x:Name="BaseBackupCombo"
-                        Width="190"
+                        MinWidth="150"
+                        MaxWidth="250"
                         Margin="10,0,0,0"
                         VerticalAlignment="Center"
                         MaxDropDownHeight="260"

@@ -1,3 +1,24 @@
+AssetsManager - League of Legends | v4.2.0.7
+
+HOTFIX UPDATE
+This hotfix polishes the Output Console, API Center, Image Comparison, and Asset Explorer. In API Center, you can now pick active, upcoming, or past Event Passes directly from `event-hub.json` next to Manual Pass ID, exported Sales PNG cards render their clock and placeholder icons cleanly, and non-RP Essence Emporium skins are filtered out of Sales. In Image Comparison, MP4 and GIF timeline exports now complete reliably, include optional OLD / NEW corner badges, and log clickable output links in the Output Console. Finally, this update fixes Output Console auto-scroll and splitter resizing from a collapsed state, restores fit-to-viewport image previews and clean search-match highlighting in Asset Explorer, and adjusts installation dropdown widths in WAD Comparator and Manage Versions.
+
+Improvements
+  - API Center / Added a quick picker next to Manual Pass ID to select active, upcoming, or past passes directly from `event-hub.json`.
+  - Image Comparison / Added optional OLD / NEW corner badges to exported MP4 and GIF timeline animations (enabled by default in Export Settings), and logged clickable export links in the Output Console.
+
+Bug Fixes
+  - Output Console / Fixed the latest log entry being clipped below the viewport so newly added messages always scroll fully into view.
+  - Output Console / Dragging the resize handle up from a collapsed console now reveals logs immediately and remembers the resized height.
+  - API Center / Rendered the clock and placeholder icons in exported PNG cards so the countdown badge no longer shows a blank gap.
+  - API Center / Filtered out non-RP Essence Emporium skins (0 RP / 0% discount) from the Sales catalog.
+  - Image Comparison / Fixed MP4 and GIF timeline animation export failing silently due to reading UI controls from a background thread.
+  - Asset Explorer / Fitted image previews to the available viewport without overflowing into horizontal or vertical scrollbars.
+  - Asset Explorer / Removed extra spacing inserted around highlighted search matches in tree item names.
+  - WAD Comparator & Manage Versions / Adjusted installation and quick-pick dropdown widths to fit installation names cleanly without unnecessary truncation.
+
+>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
+
 AssetsManager - League of Legends | v4.2.0.6
 
 HOTFIX UPDATE

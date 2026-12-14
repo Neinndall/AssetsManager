@@ -14,9 +14,11 @@ using Avalonia.Media.Imaging;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using Material.Icons;
+using Microsoft.Extensions.DependencyInjection;
 using SixLabors.ImageSharp;
 using SixLabors.ImageSharp.PixelFormats;
 using SixLabors.ImageSharp.Processing;
+using AssetsManager.Services.Core;
 using AssetsManager.Services.Formatting;
 using Color = Avalonia.Media.Color;
 using Point = Avalonia.Point;
@@ -35,6 +37,7 @@ namespace AssetsManager.Views.Dialogs
         private static readonly IBrush ActiveIconBrush = new SolidColorBrush(Color.Parse("#38BDF8"));
         private static readonly IBrush MutedIconBrush = new SolidColorBrush(Color.Parse("#64748B"));
 
+        private readonly LogService _logService;
         private DiffMode _mode = DiffMode.SideBySide;
         private TimelineEffect _effect = TimelineEffect.Wipe;
         private double _zoom = 1.0;
@@ -60,6 +63,12 @@ namespace AssetsManager.Views.Dialogs
         private double _timelineProgress; // 0..1
         private DateTime _lastTickUtc;
         private CancellationTokenSource _exportCts;
+
+        [ActivatorUtilitiesConstructor]
+        public ImageDiffWindow(LogService logService) : this()
+        {
+            _logService = logService;
+        }
 
         public ImageDiffWindow()
         {
@@ -300,12 +309,13 @@ namespace AssetsManager.Views.Dialogs
         }
 
         private (double blend, bool showOld, bool showNew) EvaluateTimelineState(double progress)
+            => EvaluateTimelineState(progress, GetCycles(), IsRoundTrip());
+
+        internal static (double blend, bool showOld, bool showNew) EvaluateTimelineState(double progress, int cycles, bool roundTrip)
         {
-            int cycles = GetCycles();
             double cyclePos = (Math.Clamp(progress, 0.0, 0.999999) * cycles) % 1.0;
             if (progress >= 1.0) cyclePos = 1.0;
 
-            bool roundTrip = IsRoundTrip();
             const double transFrac = 0.16;
 
             if (!roundTrip)
@@ -483,10 +493,13 @@ namespace AssetsManager.Views.Dialogs
             });
             if (file == null) return;
 
-            string outputPath = file.Path.LocalPath;
+            string outputPath = file.TryGetLocalPath() ?? file.Path.LocalPath;
             int fps = GetExportFps();
             int targetLongest = GetExportTargetSize();
             bool crispUpscale = UpscaleSmallCheckBox?.IsChecked == true;
+            bool showBadges = ShowBadgesCheckBox?.IsChecked != false;
+            int cycles = GetCycles();
+            bool roundTrip = IsRoundTrip();
             double totalSec = GetTotalDurationSeconds();
             int frameCount = Math.Max(1, (int)Math.Round(totalSec * fps));
 
@@ -514,6 +527,11 @@ namespace AssetsManager.Views.Dialogs
             bool useNearest = crispUpscale && (targetW > srcW || targetH > srcH);
             byte[] oldPixels = ExtractScaledBgra(oldImg, targetW, targetH, useNearest);
             byte[] newPixels = ExtractScaledBgra(newImg, targetW, targetH, useNearest);
+
+            double badgeScale = Math.Clamp(Math.Min(targetW, targetH) / 720.0, 0.75, 2.2);
+            int badgeMargin = Math.Max(10, (int)Math.Round(16 * badgeScale));
+            RenderedBadge oldBadge = showBadges ? RenderCornerBadgeBgra("OLD", "#F59E0B", badgeScale) : default;
+            RenderedBadge newBadge = showBadges ? RenderCornerBadgeBgra("NEW", "#34D399", badgeScale) : default;
 
             _exportCts?.Cancel();
             _exportCts?.Dispose();
@@ -547,8 +565,13 @@ namespace AssetsManager.Views.Dialogs
                         {
                             ct.ThrowIfCancellationRequested();
                             double p = frameCount <= 1 ? 1.0 : (double)f / (frameCount - 1);
-                            var (blend, _, _) = EvaluateTimelineState(p);
+                            var (blend, showOld, showNew) = EvaluateTimelineState(p, cycles, roundTrip);
                             CompositeFrameBgra(oldPixels, newPixels, frameBuf, targetW, targetH, effect, blend);
+                            if (showBadges)
+                            {
+                                if (showOld) OverlayBadgeBgra(frameBuf, targetW, targetH, oldBadge.Pixels, oldBadge.Width, oldBadge.Height, badgeMargin, badgeMargin);
+                                if (showNew) OverlayBadgeBgra(frameBuf, targetW, targetH, newBadge.Pixels, newBadge.Width, newBadge.Height, targetW - badgeMargin - newBadge.Width, badgeMargin);
+                            }
 
                             using var frameImg = SixLabors.ImageSharp.Image.LoadPixelData<Bgra32>(frameBuf, targetW, targetH);
                             frameImg.Frames.RootFrame.Metadata.GetGifMetadata().FrameDelay = delayCs;
@@ -577,16 +600,26 @@ namespace AssetsManager.Views.Dialogs
                         (frameIndex, dst) =>
                         {
                             double p = frameCount <= 1 ? 1.0 : (double)frameIndex / (frameCount - 1);
-                            var (blend, _, _) = EvaluateTimelineState(p);
+                            var (blend, showOld, showNew) = EvaluateTimelineState(p, cycles, roundTrip);
                             CompositeFrameBgra(oldPixels, newPixels, dst, targetW, targetH, effect, blend);
+                            if (showBadges)
+                            {
+                                if (showOld) OverlayBadgeBgra(dst, targetW, targetH, oldBadge.Pixels, oldBadge.Width, oldBadge.Height, badgeMargin, badgeMargin);
+                                if (showNew) OverlayBadgeBgra(dst, targetW, targetH, newBadge.Pixels, newBadge.Width, newBadge.Height, targetW - badgeMargin - newBadge.Width, badgeMargin);
+                            }
                         },
                         progress,
                         ct);
                 }
+
+                string formatLabel = asGif ? "GIF" : "MP4";
+                string fileName = Path.GetFileName(outputPath);
+                _logService?.LogInteractiveSuccess($"Exported image comparison as {formatLabel} to {fileName}", outputPath, fileName);
             }
             catch (OperationCanceledException) { }
             catch (Exception ex)
             {
+                _logService?.LogError(ex, $"Failed to export image comparison to {outputPath}.");
                 System.Diagnostics.Debug.WriteLine($"Failed to export image diff animation: {ex.Message}");
             }
             finally
@@ -654,6 +687,97 @@ namespace AssetsManager.Views.Dialogs
                 dst[i + 1] = (byte)((oldPx[i + 1] * inv + newPx[i + 1] * alpha) >> 8);
                 dst[i + 2] = (byte)((oldPx[i + 2] * inv + newPx[i + 2] * alpha) >> 8);
                 dst[i + 3] = 255;
+            }
+        }
+
+        private readonly record struct RenderedBadge(byte[] Pixels, int Width, int Height);
+
+        private static RenderedBadge RenderCornerBadgeBgra(string label, string accentHex, double scale)
+        {
+            double fontSize = Math.Max(10, Math.Round(13 * scale));
+            double padX = Math.Max(8, Math.Round(12 * scale));
+            double padY = Math.Max(4, Math.Round(5 * scale));
+            double radius = Math.Max(5, Math.Round(7 * scale));
+            double borderThickness = Math.Max(1, Math.Round(1.5 * scale));
+
+            var badge = new Border
+            {
+                Background = new SolidColorBrush(Color.Parse("#CC0D121B")),
+                BorderBrush = new SolidColorBrush(Color.Parse(accentHex)),
+                BorderThickness = new Thickness(borderThickness),
+                CornerRadius = new CornerRadius(radius),
+                Padding = new Thickness(padX, padY),
+                Child = new TextBlock
+                {
+                    Text = label,
+                    FontSize = fontSize,
+                    FontWeight = FontWeight.Bold,
+                    Foreground = new SolidColorBrush(Color.Parse(accentHex))
+                }
+            };
+
+            badge.Measure(new Avalonia.Size(double.PositiveInfinity, double.PositiveInfinity));
+            int w = Math.Max(1, (int)Math.Ceiling(badge.DesiredSize.Width));
+            int h = Math.Max(1, (int)Math.Ceiling(badge.DesiredSize.Height));
+            badge.Arrange(new Rect(0, 0, w, h));
+
+            using var rtb = new RenderTargetBitmap(new PixelSize(w, h), new Vector(96, 96));
+            rtb.Render(badge);
+
+            using var ms = new MemoryStream();
+            rtb.Save(ms);
+            ms.Position = 0;
+            using var img = SixLabors.ImageSharp.Image.Load<Bgra32>(ms);
+            byte[] pixels = new byte[img.Width * img.Height * 4];
+            img.CopyPixelDataTo(pixels);
+            return new RenderedBadge(pixels, img.Width, img.Height);
+        }
+
+        internal static void OverlayBadgeBgra(
+            Span<byte> dst,
+            int dstW,
+            int dstH,
+            byte[] badgePx,
+            int badgeW,
+            int badgeH,
+            int dstX,
+            int dstY)
+        {
+            if (badgePx == null || badgeW <= 0 || badgeH <= 0) return;
+
+            int xStart = Math.Max(0, dstX);
+            int yStart = Math.Max(0, dstY);
+            int xEnd = Math.Min(dstW, dstX + badgeW);
+            int yEnd = Math.Min(dstH, dstY + badgeH);
+            if (xStart >= xEnd || yStart >= yEnd) return;
+
+            for (int y = yStart; y < yEnd; y++)
+            {
+                int srcRow = (y - dstY) * badgeW * 4;
+                int dstRow = y * dstW * 4;
+                for (int x = xStart; x < xEnd; x++)
+                {
+                    int sIdx = srcRow + (x - dstX) * 4;
+                    int alpha = badgePx[sIdx + 3];
+                    if (alpha == 0) continue;
+
+                    int dIdx = dstRow + x * 4;
+                    if (alpha == 255)
+                    {
+                        dst[dIdx] = badgePx[sIdx];
+                        dst[dIdx + 1] = badgePx[sIdx + 1];
+                        dst[dIdx + 2] = badgePx[sIdx + 2];
+                        dst[dIdx + 3] = 255;
+                    }
+                    else
+                    {
+                        int inv = 255 - alpha;
+                        dst[dIdx] = (byte)((badgePx[sIdx] * alpha + dst[dIdx] * inv + 127) / 255);
+                        dst[dIdx + 1] = (byte)((badgePx[sIdx + 1] * alpha + dst[dIdx + 1] * inv + 127) / 255);
+                        dst[dIdx + 2] = (byte)((badgePx[sIdx + 2] * alpha + dst[dIdx + 2] * inv + 127) / 255);
+                        dst[dIdx + 3] = 255;
+                    }
+                }
             }
         }
         #endregion

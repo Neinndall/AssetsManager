@@ -190,13 +190,12 @@
 
           <!-- Image Viewport -->
           <Grid Grid.Row="1">
-            <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" IsVisible="{Binding IsImageVisible}">
-              <Image x:Name="PreviewImage"
-                     Stretch="Uniform"
-                     HorizontalAlignment="Center"
-                     VerticalAlignment="Center"
-                     Margin="20" />
-            </ScrollViewer>
+            <Image x:Name="PreviewImage"
+                   IsVisible="{Binding IsImageVisible}"
+                   Stretch="Uniform"
+                   HorizontalAlignment="Center"
+                   VerticalAlignment="Center"
+                   Margin="20" />
 
             <!-- Image Loading -->
             <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="10" IsVisible="{Binding IsImageLoading}">
