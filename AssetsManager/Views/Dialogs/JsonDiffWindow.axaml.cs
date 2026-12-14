@@ -501,6 +501,7 @@ namespace AssetsManager.Views.Dialogs
         private static void ConfigureEditorCaret(TextEditor editor)
         {
             editor.TextArea.Caret.CaretBrush = CaretBrush;
+            editor.Options.AllowScrollBelowDocument = false;
         }
 
         private void OldEditor_ScrollOffsetChanged(object sender, EventArgs e)
