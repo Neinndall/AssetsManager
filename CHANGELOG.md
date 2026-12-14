@@ -11,6 +11,7 @@ Bug Fixes
   - Output Console / Dragging the resize handle up from a collapsed console now reveals logs immediately and remembers the resized height.
   - API Center / Rendered the clock and placeholder icons in exported PNG cards so the countdown badge no longer shows a blank gap.
   - API Center / Filtered out non-RP Essence Emporium skins (0 RP / 0% discount) from the Sales catalog.
+  - Image Comparison / Fixed MP4 and GIF timeline animation export failing silently due to reading UI controls from a background thread.
   - Asset Explorer / Fitted image previews to the available viewport without overflowing into horizontal or vertical scrollbars.
   - Asset Explorer / Removed extra spacing inserted around highlighted search matches in tree item names.
   - WAD Comparator & Manage Versions / Adjusted installation and quick-pick dropdown widths to fit installation names cleanly without unnecessary truncation.

@@ -300,12 +300,13 @@ namespace AssetsManager.Views.Dialogs
         }
 
         private (double blend, bool showOld, bool showNew) EvaluateTimelineState(double progress)
+            => EvaluateTimelineState(progress, GetCycles(), IsRoundTrip());
+
+        internal static (double blend, bool showOld, bool showNew) EvaluateTimelineState(double progress, int cycles, bool roundTrip)
         {
-            int cycles = GetCycles();
             double cyclePos = (Math.Clamp(progress, 0.0, 0.999999) * cycles) % 1.0;
             if (progress >= 1.0) cyclePos = 1.0;
 
-            bool roundTrip = IsRoundTrip();
             const double transFrac = 0.16;
 
             if (!roundTrip)
@@ -483,10 +484,12 @@ namespace AssetsManager.Views.Dialogs
             });
             if (file == null) return;
 
-            string outputPath = file.Path.LocalPath;
+            string outputPath = file.TryGetLocalPath() ?? file.Path.LocalPath;
             int fps = GetExportFps();
             int targetLongest = GetExportTargetSize();
             bool crispUpscale = UpscaleSmallCheckBox?.IsChecked == true;
+            int cycles = GetCycles();
+            bool roundTrip = IsRoundTrip();
             double totalSec = GetTotalDurationSeconds();
             int frameCount = Math.Max(1, (int)Math.Round(totalSec * fps));
 
@@ -547,7 +550,7 @@ namespace AssetsManager.Views.Dialogs
                         {
                             ct.ThrowIfCancellationRequested();
                             double p = frameCount <= 1 ? 1.0 : (double)f / (frameCount - 1);
-                            var (blend, _, _) = EvaluateTimelineState(p);
+                            var (blend, _, _) = EvaluateTimelineState(p, cycles, roundTrip);
                             CompositeFrameBgra(oldPixels, newPixels, frameBuf, targetW, targetH, effect, blend);
 
                             using var frameImg = SixLabors.ImageSharp.Image.LoadPixelData<Bgra32>(frameBuf, targetW, targetH);
@@ -577,7 +580,7 @@ namespace AssetsManager.Views.Dialogs
                         (frameIndex, dst) =>
                         {
                             double p = frameCount <= 1 ? 1.0 : (double)frameIndex / (frameCount - 1);
-                            var (blend, _, _) = EvaluateTimelineState(p);
+                            var (blend, _, _) = EvaluateTimelineState(p, cycles, roundTrip);
                             CompositeFrameBgra(oldPixels, newPixels, dst, targetW, targetH, effect, blend);
                         },
                         progress,

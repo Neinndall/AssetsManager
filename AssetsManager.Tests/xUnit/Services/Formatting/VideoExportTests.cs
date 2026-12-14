@@ -197,6 +197,44 @@ namespace AssetsManager.Tests.xUnit.Services.Formatting
             Assert.Empty(Directory.GetFiles(destination));
         }
 
+        [Fact]
+        public async Task EncodeBgraSequenceProducesValidH264Mp4()
+        {
+            using var bridge = new AssetsManagerTestBridge();
+            string output = Path.Combine(bridge.CreateDirectory("bgra-mp4"), "timeline_comparison.mp4");
+            int width = 128;
+            int height = 128;
+            int frames = 10;
+            int reported = 0;
+            var progress = new Progress<int>(count => reported = count);
+
+            await WindowsVideoTranscoder.EncodeBgraSequenceAsync(
+                output,
+                width,
+                height,
+                30,
+                frames,
+                (index, dst) =>
+                {
+                    byte shade = (byte)(index * 20);
+                    for (int i = 0; i < dst.Length; i += 4)
+                    {
+                        dst[i] = shade;
+                        dst[i + 1] = 80;
+                        dst[i + 2] = (byte)(255 - shade);
+                        dst[i + 3] = 255;
+                    }
+                },
+                progress,
+                CancellationToken.None);
+
+            Assert.True(File.Exists(output));
+            byte[] mp4 = await File.ReadAllBytesAsync(output);
+            Assert.True(mp4.Length > 0);
+            Assert.Equal("ftyp", Encoding.ASCII.GetString(mp4, 4, 4));
+            Assert.Contains("avc1", Encoding.Latin1.GetString(mp4));
+        }
+
         private static byte[] ReadFixture(string name)
         {
             using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream($"AssetsManager.Tests.xUnit.Services.Formatting.Fixtures.{name}");
