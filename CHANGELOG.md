@@ -3,6 +3,7 @@ AssetsManager - League of Legends | v4.2.0.8
 Improvements
   - Diff Viewer / Improved scrolling smoothness and responsiveness on very large text and JSON comparisons.
   - Asset Tracker / Simplified asset cards with a centered title, removed the duplicate ID subtitle, and matched the remove button style with a trash icon.
+  - Status Bar / Removed the inline cancel `X` button and aligned the progress percentage cleanly to the right edge.
 
 Bug Fixes
   - Diff Viewer / Restored automatic jump to the first difference and visible text caret focus when opening or navigating a text or JSON comparison, and prevented scrolling past the end of the document into empty space.
