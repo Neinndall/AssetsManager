@@ -10,6 +10,7 @@ Bug Fixes
   - WAD Comparator / Restored dynamic `View Selected Differences` context menu label when multiple comparison items are selected.
   - API Center / Fixed missing splash art on Sales skins whose store name includes extra spaces or differs from the game catalog.
   - Dialogs / Eliminated the brief white flash when opening or re-showing dark windows and progress dialogs on Windows.
+  - Monitor / Prevented duplicate PBE maintenance notifications when a scheduled maintenance reaches its start time.
 
 >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
 
