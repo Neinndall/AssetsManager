@@ -29,6 +29,7 @@ namespace AssetsManager.Services.Monitor
 
         private Dictionary<string, string> _assetPathMap;
         private Dictionary<string, string> _assetPathByContentId;
+        private Dictionary<int, string> _skinAssetPathById;
         private Dictionary<string, string> _displayNameByContentId;
         private readonly Dictionary<string, string> _localEndpoints;
         private readonly Dictionary<string, string> _remoteEndpoints;
@@ -57,14 +58,20 @@ namespace AssetsManager.Services.Monitor
             return PathUtils.NormalizeRiotIconPath(iconUrl);
         }
 
+        private void InitializeMetadataMaps()
+        {
+            _assetPathMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            _assetPathByContentId = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            _skinAssetPathById = new Dictionary<int, string>();
+            _displayNameByContentId = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        }
+
         private Task LoadMetadataMapsAsync()
         {
             // Pattern: Thread-safe one-time initialization task
             return _metadataLoadTask ??= Task.Run(async () =>
             {
-                _assetPathMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-                _assetPathByContentId = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-                _displayNameByContentId = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                InitializeMetadataMaps();
 
                 string lolDirectory = GetEffectiveGameDirectory();
                 if (string.IsNullOrEmpty(lolDirectory)) return;
@@ -94,23 +101,7 @@ namespace AssetsManager.Services.Monitor
                         if (jsonData == null) continue;
 
                         using var doc = JsonDocument.Parse(jsonData);
-                        JsonElement root = doc.RootElement;
-                        if (root.ValueKind == JsonValueKind.Object
-                            && root.TryGetProperty("LootItems", out var lootItems))
-                        {
-                            root = lootItems;
-                        }
-
-                        if (root.ValueKind == JsonValueKind.Array)
-                        {
-                            foreach (var item in root.EnumerateArray())
-                                AddEntryToMap(item, _assetPathMap, catalog.NameKey, catalog.PathKey);
-                        }
-                        else if (root.ValueKind == JsonValueKind.Object)
-                        {
-                            foreach (var property in root.EnumerateObject())
-                                AddEntryToMap(property.Value, _assetPathMap, catalog.NameKey, catalog.PathKey);
-                        }
+                        IndexCatalogJson(doc.RootElement, catalog);
                     }
                     catch (Exception ex)
                     {
@@ -121,15 +112,50 @@ namespace AssetsManager.Services.Monitor
             });
         }
 
-        private void AddEntryToMap(JsonElement element, Dictionary<string, string> map, string nameKey, string pathKey)
+        internal void IndexCatalogJson(JsonElement root, RiotCatalogDefinitions.CatalogInfo catalog)
         {
-            string name = element.TryGetProperty(nameKey, out var nameProp) ? nameProp.GetString() : null;
+            if (_assetPathMap == null)
+            {
+                InitializeMetadataMaps();
+            }
+
+            if (root.ValueKind == JsonValueKind.Object
+                && root.TryGetProperty("LootItems", out var lootItems))
+            {
+                root = lootItems;
+            }
+
+            bool indexSkinIds = ReferenceEquals(catalog, RiotCatalogDefinitions.SkinCatalog);
+            if (root.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var item in root.EnumerateArray())
+                    AddEntryToMap(item, _assetPathMap, catalog.NameKey, catalog.PathKey, indexSkinIds);
+            }
+            else if (root.ValueKind == JsonValueKind.Object)
+            {
+                foreach (var property in root.EnumerateObject())
+                    AddEntryToMap(property.Value, _assetPathMap, catalog.NameKey, catalog.PathKey, indexSkinIds);
+            }
+        }
+
+        private void AddEntryToMap(JsonElement element, Dictionary<string, string> map, string nameKey, string pathKey, bool indexSkinIds)
+        {
+            string name = element.TryGetProperty(nameKey, out var nameProp) ? nameProp.GetString()?.Trim() : null;
             string path = element.TryGetProperty(pathKey, out var pathProp) ? pathProp.GetString() : null;
             string contentId = element.TryGetProperty("contentId", out var cidProp) ? cidProp.GetString() : null;
 
             if (!string.IsNullOrEmpty(name) && !string.IsNullOrEmpty(path))
             {
                 map.TryAdd(name, path);
+            }
+
+            if (indexSkinIds
+                && !string.IsNullOrEmpty(path)
+                && element.TryGetProperty("id", out var idProp)
+                && idProp.TryGetInt32(out int skinId)
+                && skinId > 0)
+            {
+                _skinAssetPathById.TryAdd(skinId, path);
             }
 
             if (!string.IsNullOrEmpty(contentId))
@@ -143,9 +169,18 @@ namespace AssetsManager.Services.Monitor
             {
                 foreach (var chroma in chromasProp.EnumerateArray())
                 {
-                    string chromaName = chroma.TryGetProperty("name", out var cNameProp) ? cNameProp.GetString() : null;
+                    string chromaName = chroma.TryGetProperty("name", out var cNameProp) ? cNameProp.GetString()?.Trim() : null;
                     string chromaPath = chroma.TryGetProperty("chromaPath", out var cPathProp) ? cPathProp.GetString() : null;
                     string chromaContentId = chroma.TryGetProperty("contentId", out var cCidProp) ? cCidProp.GetString() : null;
+
+                    if (indexSkinIds
+                        && !string.IsNullOrEmpty(chromaPath)
+                        && chroma.TryGetProperty("id", out var cIdProp)
+                        && cIdProp.TryGetInt32(out int chromaId)
+                        && chromaId > 0)
+                    {
+                        _skinAssetPathById.TryAdd(chromaId, chromaPath);
+                    }
 
                     if (!string.IsNullOrEmpty(chromaContentId))
                     {
@@ -168,26 +203,36 @@ namespace AssetsManager.Services.Monitor
             }
         }
 
-        public async Task<string> GetMythicAssetPathAsync(string name, string contentId = null)
+        public async Task<string> GetMythicAssetPathAsync(string name, string contentId = null, int? skinId = null)
         {
-            if (string.IsNullOrEmpty(name) && string.IsNullOrEmpty(contentId)) return null;
+            if (string.IsNullOrWhiteSpace(name) && string.IsNullOrEmpty(contentId) && !skinId.HasValue) return null;
 
             await LoadMetadataMapsAsync();
+            return ResolveMetadataAssetPath(name, contentId, skinId);
+        }
+
+        internal string ResolveMetadataAssetPath(string name, string contentId = null, int? skinId = null)
+        {
+            if (_assetPathMap == null) return null;
 
             if (!string.IsNullOrEmpty(contentId) && _assetPathByContentId.TryGetValue(contentId, out var pathById))
                 return pathById;
 
-            if (string.IsNullOrEmpty(name)) return null;
+            if (skinId.HasValue && skinId.Value > 0 && _skinAssetPathById.TryGetValue(skinId.Value, out var pathBySkinId))
+                return pathBySkinId;
 
-            if (_assetPathMap.TryGetValue(name, out var path)) return path;
+            if (string.IsNullOrWhiteSpace(name)) return null;
 
-            string cleanedName = PathUtils.CleanRiotName(name);
-            if (cleanedName != name && _assetPathMap.TryGetValue(cleanedName, out var cleanedPath))
+            string trimmedName = name.Trim();
+            if (_assetPathMap.TryGetValue(trimmedName, out var path)) return path;
+
+            string cleanedName = PathUtils.CleanRiotName(trimmedName);
+            if (cleanedName != trimmedName && _assetPathMap.TryGetValue(cleanedName, out var cleanedPath))
                 return cleanedPath;
 
-            if (name.Contains('_'))
+            if (trimmedName.Contains('_'))
             {
-                string spacedName = name.Replace('_', ' ').Trim();
+                string spacedName = trimmedName.Replace('_', ' ').Trim();
                 if (_assetPathMap.TryGetValue(spacedName, out var spacedPath)) return spacedPath;
 
                 string cleanedSpaced = PathUtils.CleanRiotName(spacedName);

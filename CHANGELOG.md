@@ -6,6 +6,7 @@ Improvements
 Bug Fixes
   - Diff Viewer / Restored automatic jump to the first difference and visible text caret focus when opening or navigating a text or JSON comparison, and prevented scrolling past the end of the document into empty space.
   - WAD Comparator / Restored dynamic `View Selected Differences` context menu label when multiple comparison items are selected.
+  - API Center / Fixed missing splash art on Sales skins whose store name includes extra spaces or differs from the game catalog.
 
 >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
 
