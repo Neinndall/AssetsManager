@@ -54,6 +54,7 @@ namespace AssetsManager
                 }
 
                 SingleInstance.SetCurrentProcessExplicitAppUserModelID(SingleInstance.AppId);
+                Win32DarkWindowHelper.RegisterGlobalHook();
 
                 var serviceCollection = new ServiceCollection();
                 ConfigureServices(serviceCollection);
