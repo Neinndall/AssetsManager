@@ -16,6 +16,9 @@ namespace AssetsManager.Views.Models.Monitor
 
     public class CatalogItem : INotifyPropertyChanged
     {
+        [JsonPropertyName("itemId")]
+        public int ItemId { get; set; }
+
         [JsonPropertyName("inventoryType")]
         public string InventoryType { get; set; }
 
@@ -31,8 +34,14 @@ namespace AssetsManager.Views.Models.Monitor
         [JsonPropertyName("ip")]
         public int? Ip { get; set; }
 
+        private string _name;
+
         [JsonPropertyName("name")]
-        public string Name { get; set; }
+        public string Name
+        {
+            get => _name;
+            set => _name = value?.Trim();
+        }
 
         [JsonPropertyName("sale")]
         public SaleInfo Sale { get; set; }

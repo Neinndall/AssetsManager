@@ -10,6 +10,8 @@ namespace AssetsManager.Views.Dialogs.Controls
 {
     public sealed class DiffMinimapControl : Control
     {
+        internal readonly record struct MinimapSpan(int StartLine, int LineCount, ChangeType Type);
+
         private static readonly IBrush BgBrush = new SolidColorBrush(Color.Parse("#0A0E14"));
         private static readonly IBrush DividerBrush = new SolidColorBrush(Color.Parse("#1C2433"));
         private static readonly IBrush AddedBrush = new SolidColorBrush(Color.Parse("#00E676"));
@@ -18,9 +20,13 @@ namespace AssetsManager.Views.Dialogs.Controls
         private static readonly IBrush ViewportFill = new SolidColorBrush(Color.Parse("#2B5C85FF"));
         private static readonly Pen ViewportPen = new(new SolidColorBrush(Color.Parse("#CC5C85FF")), 1);
 
-        private DiffPaneModel _oldPane;
-        private DiffPaneModel _newPane;
-        private IList<DiffPiece> _unifiedLines;
+        private IReadOnlyList<MinimapSpan> _oldSpans;
+        private IReadOnlyList<MinimapSpan> _newSpans;
+        private IReadOnlyList<MinimapSpan> _unifiedSpans;
+        private int _oldTotalLines;
+        private int _newTotalLines;
+        private int _unifiedTotalLines;
+        private bool _isUnifiedMode;
         private bool _isInitialComparison;
         private double _viewportTopRatio;
         private double _viewportHeightRatio = 0.1;
@@ -35,26 +41,94 @@ namespace AssetsManager.Views.Dialogs.Controls
 
         public void SetDiffModel(SideBySideDiffModel model, bool isInitialComparison)
         {
-            _oldPane = model?.OldText;
-            _newPane = model?.NewText;
-            _unifiedLines = null;
+            var oldLines = model?.OldText?.Lines;
+            var newLines = model?.NewText?.Lines;
+            SetPrecomputedSideBySideSpans(
+                isInitialComparison ? Array.Empty<MinimapSpan>() : BuildSpans(oldLines),
+                oldLines?.Count ?? 0,
+                isInitialComparison ? Array.Empty<MinimapSpan>() : BuildSpans(newLines),
+                newLines?.Count ?? 0,
+                isInitialComparison);
+        }
+
+        internal void SetPrecomputedSideBySideSpans(
+            IReadOnlyList<MinimapSpan> oldSpans,
+            int oldTotalLines,
+            IReadOnlyList<MinimapSpan> newSpans,
+            int newTotalLines,
+            bool isInitialComparison)
+        {
+            _oldSpans = oldSpans;
+            _oldTotalLines = oldTotalLines;
+            _newSpans = newSpans;
+            _newTotalLines = newTotalLines;
+            _unifiedSpans = null;
+            _unifiedTotalLines = 0;
+            _isUnifiedMode = false;
             _isInitialComparison = isInitialComparison;
             InvalidateVisual();
         }
 
         public void SetUnifiedLines(IList<DiffPiece> lines, bool isInitialComparison)
         {
-            _oldPane = null;
-            _newPane = null;
-            _unifiedLines = lines;
+            SetPrecomputedUnifiedSpans(
+                isInitialComparison ? Array.Empty<MinimapSpan>() : BuildSpans(lines),
+                lines?.Count ?? 0,
+                isInitialComparison);
+        }
+
+        internal void SetPrecomputedUnifiedSpans(
+            IReadOnlyList<MinimapSpan> unifiedSpans,
+            int totalLines,
+            bool isInitialComparison)
+        {
+            _oldSpans = null;
+            _oldTotalLines = 0;
+            _newSpans = null;
+            _newTotalLines = 0;
+            _unifiedSpans = unifiedSpans;
+            _unifiedTotalLines = totalLines;
+            _isUnifiedMode = true;
             _isInitialComparison = isInitialComparison;
             InvalidateVisual();
         }
 
+        internal static List<MinimapSpan> BuildSpans(IList<DiffPiece> lines)
+        {
+            var spans = new List<MinimapSpan>();
+            if (lines == null || lines.Count == 0) return spans;
+
+            int i = 0;
+            int count = lines.Count;
+            while (i < count)
+            {
+                var type = lines[i].Type;
+                if (type == ChangeType.Unchanged || type == ChangeType.Imaginary)
+                {
+                    i++;
+                    continue;
+                }
+
+                int start = i;
+                while (i < count && lines[i].Type == type) i++;
+                spans.Add(new MinimapSpan(start, i - start, type));
+            }
+
+            return spans;
+        }
+
         public void UpdateViewport(double topRatio, double heightRatio)
         {
-            _viewportTopRatio = Math.Clamp(topRatio, 0, 1);
-            _viewportHeightRatio = Math.Clamp(heightRatio, 0.02, 1);
+            double clampedTop = Math.Clamp(topRatio, 0, 1);
+            double clampedHeight = Math.Clamp(heightRatio, 0.02, 1);
+            if (Math.Abs(_viewportTopRatio - clampedTop) < 0.0001 &&
+                Math.Abs(_viewportHeightRatio - clampedHeight) < 0.0001)
+            {
+                return;
+            }
+
+            _viewportTopRatio = clampedTop;
+            _viewportHeightRatio = clampedHeight;
             InvalidateVisual();
         }
 
@@ -66,11 +140,11 @@ namespace AssetsManager.Views.Dialogs.Controls
 
             context.FillRectangle(BgBrush, new Rect(0, 0, bounds.Width, bounds.Height));
 
-            if (_unifiedLines != null)
+            if (_isUnifiedMode)
             {
                 if (!_isInitialComparison)
                 {
-                    DrawPaneMarkers(context, _unifiedLines, 2, bounds.Width - 4, bounds.Height);
+                    DrawSpans(context, _unifiedSpans, _unifiedTotalLines, 2, bounds.Width - 4, bounds.Height);
                 }
             }
             else
@@ -80,8 +154,8 @@ namespace AssetsManager.Views.Dialogs.Controls
 
                 if (!_isInitialComparison)
                 {
-                    DrawPaneMarkers(context, _oldPane?.Lines, 2, halfW - 4, bounds.Height);
-                    DrawPaneMarkers(context, _newPane?.Lines, halfW + 2, halfW - 4, bounds.Height);
+                    DrawSpans(context, _oldSpans, _oldTotalLines, 2, halfW - 4, bounds.Height);
+                    DrawSpans(context, _newSpans, _newTotalLines, halfW + 2, halfW - 4, bounds.Height);
                 }
             }
 
@@ -95,38 +169,45 @@ namespace AssetsManager.Views.Dialogs.Controls
             context.DrawRectangle(ViewportPen, vpRect);
         }
 
-        private static void DrawPaneMarkers(DrawingContext ctx, IList<DiffPiece> lines, double x, double width, double height)
+        private static void DrawSpans(
+            DrawingContext ctx,
+            IReadOnlyList<MinimapSpan> spans,
+            int totalLines,
+            double x,
+            double width,
+            double height)
         {
-            if (lines == null || lines.Count == 0 || width <= 0) return;
-            double ratio = height / lines.Count;
+            if (spans == null || spans.Count == 0 || totalLines <= 0 || width <= 0) return;
 
-            int i = 0;
-            while (i < lines.Count)
+            double ratio = height / totalLines;
+            double lastY = -10;
+            double lastBottom = -10;
+            ChangeType lastType = ChangeType.Unchanged;
+
+            for (int i = 0; i < spans.Count; i++)
             {
-                var type = lines[i].Type;
-                if (type == ChangeType.Unchanged || type == ChangeType.Imaginary)
-                {
-                    i++;
-                    continue;
-                }
-
-                int start = i;
-                while (i < lines.Count && lines[i].Type == type) i++;
-
-                IBrush brush = type switch
+                var span = spans[i];
+                IBrush brush = span.Type switch
                 {
                     ChangeType.Inserted => AddedBrush,
                     ChangeType.Deleted => RemovedBrush,
                     ChangeType.Modified => ModifiedBrush,
                     _ => null
                 };
+                if (brush == null) continue;
 
-                if (brush != null)
-                {
-                    double y = start * ratio;
-                    double h = Math.Max(1.5, (i - start) * ratio);
-                    ctx.FillRectangle(brush, new Rect(x, y, width, h));
-                }
+                double y = span.StartLine * ratio;
+                double h = Math.Max(1.5, span.LineCount * ratio);
+                double bottom = y + h;
+
+                // Coalesce sub-pixel spans of the same change type on large files (e.g. map11.bin).
+                if (span.Type == lastType && y >= lastY && bottom <= lastBottom)
+                    continue;
+
+                ctx.FillRectangle(brush, new Rect(x, y, width, h));
+                lastY = y;
+                lastBottom = bottom;
+                lastType = span.Type;
             }
         }
 

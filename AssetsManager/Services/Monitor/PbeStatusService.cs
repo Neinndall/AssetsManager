@@ -55,16 +55,7 @@ namespace AssetsManager.Services.Monitor
                     _appSettings.LastPbeStatusMessage = conciseStatus;
                     AppSettings.SaveSettings(_appSettings);
 
-                    // If maintenance ended, send specific notification.
-                    if (conciseStatus == "ONLINE" && previousConciseStatus != "ONLINE")
-                    {
-                        notificationMessage = "PBE Status: Maintenance ended.";
-                    }
-                    // If maintenance just started or changed, send the full message.
-                    else if (conciseStatus != "ONLINE")
-                    {
-                        notificationMessage = fullStatus;
-                    }
+                    notificationMessage = ResolveNotificationMessage(previousConciseStatus, conciseStatus, fullStatus);
                 }
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -88,7 +79,7 @@ namespace AssetsManager.Services.Monitor
             return notificationMessage;
         }
 
-        private string ExtractStatus(string jsonContent)
+        internal string ExtractStatus(string jsonContent)
         {
             try
             {
@@ -198,7 +189,7 @@ namespace AssetsManager.Services.Monitor
             }
         }
 
-        private string ExtractConciseStatus(string jsonContent)
+        internal string ExtractConciseStatus(string jsonContent, DateTimeOffset? now = null)
         {
             try
             {
@@ -270,7 +261,7 @@ namespace AssetsManager.Services.Monitor
                         else if (unit.StartsWith("minute")) duration = TimeSpan.FromMinutes(durationValue);
                     }
 
-                    return FormatMaintenanceConciseStatus(maintenanceStartTime, DateTimeOffset.Now);
+                    return FormatMaintenanceConciseStatus(maintenanceStartTime, now ?? DateTimeOffset.Now);
                 }
 
                 return "ONLINE";
@@ -288,6 +279,33 @@ namespace AssetsManager.Services.Monitor
             return maintenanceStartTime > now
                 ? $"Maintenance starts at {localStart:HH:mm}"
                 : $"Maintenance started at {localStart:HH:mm}";
+        }
+
+        internal static string ResolveNotificationMessage(string previousConciseStatus, string currentConciseStatus, string fullStatus)
+        {
+            if (currentConciseStatus == previousConciseStatus)
+                return null;
+
+            if (currentConciseStatus == "ONLINE" && previousConciseStatus != "ONLINE")
+                return "PBE Status: Maintenance ended.";
+
+            if (currentConciseStatus != "ONLINE" && !IsSameMaintenanceTransition(previousConciseStatus, currentConciseStatus))
+                return fullStatus;
+
+            return null;
+        }
+
+        internal static bool IsSameMaintenanceTransition(string previousConciseStatus, string currentConciseStatus)
+        {
+            const string startsPrefix = "Maintenance starts at ";
+            const string startedPrefix = "Maintenance started at ";
+
+            return previousConciseStatus != null
+                && currentConciseStatus != null
+                && previousConciseStatus.StartsWith(startsPrefix, StringComparison.Ordinal)
+                && currentConciseStatus.StartsWith(startedPrefix, StringComparison.Ordinal)
+                && previousConciseStatus.AsSpan(startsPrefix.Length)
+                    .SequenceEqual(currentConciseStatus.AsSpan(startedPrefix.Length));
         }
     }
 }

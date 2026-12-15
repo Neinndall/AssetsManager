@@ -148,11 +148,15 @@
                     </Grid>
                   </Border>
 
-                  <!-- Title & ID -->
-                  <StackPanel Spacing="2">
-                    <TextBlock Text="{Binding DisplayName}" FontSize="12.5" FontWeight="SemiBold" Foreground="#F1F5F9" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Url}" />
-                    <TextBlock Text="{Binding AssetId, StringFormat='ID #{0}'}" FontSize="10.5" Foreground="#64748B" />
-                  </StackPanel>
+                  <!-- Title -->
+                  <TextBlock Text="{Binding DisplayName}"
+                             FontSize="12.5"
+                             FontWeight="SemiBold"
+                             Foreground="#F1F5F9"
+                             HorizontalAlignment="Center"
+                             TextAlignment="Center"
+                             TextTrimming="CharacterEllipsis"
+                             ToolTip.Tip="{Binding Url}" />
 
                   <!-- Actions -->
                   <Grid ColumnDefinitions="Auto,*,Auto">
@@ -165,8 +169,8 @@
                         <TextBlock Text="Save" FontSize="11" VerticalAlignment="Center" />
                       </StackPanel>
                     </Button>
-                    <Button Grid.Column="2" Classes="ghost" Tag="{Binding}" Click="RemoveAsset_Click" Padding="6,5" ToolTip.Tip="Remove asset">
-                      <icons:MaterialIcon Kind="Close" Width="14" Height="14" Foreground="#F87171" />
+                    <Button Grid.Column="2" Classes="subtle" Tag="{Binding}" Click="RemoveAsset_Click" Padding="7,5" ToolTip.Tip="Remove asset">
+                      <icons:MaterialIcon Kind="TrashCanOutline" Width="13" Height="13" Foreground="#F87171" />
                     </Button>
                   </Grid>
                 </StackPanel>

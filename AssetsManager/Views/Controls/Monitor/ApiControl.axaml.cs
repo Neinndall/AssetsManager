@@ -541,9 +541,10 @@ namespace AssetsManager.Views.Controls.Monitor
                             _ => null
                         };
                         string contentId = item is MythicShopModel mythicItem ? mythicItem.ItemId : null;
-                        if (string.IsNullOrEmpty(name) && string.IsNullOrEmpty(contentId)) continue;
+                        int? skinId = item is CatalogItem catalogItem && catalogItem.ItemId > 0 ? catalogItem.ItemId : null;
+                        if (string.IsNullOrEmpty(name) && string.IsNullOrEmpty(contentId) && !skinId.HasValue) continue;
 
-                        var assetPath = await RiotApiService.GetMythicAssetPathAsync(name, contentId);
+                        var assetPath = await RiotApiService.GetMythicAssetPathAsync(name, contentId, skinId);
                         string resolvedName = !string.IsNullOrEmpty(contentId) && name != null && name.Contains('_')
                             ? RiotApiService.TryGetDisplayNameByContentId(contentId)
                             : null;

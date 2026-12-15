@@ -1,3 +1,6 @@
+using System;
+using System.IO;
+using System.Xml.Linq;
 using AssetsManager.Views.Controls.Monitor;
 using AssetsManager.Views.Models.Monitor;
 using Xunit;
@@ -56,6 +59,40 @@ namespace AssetsManager.Tests.xUnit.Views
             Assert.False(ApiControl.IsActiveRpSkinSale(chroma));
             Assert.False(ApiControl.IsActiveRpSkinSale(zeroDiscount));
             Assert.False(ApiControl.IsActiveRpSkinSale(null));
+        }
+
+        [Fact]
+        public void OffScreenPngExportTemplatesUseVectorPathsInsteadOfMaterialIcon()
+        {
+            string dir = AppContext.BaseDirectory;
+            string xamlPath = null;
+            for (int i = 0; i < 8 && !string.IsNullOrEmpty(dir); i++)
+            {
+                string candidate = Path.Combine(dir, "AssetsManager", "Views", "Controls", "Monitor", "ApiControl.axaml");
+                if (File.Exists(candidate)) { xamlPath = candidate; break; }
+                dir = Path.GetDirectoryName(dir);
+            }
+
+            Assert.NotNull(xamlPath);
+            var doc = XDocument.Load(xamlPath);
+            XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
+
+            foreach (string key in new[] { "SalesCardExportTemplate", "MythicCardExportTemplate", "PassCardExportTemplate" })
+            {
+                XElement template = null;
+                foreach (var el in doc.Descendants())
+                {
+                    if (el.Name.LocalName == "DataTemplate" && el.Attribute(x + "Key")?.Value == key)
+                    {
+                        template = el;
+                        break;
+                    }
+                }
+
+                Assert.NotNull(template);
+                Assert.DoesNotContain(template.Descendants(), d => d.Name.LocalName == "MaterialIcon");
+                Assert.Contains(template.Descendants(), d => d.Name.LocalName == "Path");
+            }
         }
     }
 }

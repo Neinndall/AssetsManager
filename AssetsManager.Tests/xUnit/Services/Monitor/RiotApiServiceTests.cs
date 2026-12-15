@@ -109,6 +109,47 @@ public sealed class RiotApiServiceTests
         Assert.Equal("Ended", passes[2].GetStatusLabel(now));
     }
 
+    [Fact]
+    public void ResolvesSkinAssetPathWithWhitespaceOrSkinId()
+    {
+        using var bridge = new AssetsManagerTestBridge();
+        using var client = new HttpClient(new ConfigHandler("null", allowRequest: false));
+        var service = CreateService(client, bridge);
+
+        using var skinsDoc = JsonDocument.Parse("""
+            {
+              "30035": {
+                "id": 30035,
+                "name": "Arcana Karthus",
+                "splashPath": "/lol-game-data/assets/ASSETS/Characters/Karthus/Skins/Skin35/Images/karthus_splash_centered_35.jpg"
+              }
+            }
+            """);
+        service.IndexCatalogJson(skinsDoc.RootElement, RiotCatalogDefinitions.SkinCatalog);
+
+        const string expectedPath = "/lol-game-data/assets/ASSETS/Characters/Karthus/Skins/Skin35/Images/karthus_splash_centered_35.jpg";
+        Assert.Equal(expectedPath, service.ResolveMetadataAssetPath(" Arcana Karthus"));
+        Assert.Equal(expectedPath, service.ResolveMetadataAssetPath("Arcana Karthus "));
+        Assert.Equal(expectedPath, service.ResolveMetadataAssetPath("Unmatched Store Name", skinId: 30035));
+        Assert.Equal("Arcana Karthus", PathUtils.CleanRiotName(" Arcana Karthus "));
+    }
+
+    [Fact]
+    public void CatalogItemDeserializesItemIdAndTrimsName()
+    {
+        var item = JsonSerializer.Deserialize<CatalogItem>("""
+            {
+              "itemId": 30035,
+              "inventoryType": "CHAMPION_SKIN",
+              "name": " Arcana Karthus"
+            }
+            """);
+
+        Assert.NotNull(item);
+        Assert.Equal(30035, item.ItemId);
+        Assert.Equal("Arcana Karthus", item.Name);
+    }
+
     private static RiotApiService CreateService(HttpClient client, AssetsManagerTestBridge bridge)
     {
         var settings = new AppSettings();

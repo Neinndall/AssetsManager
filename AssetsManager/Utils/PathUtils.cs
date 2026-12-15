@@ -55,7 +55,7 @@ namespace AssetsManager.Utils
         /// </summary>
         public static string CleanRiotName(string name)
         {
-            if (string.IsNullOrEmpty(name)) return string.Empty;
+            if (string.IsNullOrWhiteSpace(name)) return string.Empty;
 
             int bracketIndex = name.IndexOf('(');
             if (bracketIndex > 0)
@@ -63,7 +63,7 @@ namespace AssetsManager.Utils
                 return name.Substring(0, bracketIndex).Trim();
             }
 
-            return name;
+            return name.Trim();
         }
 
         /// <summary>

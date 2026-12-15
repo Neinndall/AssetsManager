@@ -9,6 +9,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using AvaloniaEdit;
@@ -30,10 +31,15 @@ namespace AssetsManager.Views.Dialogs
         private static readonly IDiffer DifferEngine = new Differ();
         private static IHighlightingDefinition _jsonHighlighting;
 
+        private static readonly IBrush CaretBrush = new SolidColorBrush(Color.Parse("#38BDF8"));
+
         private readonly JsonFormatterService _jsonFormatterService = new();
         private SideBySideDiffModel _originalDiffModel;
         private DiffPaneModel _unifiedModel;
-        private readonly List<int> _diffLines = new();
+        private List<int> _diffLines = new();
+        private ScrollViewer _oldScrollViewer;
+        private ScrollViewer _newScrollViewer;
+        private ScrollViewer _unifiedScrollViewer;
 
         private string _oldText = string.Empty;
         private string _newText = string.Empty;
@@ -41,6 +47,9 @@ namespace AssetsManager.Views.Dialogs
         private bool _isInitialComparison;
         private bool _isSyncing;
         private int _lastAbsoluteLine = 1;
+        private bool _hasPendingRestore;
+        private int? _pendingRestoreLine;
+        private double? _pendingRestorePercentage;
 
         private List<(string oldText, string newText, string oldPath, string newPath)> _batchItems;
         private int _batchIndex;
@@ -52,6 +61,8 @@ namespace AssetsManager.Views.Dialogs
             HookEditorEvents();
             DiffMinimap.ScrollPercentageRequested += ScrollToPercentage;
             KeyDown += JsonDiffWindow_KeyDown;
+            Opened += JsonDiffWindow_Opened;
+            LayoutUpdated += JsonDiffWindow_LayoutUpdated;
             Closed += (_, _) => Cleanup();
         }
 
@@ -102,26 +113,24 @@ namespace AssetsManager.Views.Dialogs
             _isInitialComparison = string.IsNullOrEmpty(_oldText) && !string.IsNullOrEmpty(_newText);
             InitialComparisonOverlay.IsVisible = _isInitialComparison;
 
-            var model = await Task.Run(() =>
+            var (model, ins, del, mod) = await Task.Run(() =>
             {
-                if (_isInitialComparison) return (SideBySideDiffModel)null;
-                return new SideBySideDiffBuilder(DifferEngine).BuildDiffModel(_oldText, _newText, false);
+                if (_isInitialComparison) return ((SideBySideDiffModel)null, 0, 0, 0);
+                var built = new SideBySideDiffBuilder(DifferEngine).BuildDiffModel(_oldText, _newText, false);
+                var counts = ComputeInsightCounts(built);
+                return (built, counts.Insertions, counts.Deletions, counts.Modifications);
             });
 
             _originalDiffModel = model;
-            UpdateInsightCounts(model);
+            TxtInsertionsCount.Text = ins.ToString();
+            TxtDeletionsCount.Text = del.ToString();
+            TxtModificationsCount.Text = mod.ToString();
             await UpdateDiffViewAsync(percentageToRestore: null, explicitLine: null);
         }
 
-        private void UpdateInsightCounts(SideBySideDiffModel model)
+        internal static (int Insertions, int Deletions, int Modifications) ComputeInsightCounts(SideBySideDiffModel model)
         {
-            if (model == null || _isInitialComparison)
-            {
-                TxtInsertionsCount.Text = "0";
-                TxtDeletionsCount.Text = "0";
-                TxtModificationsCount.Text = "0";
-                return;
-            }
+            if (model == null) return (0, 0, 0);
 
             int ins = 0, del = 0, oldMod = 0, newMod = 0;
             foreach (var line in model.NewText.Lines)
@@ -135,9 +144,7 @@ namespace AssetsManager.Views.Dialogs
                 else if (line.Type == ChangeType.Modified) oldMod++;
             }
 
-            TxtInsertionsCount.Text = ins.ToString();
-            TxtDeletionsCount.Text = del.ToString();
-            TxtModificationsCount.Text = Math.Max(oldMod, newMod).ToString();
+            return (ins, del, Math.Max(oldMod, newMod));
         }
 
         private async Task UpdateDiffViewAsync(double? percentageToRestore, int? explicitLine)
@@ -150,101 +157,127 @@ namespace AssetsManager.Views.Dialogs
 
         private async Task RenderSideBySideViewAsync(double? percentageToRestore, int? explicitLine)
         {
-            if (_originalDiffModel == null)
-            {
-                _originalDiffModel = await Task.Run(() => new SideBySideDiffBuilder(DifferEngine).BuildDiffModel(_oldText, _newText, false));
-            }
-
-            bool hideUnchanged = BtnHideUnchanged.IsChecked == true;
-            var modelToShow = hideUnchanged ? FilterSideBySideModel(_originalDiffModel) : _originalDiffModel;
-
-            var (normalizedOld, normalizedNew) = await Task.Run(() =>
-            {
-                string[] oldArr = _oldText.Split(new[] { "\r\n", "\r", "\n" }, StringSplitOptions.None);
-                string[] newArr = _newText.Split(new[] { "\r\n", "\r", "\n" }, StringSplitOptions.None);
-                return (
-                    _jsonFormatterService.NormalizeTextForAlignment(modelToShow.OldText, oldArr),
-                    _jsonFormatterService.NormalizeTextForAlignment(modelToShow.NewText, newArr)
-                );
-            });
-
-            OldEditor.Document = new TextDocument(normalizedOld);
-            NewEditor.Document = new TextDocument(normalizedNew);
-
-            ApplySideBySideHighlighting(modelToShow);
-            RebuildDiffLines(modelToShow, null);
-            DiffMinimap.SetDiffModel(modelToShow, _isInitialComparison);
-
-            Dispatcher.UIThread.Post(() =>
-            {
-                RestorePosition(explicitLine, percentageToRestore);
-                UpdateMinimapViewport();
-            }, DispatcherPriority.Loaded);
-        }
-
-        private async Task RenderInlineViewAsync(double? percentageToRestore, int? explicitLine)
-        {
-            if (_unifiedModel == null)
-            {
-                _unifiedModel = await Task.Run(() => new InlineDiffBuilder(DifferEngine).BuildDiffModel(_oldText, _newText));
-            }
-
             bool hideUnchanged = BtnHideUnchanged.IsChecked == true;
             bool showIns = BtnFilterIns.IsChecked == true;
             bool showDel = BtnFilterDel.IsChecked == true;
             bool showMod = BtnFilterMod.IsChecked == true;
+            bool isInitial = _isInitialComparison;
+            var existingModel = _originalDiffModel;
+            string oldText = _oldText;
+            string newText = _newText;
 
-            var linesToShow = hideUnchanged
-                ? _unifiedModel.Lines.Where(l =>
-                {
-                    if (l.Type == ChangeType.Unchanged) return false;
-                    if (l.Type == ChangeType.Inserted && !showIns) return false;
-                    if (l.Type == ChangeType.Deleted && !showDel) return false;
-                    if (l.Type == ChangeType.Modified && !showMod) return false;
-                    return true;
-                }).ToList()
-                : _unifiedModel.Lines;
-
-            string combined = string.Join(Environment.NewLine, linesToShow.Select(l => l.Text ?? string.Empty));
-            UnifiedEditor.Document = new TextDocument(combined);
-            UnifiedEditor.TextArea.TextView.BackgroundRenderers.Clear();
-            if (!_isInitialComparison)
+            var prepared = await Task.Run(() =>
             {
-                UnifiedEditor.TextArea.TextView.BackgroundRenderers.Add(new AvaloniaUnifiedDiffBackgroundRenderer(linesToShow));
-            }
+                var baseModel = existingModel ?? new SideBySideDiffBuilder(DifferEngine).BuildDiffModel(oldText, newText, false);
+                var modelToShow = hideUnchanged ? FilterSideBySideModel(baseModel, showIns, showDel, showMod) : baseModel;
+                string[] oldArr = oldText.Split(new[] { "\r\n", "\r", "\n" }, StringSplitOptions.None);
+                string[] newArr = newText.Split(new[] { "\r\n", "\r", "\n" }, StringSplitOptions.None);
+                string normalizedOld = _jsonFormatterService.NormalizeTextForAlignment(modelToShow.OldText, oldArr);
+                string normalizedNew = _jsonFormatterService.NormalizeTextForAlignment(modelToShow.NewText, newArr);
+                var diffLines = ComputeDiffLines(modelToShow, null, isInitial);
+                var oldSpans = isInitial ? new List<DiffMinimapControl.MinimapSpan>() : DiffMinimapControl.BuildSpans(modelToShow.OldText.Lines);
+                var newSpans = isInitial ? new List<DiffMinimapControl.MinimapSpan>() : DiffMinimapControl.BuildSpans(modelToShow.NewText.Lines);
+                return (baseModel, modelToShow, normalizedOld, normalizedNew, diffLines, oldSpans, newSpans);
+            });
 
-            RebuildDiffLines(null, linesToShow);
-            DiffMinimap.SetUnifiedLines(linesToShow, _isInitialComparison);
+            _originalDiffModel = prepared.baseModel;
+            _diffLines = prepared.diffLines;
 
-            Dispatcher.UIThread.Post(() =>
+            OldEditor.Document = new TextDocument(prepared.normalizedOld);
+            NewEditor.Document = new TextDocument(prepared.normalizedNew);
+
+            ApplySideBySideHighlighting(prepared.modelToShow);
+            DiffMinimap.SetPrecomputedSideBySideSpans(
+                prepared.oldSpans,
+                prepared.modelToShow.OldText.Lines.Count,
+                prepared.newSpans,
+                prepared.modelToShow.NewText.Lines.Count,
+                isInitial);
+
+            ScheduleRestorePosition(explicitLine, percentageToRestore);
+        }
+
+        private async Task RenderInlineViewAsync(double? percentageToRestore, int? explicitLine)
+        {
+            bool hideUnchanged = BtnHideUnchanged.IsChecked == true;
+            bool showIns = BtnFilterIns.IsChecked == true;
+            bool showDel = BtnFilterDel.IsChecked == true;
+            bool showMod = BtnFilterMod.IsChecked == true;
+            bool isInitial = _isInitialComparison;
+            var existingUnified = _unifiedModel;
+            string oldText = _oldText;
+            string newText = _newText;
+
+            var prepared = await Task.Run(() =>
             {
-                RestorePosition(explicitLine, percentageToRestore);
-                UpdateMinimapViewport();
-            }, DispatcherPriority.Loaded);
+                var baseUnified = existingUnified ?? new InlineDiffBuilder(DifferEngine).BuildDiffModel(oldText, newText);
+                var linesToShow = hideUnchanged
+                    ? baseUnified.Lines.Where(l =>
+                    {
+                        if (l.Type == ChangeType.Unchanged) return false;
+                        if (l.Type == ChangeType.Inserted && !showIns) return false;
+                        if (l.Type == ChangeType.Deleted && !showDel) return false;
+                        if (l.Type == ChangeType.Modified && !showMod) return false;
+                        return true;
+                    }).ToList()
+                    : baseUnified.Lines;
+
+                string combined = string.Join(Environment.NewLine, linesToShow.Select(l => l.Text ?? string.Empty));
+                var diffLines = ComputeDiffLines(null, linesToShow, isInitial);
+                var spans = isInitial ? new List<DiffMinimapControl.MinimapSpan>() : DiffMinimapControl.BuildSpans(linesToShow);
+                return (baseUnified, linesToShow, combined, diffLines, spans);
+            });
+
+            _unifiedModel = prepared.baseUnified;
+            _diffLines = prepared.diffLines;
+
+            UnifiedEditor.Document = new TextDocument(prepared.combined);
+            ReplaceDiffBackgroundRenderer(
+                UnifiedEditor.TextArea.TextView.BackgroundRenderers,
+                isInitial ? null : new AvaloniaUnifiedDiffBackgroundRenderer(prepared.linesToShow));
+            UnifiedEditor.TextArea.TextView.InvalidateLayer(KnownLayer.Background);
+
+            DiffMinimap.SetPrecomputedUnifiedSpans(prepared.spans, prepared.linesToShow.Count, isInitial);
+
+            ScheduleRestorePosition(explicitLine, percentageToRestore);
         }
 
         private void ApplySideBySideHighlighting(SideBySideDiffModel model)
         {
             bool wordLevel = BtnWordLevel.IsChecked == true;
-            OldEditor.TextArea.TextView.BackgroundRenderers.Clear();
-            NewEditor.TextArea.TextView.BackgroundRenderers.Clear();
-
-            OldEditor.TextArea.TextView.BackgroundRenderers.Add(new AvaloniaDiffBackgroundRenderer(model, wordLevel, isOldEditor: true));
-            if (!_isInitialComparison)
-            {
-                NewEditor.TextArea.TextView.BackgroundRenderers.Add(new AvaloniaDiffBackgroundRenderer(model, wordLevel, isOldEditor: false));
-            }
+            ReplaceDiffBackgroundRenderer(
+                OldEditor.TextArea.TextView.BackgroundRenderers,
+                new AvaloniaDiffBackgroundRenderer(model, wordLevel, isOldEditor: true));
+            ReplaceDiffBackgroundRenderer(
+                NewEditor.TextArea.TextView.BackgroundRenderers,
+                _isInitialComparison ? null : new AvaloniaDiffBackgroundRenderer(model, wordLevel, isOldEditor: false));
 
             OldEditor.TextArea.TextView.InvalidateLayer(KnownLayer.Background);
             NewEditor.TextArea.TextView.InvalidateLayer(KnownLayer.Background);
         }
 
-        private SideBySideDiffModel FilterSideBySideModel(SideBySideDiffModel original)
+        // Preserve AvaloniaEdit's built-in renderers (e.g. CurrentLineHighlightRenderer) and draw diff fills underneath them.
+        internal static void ReplaceDiffBackgroundRenderer(IList<IBackgroundRenderer> renderers, IBackgroundRenderer nextDiffRenderer)
         {
-            bool showIns = BtnFilterIns.IsChecked == true;
-            bool showDel = BtnFilterDel.IsChecked == true;
-            bool showMod = BtnFilterMod.IsChecked == true;
+            for (int i = renderers.Count - 1; i >= 0; i--)
+            {
+                if (renderers[i] is AvaloniaDiffBackgroundRenderer or AvaloniaUnifiedDiffBackgroundRenderer)
+                {
+                    renderers.RemoveAt(i);
+                }
+            }
 
+            if (nextDiffRenderer != null)
+            {
+                renderers.Insert(0, nextDiffRenderer);
+            }
+        }
+
+        private SideBySideDiffModel FilterSideBySideModel(SideBySideDiffModel original)
+            => FilterSideBySideModel(original, BtnFilterIns.IsChecked == true, BtnFilterDel.IsChecked == true, BtnFilterMod.IsChecked == true);
+
+        internal static SideBySideDiffModel FilterSideBySideModel(SideBySideDiffModel original, bool showIns, bool showDel, bool showMod)
+        {
             var filtered = new SideBySideDiffModel();
             int count = Math.Min(original.OldText.Lines.Count, original.NewText.Lines.Count);
             for (int i = 0; i < count; i++)
@@ -267,15 +300,19 @@ namespace AssetsManager.Views.Dialogs
             return filtered;
         }
 
-        private void RebuildDiffLines(SideBySideDiffModel sbsModel, IList<DiffPiece> unifiedLines)
+        internal static List<int> ComputeDiffLines(SideBySideDiffModel sbsModel, IList<DiffPiece> unifiedLines, bool isInitialComparison)
         {
-            _diffLines.Clear();
-            if (_isInitialComparison) return;
+            var result = new List<int>();
+            if (isInitialComparison) return result;
 
             var lines = sbsModel?.NewText.Lines ?? unifiedLines;
-            if (lines == null) return;
+            if (lines == null) return result;
 
-            for (int i = 0; i < lines.Count; i++)
+            int count = sbsModel != null
+                ? Math.Min(sbsModel.OldText.Lines.Count, sbsModel.NewText.Lines.Count)
+                : lines.Count;
+
+            for (int i = 0; i < count; i++)
             {
                 bool isChange = sbsModel != null
                     ? (sbsModel.OldText.Lines[i].Type != ChangeType.Unchanged && sbsModel.OldText.Lines[i].Type != ChangeType.Imaginary) ||
@@ -287,24 +324,134 @@ namespace AssetsManager.Views.Dialogs
                     bool isStart = i == 0 || (sbsModel != null
                         ? sbsModel.OldText.Lines[i].Type != sbsModel.OldText.Lines[i - 1].Type || sbsModel.NewText.Lines[i].Type != sbsModel.NewText.Lines[i - 1].Type
                         : lines[i].Type != lines[i - 1].Type);
-                    if (isStart) _diffLines.Add(i + 1);
+                    if (isStart) result.Add(i + 1);
                 }
             }
+
+            return result;
+        }
+
+        internal static (int? Line, double? Percentage) ResolveRestoreTarget(int? explicitLine, double? percentage, IReadOnlyList<int> diffLines)
+        {
+            if (explicitLine.HasValue && explicitLine.Value > 0)
+                return (explicitLine.Value, null);
+            if (percentage.HasValue)
+                return (null, percentage.Value);
+            if (diffLines != null && diffLines.Count > 0)
+                return (diffLines[0], null);
+            return (null, null);
+        }
+
+        private void ScheduleRestorePosition(int? explicitLine, double? percentage)
+        {
+            _pendingRestoreLine = explicitLine;
+            _pendingRestorePercentage = percentage;
+            _hasPendingRestore = true;
+
+            // Pre-position caret right away so TxtCurrentLine and highlight line start on the target line.
+            var (targetLine, _) = ResolveRestoreTarget(explicitLine, percentage, _diffLines);
+            if (targetLine.HasValue)
+            {
+                PrePositionCaret(targetLine.Value);
+            }
+
+            if (IsVisible)
+            {
+                if (_isInlineMode)
+                {
+                    UnifiedEditor.InvalidateMeasure();
+                }
+                else
+                {
+                    OldEditor.InvalidateMeasure();
+                    NewEditor.InvalidateMeasure();
+                }
+                Dispatcher.UIThread.Post(TryApplyPendingRestore, DispatcherPriority.Render);
+            }
+        }
+
+        private void PrePositionCaret(int lineNumber)
+        {
+            if (_isInlineMode)
+            {
+                int max = Math.Max(1, UnifiedEditor.Document?.LineCount ?? 1);
+                int clamped = Math.Clamp(lineNumber, 1, max);
+                UnifiedEditor.TextArea.Caret.Line = clamped;
+                TxtCurrentLine.Text = $"Line {clamped:N0}";
+                return;
+            }
+
+            int maxOld = Math.Max(1, OldEditor.Document?.LineCount ?? 1);
+            int maxNew = Math.Max(1, NewEditor.Document?.LineCount ?? 1);
+            int clampedOld = Math.Clamp(lineNumber, 1, maxOld);
+            int clampedNew = Math.Clamp(lineNumber, 1, maxNew);
+            OldEditor.TextArea.Caret.Line = clampedOld;
+            NewEditor.TextArea.Caret.Line = clampedNew;
+            TxtCurrentLine.Text = $"Line {clampedNew:N0}";
+        }
+
+        private void JsonDiffWindow_Opened(object sender, EventArgs e)
+        {
+            if (_hasPendingRestore)
+            {
+                Dispatcher.UIThread.Post(TryApplyPendingRestore, DispatcherPriority.Render);
+            }
+            else
+            {
+                (_isInlineMode ? UnifiedEditor : NewEditor).TextArea.Focus();
+            }
+        }
+
+        private void JsonDiffWindow_LayoutUpdated(object sender, EventArgs e)
+        {
+            if (!_hasPendingRestore || !IsVisible) return;
+
+            if (AreActiveEditorsReadyForScroll())
+            {
+                TryApplyPendingRestore();
+            }
+        }
+
+        private bool AreActiveEditorsReadyForScroll()
+        {
+            if (_isInlineMode)
+            {
+                return IsEditorReadyForScroll(UnifiedEditor);
+            }
+
+            return IsEditorReadyForScroll(OldEditor) && IsEditorReadyForScroll(NewEditor);
+        }
+
+        private bool IsEditorReadyForScroll(TextEditor editor)
+        {
+            var sv = GetScrollViewer(editor);
+            if (sv == null || sv.Viewport.Height <= 0) return false;
+            int lineCount = editor.Document?.LineCount ?? 0;
+            return lineCount <= 1 || sv.Extent.Height > 0;
+        }
+
+        private void TryApplyPendingRestore()
+        {
+            if (!_hasPendingRestore || !IsVisible || !AreActiveEditorsReadyForScroll()) return;
+
+            int? explicitLine = _pendingRestoreLine;
+            double? percentage = _pendingRestorePercentage;
+            _hasPendingRestore = false;
+
+            RestorePosition(explicitLine, percentage);
+            UpdateMinimapViewport();
         }
 
         private void RestorePosition(int? explicitLine, double? percentage)
         {
-            if (explicitLine.HasValue && explicitLine.Value > 0)
+            var (targetLine, targetPct) = ResolveRestoreTarget(explicitLine, percentage, _diffLines);
+            if (targetLine.HasValue)
             {
-                ScrollToLine(explicitLine.Value);
+                ScrollToLine(targetLine.Value);
             }
-            else if (percentage.HasValue)
+            else if (targetPct.HasValue)
             {
-                ScrollToPercentage(percentage.Value);
-            }
-            else if (_diffLines.Count > 0)
-            {
-                ScrollToLine(_diffLines[0]);
+                ScrollToPercentage(targetPct.Value);
             }
         }
 
@@ -339,12 +486,22 @@ namespace AssetsManager.Views.Dialogs
 
         private void HookEditorEvents()
         {
+            ConfigureEditorCaret(OldEditor);
+            ConfigureEditorCaret(NewEditor);
+            ConfigureEditorCaret(UnifiedEditor);
+
             OldEditor.TextArea.TextView.ScrollOffsetChanged += OldEditor_ScrollOffsetChanged;
             NewEditor.TextArea.TextView.ScrollOffsetChanged += NewEditor_ScrollOffsetChanged;
             UnifiedEditor.TextArea.TextView.ScrollOffsetChanged += (_, _) => { if (_isInlineMode) UpdateMinimapViewport(); };
             OldEditor.TextArea.Caret.PositionChanged += Caret_PositionChanged;
             NewEditor.TextArea.Caret.PositionChanged += Caret_PositionChanged;
             UnifiedEditor.TextArea.Caret.PositionChanged += Caret_PositionChanged;
+        }
+
+        private static void ConfigureEditorCaret(TextEditor editor)
+        {
+            editor.TextArea.Caret.CaretBrush = CaretBrush;
+            editor.Options.AllowScrollBelowDocument = false;
         }
 
         private void OldEditor_ScrollOffsetChanged(object sender, EventArgs e)
@@ -359,8 +516,17 @@ namespace AssetsManager.Views.Dialogs
             UpdateMinimapViewport();
         }
 
-        private static ScrollViewer GetScrollViewer(TextEditor editor)
-            => editor?.GetVisualDescendants().OfType<ScrollViewer>().FirstOrDefault();
+        private ScrollViewer GetScrollViewer(TextEditor editor)
+        {
+            if (editor == null) return null;
+            if (ReferenceEquals(editor, OldEditor))
+                return _oldScrollViewer ??= editor.GetVisualDescendants().OfType<ScrollViewer>().FirstOrDefault();
+            if (ReferenceEquals(editor, NewEditor))
+                return _newScrollViewer ??= editor.GetVisualDescendants().OfType<ScrollViewer>().FirstOrDefault();
+            if (ReferenceEquals(editor, UnifiedEditor))
+                return _unifiedScrollViewer ??= editor.GetVisualDescendants().OfType<ScrollViewer>().FirstOrDefault();
+            return editor.GetVisualDescendants().OfType<ScrollViewer>().FirstOrDefault();
+        }
 
         private void SyncScroll(TextEditor source, TextEditor target)
         {
@@ -468,8 +634,10 @@ namespace AssetsManager.Views.Dialogs
                 int max = Math.Max(1, UnifiedEditor.Document?.LineCount ?? 1);
                 int clamped = Math.Clamp(lineNumber, 1, max);
                 UnifiedEditor.ScrollTo(clamped, 0);
-                UnifiedEditor.TextArea.Caret.Line = clamped;
+                UnifiedEditor.TextArea.Caret.Location = new TextLocation(clamped, 1);
+                UnifiedEditor.TextArea.Focus();
                 TxtCurrentLine.Text = $"Line {clamped:N0}";
+                UpdateMinimapViewport();
                 return;
             }
 
@@ -478,10 +646,16 @@ namespace AssetsManager.Views.Dialogs
             int clampedOld = Math.Clamp(lineNumber, 1, maxOld);
             int clampedNew = Math.Clamp(lineNumber, 1, maxNew);
 
-            OldEditor.ScrollTo(clampedOld, 0);
-            NewEditor.ScrollTo(clampedNew, 0);
-            OldEditor.TextArea.Caret.Line = clampedOld;
-            NewEditor.TextArea.Caret.Line = clampedNew;
+            _isSyncing = true;
+            try
+            {
+                OldEditor.ScrollTo(clampedOld, 0);
+                NewEditor.ScrollTo(clampedNew, 0);
+                OldEditor.TextArea.Caret.Location = new TextLocation(clampedOld, 1);
+                NewEditor.TextArea.Caret.Location = new TextLocation(clampedNew, 1);
+            }
+            finally { _isSyncing = false; }
+            NewEditor.TextArea.Focus();
             TxtCurrentLine.Text = $"Line {clampedNew:N0}";
             UpdateMinimapViewport();
         }
@@ -669,14 +843,19 @@ namespace AssetsManager.Views.Dialogs
 
         private void Cleanup()
         {
+            Opened -= JsonDiffWindow_Opened;
+            LayoutUpdated -= JsonDiffWindow_LayoutUpdated;
             OldEditor.TextArea.TextView.ScrollOffsetChanged -= OldEditor_ScrollOffsetChanged;
             NewEditor.TextArea.TextView.ScrollOffsetChanged -= NewEditor_ScrollOffsetChanged;
             OldEditor.TextArea.Caret.PositionChanged -= Caret_PositionChanged;
             NewEditor.TextArea.Caret.PositionChanged -= Caret_PositionChanged;
             UnifiedEditor.TextArea.Caret.PositionChanged -= Caret_PositionChanged;
-            OldEditor.TextArea.TextView.BackgroundRenderers.Clear();
-            NewEditor.TextArea.TextView.BackgroundRenderers.Clear();
-            UnifiedEditor.TextArea.TextView.BackgroundRenderers.Clear();
+            ReplaceDiffBackgroundRenderer(OldEditor.TextArea.TextView.BackgroundRenderers, null);
+            ReplaceDiffBackgroundRenderer(NewEditor.TextArea.TextView.BackgroundRenderers, null);
+            ReplaceDiffBackgroundRenderer(UnifiedEditor.TextArea.TextView.BackgroundRenderers, null);
+            _oldScrollViewer = null;
+            _newScrollViewer = null;
+            _unifiedScrollViewer = null;
             _originalDiffModel = null;
             _unifiedModel = null;
         }

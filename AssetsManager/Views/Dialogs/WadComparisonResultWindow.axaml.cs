@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.IO;
 using System.Linq;
 using System.Threading;
@@ -491,6 +492,19 @@ namespace AssetsManager.Views.Dialogs
 
             return result;
         }
+
+        private void TreeContextMenu_Opening(object sender, CancelEventArgs e)
+        {
+            if (sender is not ContextMenu menu) return;
+            var diffs = ResolveBatchDiffs(menu.PlacementTarget);
+            if (menu.Items.Count > 0 && menu.Items[0] is MenuItem viewDiffItem)
+            {
+                viewDiffItem.Header = ResolveViewDifferencesHeader(diffs.Count);
+            }
+        }
+
+        internal static string ResolveViewDifferencesHeader(int selectedDiffCount)
+            => selectedDiffCount > 1 ? "View Selected Differences" : "View Differences";
 
         private async void CtxViewDiff_Click(object sender, RoutedEventArgs e)
         {

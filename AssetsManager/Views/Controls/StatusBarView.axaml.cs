@@ -82,7 +82,6 @@ namespace AssetsManager.Views.Controls
             StatusTextBlock.Text = displayText;
             ProgressSummaryButton.IsVisible = hasProgress && !isCancelling;
             ProgressSummaryText.Text = ViewModel.ProgressPercentage ?? "";
-            CancelTaskButton.IsVisible = isBusy && !isCancelling;
 
             if (isCancelling)
             {
@@ -111,6 +110,5 @@ namespace AssetsManager.Views.Controls
         }
 
         private void ProgressSummary_Click(object sender, RoutedEventArgs e) => _progressUIManager?.ShowDetails();
-        private void CancelTask_Click(object sender, RoutedEventArgs e) => _taskCancellationManager?.CancelCurrentOperation();
     }
 }

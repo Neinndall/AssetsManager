@@ -275,6 +275,26 @@ namespace AssetsManager.Tests.xUnit.Services.Formatting
             Assert.Equal(245, frame[corner + 2]);
         }
 
+        [Fact]
+        public async Task EvaluateTimelineStateRunsPurelyOffUiThreadForOnceAndRoundTrip()
+        {
+            var (onceStart, onceMid, onceEnd, rtMid, rtEnd) = await Task.Run(() => (
+                ImageDiffWindow.EvaluateTimelineState(0.0, cycles: 1, roundTrip: false),
+                ImageDiffWindow.EvaluateTimelineState(0.5, cycles: 1, roundTrip: false),
+                ImageDiffWindow.EvaluateTimelineState(1.0, cycles: 1, roundTrip: false),
+                ImageDiffWindow.EvaluateTimelineState(0.5, cycles: 1, roundTrip: true),
+                ImageDiffWindow.EvaluateTimelineState(1.0, cycles: 1, roundTrip: true)
+            ));
+
+            Assert.Equal((0.0, true, false), onceStart);
+            Assert.Equal(0.5, onceMid.blend, precision: 6);
+            Assert.True(onceMid.showOld);
+            Assert.True(onceMid.showNew);
+            Assert.Equal((1.0, false, true), onceEnd);
+            Assert.Equal((1.0, false, true), rtMid);
+            Assert.Equal((0.0, true, false), rtEnd);
+        }
+
         private static byte[] ReadFixture(string name)
         {
             using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream($"AssetsManager.Tests.xUnit.Services.Formatting.Fixtures.{name}");

@@ -1,3 +1,22 @@
+AssetsManager - League of Legends | v4.2.0.8
+
+HOTFIX UPDATE
+This hotfix refines the Diff Viewer, Monitor Suite, and overall window presentation on Windows. In Diff Viewer, scrolling through large text and JSON comparisons is now smoother, opening or navigating a diff automatically jumps to the first difference with a visible caret, and editors no longer scroll past the end of the file. In Monitor Suite, Sales skins resolve splash art reliably even when store names include extra spaces or differ from the game catalog, Asset Tracker cards feature a cleaner centered title with a matching trash remove button, and scheduled PBE maintenances no longer send duplicate alerts when crossing their start time. Finally, this update removes the inline cancel button from the bottom Status Bar, restores the multi-selection `View Selected Differences` context menu label in WAD Comparator, and eliminates the brief white flash when opening or re-showing dark windows and dialogs on Windows.
+
+Improvements
+  - Diff Viewer / Improved scrolling smoothness and responsiveness on very large text and JSON comparisons.
+  - Asset Tracker / Simplified asset cards with a centered title, removed the duplicate ID subtitle, and matched the remove button style with a trash icon.
+  - Status Bar / Removed the inline cancel `X` button and aligned the progress percentage cleanly to the right edge.
+
+Bug Fixes
+  - Diff Viewer / Restored automatic jump to the first difference and visible text caret focus when opening or navigating a text or JSON comparison, and prevented scrolling past the end of the document into empty space.
+  - WAD Comparator / Restored dynamic `View Selected Differences` context menu label when multiple comparison items are selected.
+  - API Center / Fixed missing splash art on Sales skins whose store name includes extra spaces or differs from the game catalog.
+  - Dialogs / Eliminated the brief white flash when opening or re-showing dark windows and progress dialogs on Windows.
+  - Monitor / Prevented duplicate PBE maintenance notifications when a scheduled maintenance reaches its start time.
+
+>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
+
 AssetsManager - League of Legends | v4.2.0.7
 
 HOTFIX UPDATE

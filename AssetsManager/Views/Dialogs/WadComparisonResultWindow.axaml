@@ -190,7 +190,7 @@
                 <TreeDataTemplate DataType="models:WadGroupViewModel" ItemsSource="{Binding Types}">
                   <Border Background="Transparent" Padding="0,1">
                     <Border.ContextMenu>
-                      <ContextMenu>
+                      <ContextMenu Opening="TreeContextMenu_Opening">
                         <MenuItem Header="View Differences" Click="CtxViewDiff_Click">
                           <MenuItem.Icon><icons:MaterialIcon Kind="FileFindOutline" Width="14" Height="14" Foreground="#38BDF8" /></MenuItem.Icon>
                         </MenuItem>
@@ -221,7 +221,7 @@
                 <TreeDataTemplate DataType="models:DiffTypeGroupViewModel" ItemsSource="{Binding Diffs}">
                   <Border Background="Transparent" Padding="0,1">
                     <Border.ContextMenu>
-                      <ContextMenu>
+                      <ContextMenu Opening="TreeContextMenu_Opening">
                         <MenuItem Header="View Differences" Click="CtxViewDiff_Click">
                           <MenuItem.Icon><icons:MaterialIcon Kind="FileFindOutline" Width="14" Height="14" Foreground="#38BDF8" /></MenuItem.Icon>
                         </MenuItem>
@@ -252,7 +252,7 @@
                 <DataTemplate DataType="wad:SerializableChunkDiff">
                   <Grid ColumnDefinitions="Auto,*" Margin="0,1,6,1" Background="Transparent" DoubleTapped="DiffNode_DoubleTapped">
                     <Grid.ContextMenu>
-                      <ContextMenu>
+                      <ContextMenu Opening="TreeContextMenu_Opening">
                         <MenuItem Header="View Differences" Click="CtxViewDiff_Click">
                           <MenuItem.Icon><icons:MaterialIcon Kind="FileFindOutline" Width="14" Height="14" Foreground="#38BDF8" /></MenuItem.Icon>
                         </MenuItem>
