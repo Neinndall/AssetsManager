@@ -79,7 +79,7 @@ namespace AssetsManager.Services.Monitor
             return notificationMessage;
         }
 
-        private string ExtractStatus(string jsonContent)
+        internal string ExtractStatus(string jsonContent)
         {
             try
             {
@@ -189,7 +189,7 @@ namespace AssetsManager.Services.Monitor
             }
         }
 
-        private string ExtractConciseStatus(string jsonContent)
+        internal string ExtractConciseStatus(string jsonContent, DateTimeOffset? now = null)
         {
             try
             {
@@ -261,7 +261,7 @@ namespace AssetsManager.Services.Monitor
                         else if (unit.StartsWith("minute")) duration = TimeSpan.FromMinutes(durationValue);
                     }
 
-                    return FormatMaintenanceConciseStatus(maintenanceStartTime, DateTimeOffset.Now);
+                    return FormatMaintenanceConciseStatus(maintenanceStartTime, now ?? DateTimeOffset.Now);
                 }
 
                 return "ONLINE";
