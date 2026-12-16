@@ -1,5 +1,7 @@
+using System.Collections.Generic;
 using System.Linq;
 using Avalonia.Input;
+using AssetsManager.Utils;
 using AssetsManager.Views.Models.Versions;
 using Xunit;
 
@@ -101,5 +103,62 @@ public sealed class VersionSelectionTests
         model.SelectVersion(files, files[1], false, KeyModifiers.Control);
         Assert.True(files[0].IsSelected);
         Assert.False(files[1].IsSelected);
+    }
+
+    [Fact]
+    public void SelectOnlyPreferredLocaleKeepsOnlyPreferredPinnedAndSelected()
+    {
+        var settings = new AppSettings
+        {
+            PreferredLocale = "tr_TR",
+            DownloadLocales = new List<string> { "en_US", "es_ES", "fr_FR", "tr_TR", "ru_RU" }
+        };
+        int saveCount = 0;
+        var model = new ManageVersions(null, null, settings, _ => saveCount++);
+
+        model.SelectOnlyPreferredLocale();
+
+        Assert.Equal(new[] { "tr_TR" }, model.AvailableLocales.Select(l => l.Code));
+        Assert.True(model.AvailableLocales[0].IsPinned);
+        Assert.True(model.AvailableLocales[0].IsSelected);
+        Assert.Equal(new[] { "tr_TR" }, settings.DownloadLocales);
+        Assert.Equal(1, saveCount);
+    }
+
+    [Fact]
+    public void ClearLocalesRemovesAndUnpinsAllLocales()
+    {
+        var settings = new AppSettings
+        {
+            PreferredLocale = "tr_TR",
+            DownloadLocales = new List<string> { "en_US", "tr_TR", "ko_KR" }
+        };
+        int saveCount = 0;
+        var model = new ManageVersions(null, null, settings, _ => saveCount++);
+
+        model.ClearLocales();
+
+        Assert.Empty(model.AvailableLocales);
+        Assert.DoesNotContain(model.FilteredCatalogLocales, l => l.IsPinned || l.IsSelected);
+        Assert.Empty(settings.DownloadLocales);
+        Assert.Equal(1, saveCount);
+    }
+
+    [Fact]
+    public void SyncPreferredLocaleSelectsNewPreferredAndDeselectsOthersWhenMultipleArePinned()
+    {
+        var settings = new AppSettings
+        {
+            PreferredLocale = "en_US",
+            DownloadLocales = new List<string> { "en_US", "es_ES", "de_DE" }
+        };
+        var model = new ManageVersions(null, null, settings, _ => { });
+
+        settings.PreferredLocale = "tr_TR";
+        model.SyncPreferredLocale();
+
+        Assert.Equal(new[] { "tr_TR" }, model.AvailableLocales.Where(l => l.IsSelected).Select(l => l.Code));
+        Assert.Equal("tr_TR", model.AvailableLocales[0].Code);
+        Assert.Equal(4, model.AvailableLocales.Count);
     }
 }

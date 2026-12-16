@@ -1,3 +1,10 @@
+AssetsManager - League of Legends | v4.2.0.9
+
+Improvements
+  - Manage Versions / Added `Only Preferred` and `Clear` quick actions in the Download Locales menu, and automatically select the chosen Preferred Game Locale when changing it in Settings.
+
+>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
+
 AssetsManager - League of Legends | v4.2.0.8
 
 HOTFIX UPDATE

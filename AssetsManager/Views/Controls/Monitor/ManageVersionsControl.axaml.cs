@@ -80,6 +80,16 @@ namespace AssetsManager.Views.Controls.Monitor
             _viewModel?.ResetLocaleSearch();
         }
 
+        private void OnlyPreferredLocale_Click(object sender, RoutedEventArgs e)
+        {
+            _viewModel?.SelectOnlyPreferredLocale();
+        }
+
+        private void ClearLocales_Click(object sender, RoutedEventArgs e)
+        {
+            _viewModel?.ClearLocales();
+        }
+
         private void OnBackupsChanged() => Dispatcher.UIThread.Post(async () => await RefreshTargetInstallationsAsync());
         private void OnConfigurationSaved(object sender, EventArgs e) => Dispatcher.UIThread.Post(async () =>
         {
