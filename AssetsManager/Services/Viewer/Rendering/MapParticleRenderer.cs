@@ -141,12 +141,7 @@ namespace AssetsManager.Services.Viewer.Rendering
                 VfxPlaybackGraphRuntime graph = mapRuntime?.Graph;
                 if (graph == null) continue;
                 if (graph.EffectsQuality != EffectsQuality)
-                {
-                    float time = graph.Root.CurrentTime;
                     graph.SetEffectsQuality(EffectsQuality);
-                    graph.Reset();
-                    for (float t = 0; t < time; t += 1f / 60f) graph.Update(MathF.Min(1f / 60f, time - t));
-                }
                 _graphs.Add(graph);
                 _drawGroups[graph] = mapRuntime.DrawGroupKey;
                 _drawCapacities[mapRuntime.DrawGroupKey] = mapRuntime.SharedDrawCapacity;
