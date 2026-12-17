@@ -151,6 +151,14 @@ namespace AssetsManager.Tests.Diagnostics.Hashes
                 if ((wadIndex + 1) % 5 == 0 || wadIndex + 1 == wads.Length)
                     Console.WriteLine($"{wadIndex + 1:N0}/{wads.Length:N0} WADs | {chunkCount:N0} chunks | {engine.Matches.Count:N0} matches | {total.Elapsed:hh\\:mm\\:ss}");
             }
+            if (!cancellation.IsCancellationRequested)
+            {
+                try { guesser.CompleteItemIconSearch(engine, cancellation.Token); }
+                catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
+                {
+                    Console.WriteLine("Profile time limit reached during the item icon search.");
+                }
+            }
             total.Stop();
             Console.WriteLine();
 

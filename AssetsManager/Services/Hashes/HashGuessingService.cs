@@ -162,6 +162,8 @@ namespace AssetsManager.Services.Hashes
                         wadPaths.Length));
                 }
 
+                if (guesser is GameHashGuesser game)
+                    game.CompleteItemIconSearch(engine, cancellationToken);
                 var resultMatches = engine.Matches.Values.OrderBy(match => match.Path, StringComparer.OrdinalIgnoreCase).ToList();
                 return (resultMatches, processedChunks, engine.UnknownHashes);
             }, cancellationToken), () => engine, domain, scope: scope, cancellationToken: cancellationToken);
