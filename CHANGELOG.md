@@ -1,7 +1,7 @@
 AssetsManager - League of Legends | v4.2.0.10
 
 HOTFIX UPDATE
-This hotfix expands GAME Hash Guessing coverage and performance while refining the code and diff viewing experience. GAME now finds map navigation textures, game mode logos, item and anvil icons in new AutoAtlas folders, textures reused in remade skins, and seasonal esports banners with numbered or singular sponsor names. Scans run faster and identify the WAD that references each linked icon. In addition, links in code, diff, and notepad views now use a readable dark-theme style with Ctrl+Click navigation, and pressing Ctrl+F in Explorer document preview automatically focuses the search box.
+This hotfix expands GAME Hash Guessing coverage and performance while refining Manage Versions locale controls and the code/diff viewing experience. GAME now finds map navigation textures, game mode logos, item and anvil icons in new AutoAtlas folders, textures reused in remade skins, and seasonal esports banners with numbered or singular sponsor names. Scans run faster and identify the WAD that references each linked icon. In Manage Versions, your preferred game locale is now visually separated and protected from Clear, while Only Preferred toggles between your preferred locale and all saved manual locales without deleting them. In addition, links in code, diff, and notepad views now use a readable dark-theme style with Ctrl+Click navigation, and pressing Ctrl+F in Explorer document preview automatically focuses the search box.
 
 Improvements
   - Hash Guessing / GAME now finds map navigation textures through SubstituteExtensions and Grep WAD.
@@ -11,6 +11,7 @@ Improvements
   - Hash Guessing / GAME Banner Guess finds numbered sponsor names and singular variants on seasonal banners.
   - Hash Guessing / GAME Grep WAD finds game mode logos in previously unknown folders, including 13 Map12 logos verified on the PBE.
   - Code & Diff Viewers / Links in code, diff, and notepad views now use a readable light-blue style without underline and open with Ctrl+Click.
+  - Manage Versions / Preferred game locale is now separated and protected from Clear, and Only Preferred toggles between preferred-only and all saved manual locales without deleting them.
 
 Bug Fixes
   - Hash Guessing / GAME Grep WAD now credits the WAD that references an AutoAtlas icon instead of the first map scanned.

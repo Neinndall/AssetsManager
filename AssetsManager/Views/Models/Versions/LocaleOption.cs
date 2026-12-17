@@ -55,6 +55,7 @@ namespace AssetsManager.Views.Models
         private string _displayName;
         private bool _isSelected;
         private bool _isPinned;
+        private bool _isPreferred;
 
         public string Code
         {
@@ -107,6 +108,19 @@ namespace AssetsManager.Views.Models
                 if (_isPinned != value)
                 {
                     _isPinned = value;
+                    OnPropertyChanged();
+                }
+            }
+        }
+
+        public bool IsPreferred
+        {
+            get => _isPreferred;
+            set
+            {
+                if (_isPreferred != value)
+                {
+                    _isPreferred = value;
                     OnPropertyChanged();
                 }
             }

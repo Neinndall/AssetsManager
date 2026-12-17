@@ -82,7 +82,7 @@ namespace AssetsManager.Views.Controls.Monitor
 
         private void OnlyPreferredLocale_Click(object sender, RoutedEventArgs e)
         {
-            _viewModel?.SelectOnlyPreferredLocale();
+            _viewModel?.TogglePreferredOnlyMode();
         }
 
         private void ClearLocales_Click(object sender, RoutedEventArgs e)

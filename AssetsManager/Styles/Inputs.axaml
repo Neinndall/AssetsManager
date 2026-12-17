@@ -106,6 +106,11 @@
     <Setter Property="BorderBrush" Value="#2D3D56" />
     <Setter Property="Foreground" Value="#E2E8F0" />
   </Style>
+  <Style Selector="ToggleButton.chip:pressed /template/ ContentPresenter">
+    <Setter Property="Background" Value="#0F1724" />
+    <Setter Property="BorderBrush" Value="#38BDF8" />
+    <Setter Property="Foreground" Value="#CBD5E1" />
+  </Style>
   <Style Selector="ToggleButton.chip:checked /template/ ContentPresenter">
     <Setter Property="Background" Value="#0F2744" />
     <Setter Property="BorderBrush" Value="#0284C7" />
@@ -115,5 +120,42 @@
     <Setter Property="Background" Value="#143256" />
     <Setter Property="BorderBrush" Value="#38BDF8" />
     <Setter Property="Foreground" Value="#7DD3FC" />
+  </Style>
+  <Style Selector="ToggleButton.chip:checked:pressed /template/ ContentPresenter">
+    <Setter Property="Background" Value="#0B1F38" />
+    <Setter Property="BorderBrush" Value="#0284C7" />
+    <Setter Property="Foreground" Value="#38BDF8" />
+  </Style>
+
+  <!-- Preferred Locale Chip (amber accent, distinct from manual locales) -->
+  <Style Selector="ToggleButton.chip.preferred">
+    <Setter Property="Background" Value="#16130B" />
+    <Setter Property="BorderBrush" Value="#3D2F10" />
+    <Setter Property="Foreground" Value="#D9A044" />
+  </Style>
+  <Style Selector="ToggleButton.chip.preferred:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="#211A0D" />
+    <Setter Property="BorderBrush" Value="#785616" />
+    <Setter Property="Foreground" Value="#FBBF24" />
+  </Style>
+  <Style Selector="ToggleButton.chip.preferred:pressed /template/ ContentPresenter">
+    <Setter Property="Background" Value="#1B150A" />
+    <Setter Property="BorderBrush" Value="#B45309" />
+    <Setter Property="Foreground" Value="#F59E0B" />
+  </Style>
+  <Style Selector="ToggleButton.chip.preferred:checked /template/ ContentPresenter">
+    <Setter Property="Background" Value="#2A1F0B" />
+    <Setter Property="BorderBrush" Value="#D97706" />
+    <Setter Property="Foreground" Value="#FBBF24" />
+  </Style>
+  <Style Selector="ToggleButton.chip.preferred:checked:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="#36270E" />
+    <Setter Property="BorderBrush" Value="#F59E0B" />
+    <Setter Property="Foreground" Value="#FDE68A" />
+  </Style>
+  <Style Selector="ToggleButton.chip.preferred:checked:pressed /template/ ContentPresenter">
+    <Setter Property="Background" Value="#221909" />
+    <Setter Property="BorderBrush" Value="#D97706" />
+    <Setter Property="Foreground" Value="#FBBF24" />
   </Style>
 </Styles>

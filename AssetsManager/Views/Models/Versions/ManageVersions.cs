@@ -74,8 +74,39 @@ namespace AssetsManager.Views.Models.Versions
             }
         }
 
+        private LocaleOption _preferredLocaleOption;
+        public LocaleOption PreferredLocaleOption
+        {
+            get => _preferredLocaleOption;
+            private set
+            {
+                if (_preferredLocaleOption != value)
+                {
+                    _preferredLocaleOption = value;
+                    OnPropertyChanged();
+                    OnPropertyChanged(nameof(PreferredLocaleToolTip));
+                }
+            }
+        }
+
+        public string PreferredLocaleToolTip => PreferredLocaleOption != null
+            ? $"{PreferredLocaleOption.DisplayName} — Preferred locale (Settings)"
+            : "Preferred locale (Settings)";
+
         public ObservableCollection<LocaleOption> AvailableLocales { get; set; }
+        public ObservableCollection<LocaleOption> ManualLocales { get; } = new();
         public ObservableCollection<LocaleOption> FilteredCatalogLocales { get; } = new();
+
+        public bool HasManualLocales => ManualLocales.Count > 0;
+        public bool IsOnlyPreferredSelected => PreferredLocaleOption?.IsSelected == true && ManualLocales.All(l => !l.IsSelected);
+        public bool CanTogglePreferredOnly => HasManualLocales || PreferredLocaleOption?.IsSelected != true;
+        public bool ShowAllLocalesAction => IsOnlyPreferredSelected && HasManualLocales;
+        public string PreferredToggleLabel => ShowAllLocalesAction
+            ? $"All Saved ({ManualLocales.Count + 1})"
+            : "Only Preferred";
+        public string PreferredToggleToolTip => ShowAllLocalesAction
+            ? "Select your preferred locale and all saved manual locales"
+            : "Select only your preferred locale without removing saved manual locales";
         public ObservableCollection<ManifestDateOption> ManifestDateOptions { get; }
         public ObservableCollection<TargetInstallationOption> TargetInstallations { get; } = new();
         public ObservableCollection<TargetInstallationOption> TftTargetInstallations { get; } = new();
@@ -175,22 +206,18 @@ namespace AssetsManager.Views.Models.Versions
             {
                 _allCatalogLocales.Clear();
                 AvailableLocales.Clear();
+                ManualLocales.Clear();
 
                 string settingsPreferredLocale = LocaleOption.NormalizeCode(_appSettings?.PreferredLocale) ?? "en_US";
                 _lastPreferredLocale = settingsPreferredLocale;
 
-                var preferredCodes = (_appSettings?.DownloadLocales ?? Array.Empty<string>())
+                var savedManualCodes = (_appSettings?.DownloadLocales ?? Array.Empty<string>())
                     .Select(LocaleOption.NormalizeCode)
-                    .Where(code => !string.IsNullOrEmpty(code))
+                    .Where(code => !string.IsNullOrEmpty(code) && !string.Equals(code, settingsPreferredLocale, StringComparison.OrdinalIgnoreCase))
                     .Distinct(StringComparer.OrdinalIgnoreCase)
                     .ToList();
 
-                if (preferredCodes.Count == 0)
-                {
-                    preferredCodes.Add(settingsPreferredLocale);
-                }
-
-                var preferredSet = new HashSet<string>(preferredCodes, StringComparer.OrdinalIgnoreCase);
+                var manualSet = new HashSet<string>(savedManualCodes, StringComparer.OrdinalIgnoreCase);
                 var catalogLookup = new Dictionary<string, LocaleOption>(StringComparer.OrdinalIgnoreCase);
 
                 void RegisterCatalogCode(string rawCode, string displayName = null)
@@ -198,11 +225,13 @@ namespace AssetsManager.Views.Models.Versions
                     string normalized = LocaleOption.NormalizeCode(rawCode);
                     if (string.IsNullOrEmpty(normalized) || catalogLookup.ContainsKey(normalized)) return;
 
-                    bool isPinned = preferredSet.Contains(normalized);
+                    bool isPreferred = string.Equals(normalized, settingsPreferredLocale, StringComparison.OrdinalIgnoreCase);
+                    bool isPinned = isPreferred || manualSet.Contains(normalized);
                     var option = new LocaleOption
                     {
                         Code = normalized,
                         DisplayName = displayName ?? LocaleOption.GetDisplayName(normalized),
+                        IsPreferred = isPreferred,
                         IsPinned = isPinned,
                         IsSelected = isPinned
                     };
@@ -224,15 +253,22 @@ namespace AssetsManager.Views.Models.Versions
                     }
                 }
 
-                foreach (var code in preferredCodes)
+                RegisterCatalogCode(settingsPreferredLocale);
+                PreferredLocaleOption = catalogLookup[settingsPreferredLocale];
+                PreferredLocaleOption.IsPreferred = true;
+                PreferredLocaleOption.IsPinned = true;
+                PreferredLocaleOption.IsSelected = true;
+
+                foreach (var code in savedManualCodes)
                 {
                     RegisterCatalogCode(code);
                     if (catalogLookup.TryGetValue(code, out var option))
                     {
-                        AvailableLocales.Add(option);
+                        ManualLocales.Add(option);
                     }
                 }
 
+                RebuildAvailableLocales();
                 RefreshFilteredCatalogLocales();
             }
             finally
@@ -247,22 +283,41 @@ namespace AssetsManager.Views.Models.Versions
 
             if (e.PropertyName == nameof(LocaleOption.IsPinned))
             {
+                if (option.IsPreferred)
+                {
+                    if (!option.IsPinned)
+                    {
+                        _suppressLocalePersistence = true;
+                        try
+                        {
+                            option.IsPinned = true;
+                        }
+                        finally
+                        {
+                            _suppressLocalePersistence = false;
+                        }
+                    }
+                    return;
+                }
+
                 _suppressLocalePersistence = true;
                 try
                 {
                     if (option.IsPinned)
                     {
-                        if (!AvailableLocales.Contains(option))
+                        if (!ManualLocales.Contains(option))
                         {
-                            AvailableLocales.Add(option);
+                            ManualLocales.Add(option);
                         }
                         option.IsSelected = true;
                     }
                     else
                     {
-                        AvailableLocales.Remove(option);
+                        ManualLocales.Remove(option);
                         option.IsSelected = false;
                     }
+
+                    RebuildAvailableLocales();
                 }
                 finally
                 {
@@ -270,6 +325,10 @@ namespace AssetsManager.Views.Models.Versions
                 }
 
                 SaveLocalePreferences();
+            }
+            else if (e.PropertyName == nameof(LocaleOption.IsSelected))
+            {
+                NotifyLocaleQuickActionsChanged();
             }
         }
 
@@ -281,39 +340,32 @@ namespace AssetsManager.Views.Models.Versions
                 return;
             }
 
-            string previousPreferred = _lastPreferredLocale;
             _lastPreferredLocale = nextPreferred;
 
             _suppressLocalePersistence = true;
             try
             {
+                if (PreferredLocaleOption != null)
+                {
+                    PreferredLocaleOption.IsPreferred = false;
+                    PreferredLocaleOption.IsPinned = false;
+                    PreferredLocaleOption.IsSelected = false;
+                }
+
                 var target = EnsureCatalogLocale(nextPreferred);
+                ManualLocales.Remove(target);
 
-                // If only the previous preferred locale was pinned, swap cleanly to the new preferred locale.
-                if (AvailableLocales.Count == 1 &&
-                    !string.IsNullOrEmpty(previousPreferred) &&
-                    string.Equals(AvailableLocales[0].Code, previousPreferred, StringComparison.OrdinalIgnoreCase))
+                foreach (var manual in ManualLocales)
                 {
-                    var oldOption = AvailableLocales[0];
-                    oldOption.IsPinned = false;
-                    oldOption.IsSelected = false;
-                    AvailableLocales.Clear();
-                }
-                else
-                {
-                    foreach (var existing in AvailableLocales)
-                    {
-                        existing.IsSelected = false;
-                    }
+                    manual.IsSelected = false;
                 }
 
+                target.IsPreferred = true;
                 target.IsPinned = true;
                 target.IsSelected = true;
-                if (!AvailableLocales.Contains(target))
-                {
-                    AvailableLocales.Insert(0, target);
-                }
+                PreferredLocaleOption = target;
 
+                RebuildAvailableLocales();
                 RefreshFilteredCatalogLocales();
             }
             finally
@@ -332,17 +384,81 @@ namespace AssetsManager.Views.Models.Versions
             _suppressLocalePersistence = true;
             try
             {
-                var target = EnsureCatalogLocale(preferred);
+                var target = PreferredLocaleOption ?? EnsureCatalogLocale(preferred);
+                target.IsPreferred = true;
+                target.IsPinned = true;
+                target.IsSelected = true;
+                PreferredLocaleOption = target;
+
+                foreach (var manual in ManualLocales)
+                {
+                    manual.IsSelected = false;
+                }
+
+                RebuildAvailableLocales();
+            }
+            finally
+            {
+                _suppressLocalePersistence = false;
+            }
+        }
+
+        public void SelectAllPinnedLocales()
+        {
+            _suppressLocalePersistence = true;
+            try
+            {
+                if (PreferredLocaleOption != null)
+                {
+                    PreferredLocaleOption.IsSelected = true;
+                }
+
+                foreach (var manual in ManualLocales)
+                {
+                    manual.IsSelected = true;
+                }
+            }
+            finally
+            {
+                _suppressLocalePersistence = false;
+            }
+
+            NotifyLocaleQuickActionsChanged();
+        }
+
+        public void TogglePreferredOnlyMode()
+        {
+            if (ShowAllLocalesAction)
+            {
+                SelectAllPinnedLocales();
+            }
+            else
+            {
+                SelectOnlyPreferredLocale();
+            }
+        }
+
+        public void ClearLocales()
+        {
+            string preferred = LocaleOption.NormalizeCode(_appSettings?.PreferredLocale) ?? "en_US";
+            _lastPreferredLocale = preferred;
+
+            _suppressLocalePersistence = true;
+            try
+            {
+                var target = PreferredLocaleOption ?? EnsureCatalogLocale(preferred);
 
                 foreach (var locale in _allCatalogLocales)
                 {
                     bool isTarget = ReferenceEquals(locale, target);
+                    locale.IsPreferred = isTarget;
                     locale.IsPinned = isTarget;
                     locale.IsSelected = isTarget;
                 }
 
-                AvailableLocales.Clear();
-                AvailableLocales.Add(target);
+                PreferredLocaleOption = target;
+                ManualLocales.Clear();
+                RebuildAvailableLocales();
                 RefreshFilteredCatalogLocales();
             }
             finally
@@ -353,26 +469,33 @@ namespace AssetsManager.Views.Models.Versions
             SaveLocalePreferences();
         }
 
-        public void ClearLocales()
+        private void RebuildAvailableLocales()
         {
-            _suppressLocalePersistence = true;
-            try
+            AvailableLocales.Clear();
+            if (PreferredLocaleOption != null)
             {
-                foreach (var locale in _allCatalogLocales)
+                AvailableLocales.Add(PreferredLocaleOption);
+            }
+
+            foreach (var manual in ManualLocales)
+            {
+                if (!ReferenceEquals(manual, PreferredLocaleOption))
                 {
-                    locale.IsPinned = false;
-                    locale.IsSelected = false;
+                    AvailableLocales.Add(manual);
                 }
-
-                AvailableLocales.Clear();
-                RefreshFilteredCatalogLocales();
-            }
-            finally
-            {
-                _suppressLocalePersistence = false;
             }
 
-            SaveLocalePreferences();
+            NotifyLocaleQuickActionsChanged();
+        }
+
+        private void NotifyLocaleQuickActionsChanged()
+        {
+            OnPropertyChanged(nameof(HasManualLocales));
+            OnPropertyChanged(nameof(IsOnlyPreferredSelected));
+            OnPropertyChanged(nameof(CanTogglePreferredOnly));
+            OnPropertyChanged(nameof(ShowAllLocalesAction));
+            OnPropertyChanged(nameof(PreferredToggleLabel));
+            OnPropertyChanged(nameof(PreferredToggleToolTip));
         }
 
         private LocaleOption EnsureCatalogLocale(string normalizedCode)
@@ -435,9 +558,9 @@ namespace AssetsManager.Views.Models.Versions
         {
             string query = _localeSearchText?.Trim() ?? string.Empty;
             var matches = _allCatalogLocales
-                .Where(l => string.IsNullOrEmpty(query)
+                .Where(l => !l.IsPreferred && (string.IsNullOrEmpty(query)
                     || l.Code.Contains(query, StringComparison.OrdinalIgnoreCase)
-                    || l.DisplayName.Contains(query, StringComparison.OrdinalIgnoreCase))
+                    || l.DisplayName.Contains(query, StringComparison.OrdinalIgnoreCase)))
                 .OrderByDescending(l => l.IsPinned)
                 .ThenBy(l => l.Code, StringComparer.OrdinalIgnoreCase)
                 .ToList();
@@ -455,7 +578,7 @@ namespace AssetsManager.Views.Models.Versions
 
             var builtInCodes = new HashSet<string>(LocaleOption.BuiltInCatalog.Select(c => c.Code), StringComparer.OrdinalIgnoreCase);
 
-            _appSettings.DownloadLocales = new SafeList<string>(AvailableLocales.Select(l => l.Code));
+            _appSettings.DownloadLocales = new SafeList<string>(ManualLocales.Select(l => l.Code));
             _appSettings.DiscoveredManifestLocales = new SafeList<string>(
                 _allCatalogLocales.Where(l => !builtInCodes.Contains(l.Code)).Select(l => l.Code));
 

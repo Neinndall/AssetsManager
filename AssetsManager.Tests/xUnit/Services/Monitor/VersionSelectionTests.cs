@@ -106,27 +106,49 @@ public sealed class VersionSelectionTests
     }
 
     [Fact]
-    public void SelectOnlyPreferredLocaleKeepsOnlyPreferredPinnedAndSelected()
+    public void PreferredLocaleIsSeparatedFromManualLocalesAndExcludedFromManualCatalog()
+    {
+        var settings = new AppSettings
+        {
+            PreferredLocale = "tr_TR",
+            DownloadLocales = new List<string> { "en_US", "es_ES", "tr_TR", "ko_KR" }
+        };
+        var model = new ManageVersions(null, null, settings, _ => { });
+
+        Assert.Equal("tr_TR", model.PreferredLocaleOption.Code);
+        Assert.True(model.PreferredLocaleOption.IsPreferred);
+        Assert.True(model.PreferredLocaleOption.IsSelected);
+        Assert.Equal(new[] { "en_US", "es_ES", "ko_KR" }, model.ManualLocales.Select(l => l.Code));
+        Assert.Equal(new[] { "tr_TR", "en_US", "es_ES", "ko_KR" }, model.AvailableLocales.Select(l => l.Code));
+        Assert.DoesNotContain(model.FilteredCatalogLocales, l => l.Code == "tr_TR");
+    }
+
+    [Fact]
+    public void TogglePreferredOnlyModeDeselectsManualsWithoutRemovingThemAndRestoresAll()
     {
         var settings = new AppSettings
         {
             PreferredLocale = "tr_TR",
             DownloadLocales = new List<string> { "en_US", "es_ES", "fr_FR", "tr_TR", "ru_RU" }
         };
-        int saveCount = 0;
-        var model = new ManageVersions(null, null, settings, _ => saveCount++);
+        var model = new ManageVersions(null, null, settings, _ => { });
 
-        model.SelectOnlyPreferredLocale();
+        model.TogglePreferredOnlyMode();
 
-        Assert.Equal(new[] { "tr_TR" }, model.AvailableLocales.Select(l => l.Code));
-        Assert.True(model.AvailableLocales[0].IsPinned);
-        Assert.True(model.AvailableLocales[0].IsSelected);
-        Assert.Equal(new[] { "tr_TR" }, settings.DownloadLocales);
-        Assert.Equal(1, saveCount);
+        Assert.Equal(new[] { "tr_TR" }, model.AvailableLocales.Where(l => l.IsSelected).Select(l => l.Code));
+        Assert.Equal(new[] { "en_US", "es_ES", "fr_FR", "ru_RU" }, model.ManualLocales.Select(l => l.Code));
+        Assert.True(model.ShowAllLocalesAction);
+        Assert.Equal("All Saved (5)", model.PreferredToggleLabel);
+
+        model.TogglePreferredOnlyMode();
+
+        Assert.Equal(new[] { "tr_TR", "en_US", "es_ES", "fr_FR", "ru_RU" }, model.AvailableLocales.Where(l => l.IsSelected).Select(l => l.Code));
+        Assert.False(model.ShowAllLocalesAction);
+        Assert.Equal("Only Preferred", model.PreferredToggleLabel);
     }
 
     [Fact]
-    public void ClearLocalesRemovesAndUnpinsAllLocales()
+    public void ClearLocalesRemovesOnlyManualLocalesAndKeepsPreferred()
     {
         var settings = new AppSettings
         {
@@ -138,27 +160,37 @@ public sealed class VersionSelectionTests
 
         model.ClearLocales();
 
-        Assert.Empty(model.AvailableLocales);
+        Assert.Empty(model.ManualLocales);
+        Assert.False(model.HasManualLocales);
+        Assert.Equal("tr_TR", model.PreferredLocaleOption.Code);
+        Assert.True(model.PreferredLocaleOption.IsPreferred);
+        Assert.True(model.PreferredLocaleOption.IsPinned);
+        Assert.True(model.PreferredLocaleOption.IsSelected);
+        Assert.Equal(new[] { "tr_TR" }, model.AvailableLocales.Select(l => l.Code));
         Assert.DoesNotContain(model.FilteredCatalogLocales, l => l.IsPinned || l.IsSelected);
         Assert.Empty(settings.DownloadLocales);
         Assert.Equal(1, saveCount);
     }
 
     [Fact]
-    public void SyncPreferredLocaleSelectsNewPreferredAndDeselectsOthersWhenMultipleArePinned()
+    public void SyncPreferredLocalePromotesNewPreferredAndPreservesSavedManualLocales()
     {
         var settings = new AppSettings
         {
             PreferredLocale = "en_US",
-            DownloadLocales = new List<string> { "en_US", "es_ES", "de_DE" }
+            DownloadLocales = new List<string> { "en_US", "es_ES", "de_DE", "tr_TR" }
         };
         var model = new ManageVersions(null, null, settings, _ => { });
 
         settings.PreferredLocale = "tr_TR";
         model.SyncPreferredLocale();
 
+        Assert.Equal("tr_TR", model.PreferredLocaleOption.Code);
+        Assert.True(model.PreferredLocaleOption.IsPreferred);
         Assert.Equal(new[] { "tr_TR" }, model.AvailableLocales.Where(l => l.IsSelected).Select(l => l.Code));
-        Assert.Equal("tr_TR", model.AvailableLocales[0].Code);
-        Assert.Equal(4, model.AvailableLocales.Count);
+        Assert.Equal(new[] { "es_ES", "de_DE" }, model.ManualLocales.Select(l => l.Code));
+        Assert.Equal(new[] { "es_ES", "de_DE" }, settings.DownloadLocales);
+        Assert.Equal(new[] { "tr_TR", "es_ES", "de_DE" }, model.AvailableLocales.Select(l => l.Code));
+        Assert.DoesNotContain(model.FilteredCatalogLocales, l => l.Code == "tr_TR");
     }
 }
