@@ -1883,6 +1883,28 @@ namespace AssetsManager.Tests.xUnit.Services.Hashes
         }
 
         [Fact]
+        public void BannerGuessCombinesObservedEventsWithNumberedAndSingularSponsors()
+        {
+            const string root = "assets/esports/sponsoredbanners/future/";
+            string year = DateTime.UtcNow.Year.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            var game = new GameHashGuesser(new HashFile(HashGuessDomain.Game, new[]
+            {
+                root + "orbit.tex", root + "second_moons.tex", root + "third_nebula.tex"
+            }));
+            string numbered = root + "orbit_nebula7.tex";
+            string singular = root + $"orbit_{year}_moon.tex";
+            var engine = CreateEngine(HashGuessDomain.Game, numbered, singular);
+            int checks = game.GuessEsportsBanners(engine, null, CancellationToken.None);
+            Assert.Equal(checks, engine.CheckedCandidates);
+            Assert.Empty(engine.UnknownHashes);
+            Assert.All(engine.Matches.Values, match =>
+            {
+                Assert.Equal(HashGuessStrategy.BannerVariant, match.Strategy);
+                Assert.Equal("GAME Banner: sponsor suffixes", match.SourceWadPath);
+            });
+        }
+
+        [Fact]
         public void BannerEventBudgetPreservesThePreviousVocabularyCoverage()
         {
             const string root = "assets/esports/sponsoredbanners/";
