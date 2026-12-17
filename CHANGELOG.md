@@ -2,6 +2,7 @@ AssetsManager - League of Legends | v4.2.0.11
 
 Improvements
   - 3D Studio / Kept viewport rendering responsive during continuous mouse movement and eliminated stalls and animation resets when changing map VFX quality.
+  - 3D Studio / Kept animated champion shaders flowing seamlessly across looping animations while staying synced when scrubbing the timeline.
 
 Bug Fixes
   - 3D Studio / Restored game shaders for champions, maps and visual effects following League of Legends patch 17.1.
