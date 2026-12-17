@@ -16,6 +16,55 @@ namespace AssetsManager.Tests.xUnit.Services.Hashes;
 public sealed class GameUiPortraitTests
 {
     [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ModeUiLearnsFoldersFromConfirmedSiblingLinksOnly(bool seedPending)
+    {
+        const string prefix = "assets/ux/future/crest/crest_";
+        const string seed = prefix + "forest.tex";
+        const string exact = prefix + "sun.tex";
+        const string typo = prefix + "raver.tex";
+        const string numbered = prefix + "sky4.tex";
+        const string unrelated = prefix + "sea3.tex";
+        const string wrongLink = prefix + "river.tex";
+        var unknown = new HashSet<ulong> { XxHash64Ext.Hash(exact), XxHash64Ext.Hash(typo),
+            XxHash64Ext.Hash(numbered), XxHash64Ext.Hash(unrelated), XxHash64Ext.Hash(wrongLink) };
+        if (seedPending) unknown.Add(XxHash64Ext.Hash(seed));
+        var engine = new HashGuessEngine(HashGuessDomain.Game, unknown);
+        BinTreeObject Entry(string label, string target, string field = "icon") =>
+            new("Entries/" + label, "ModeEntry", new BinTreeProperty[]
+            {
+                new BinTreeEmbedded(Fnv1a.HashLower("text"), Fnv1a.HashLower("ModeText"), new BinTreeProperty[]
+                {
+                    new BinTreeString(Fnv1a.HashLower("title"), $"Future_Event_{label}_Title")
+                }),
+                new BinTreeWadChunkLink(Fnv1a.HashLower(field), XxHash64Ext.Hash(target))
+            });
+
+        var tree = new BinTree(new[]
+        {
+            Entry("Sky", numbered), Entry("River", typo), Entry("Sea", unrelated, "other"),
+            Entry("Sun", exact), Entry("Forest", seed),
+            new BinTreeObject("Effects/Example", "Vfx", new BinTreeProperty[]
+            {
+                new BinTreeString(Fnv1a.HashLower("texture"), "ASSETS/Particles/Future_S9_Crest_Forest_Glow.tex")
+            })
+        }, Array.Empty<string>());
+        using var stream = new MemoryStream();
+        tree.Write(stream);
+        new GameHashGuesser().GrepWad(engine, new ArraySegment<byte>(stream.ToArray()),
+            "maps/modespecificdata/future.bin", "Map.wad.client", 77);
+        Assert.Equal(seedPending ? 4 : 3, engine.Matches.Count);
+        Assert.Contains(XxHash64Ext.Hash(unrelated), engine.UnknownHashes);
+        Assert.Contains(XxHash64Ext.Hash(wrongLink), engine.UnknownHashes);
+        Assert.All(engine.Matches.Values, match =>
+        {
+            Assert.Equal("Map.wad.client", match.SourceWadPath);
+            Assert.Equal(77UL, match.SourceChunkHash);
+        });
+    }
+
+    [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public void UnknownSceneBinsUseTheirDeclaredNameAndAnObservedNamespace(bool hashedName)

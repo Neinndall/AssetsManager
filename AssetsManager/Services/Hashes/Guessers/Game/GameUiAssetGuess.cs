@@ -68,6 +68,121 @@ internal sealed partial class GameHashGuesser
         }
     }
 
+    private static void GuessModeUiTextures(HashGuessEngine engine, BinTree tree, string sourcePath,
+        IEnumerable<string> paths, string wad, ulong chunk, CancellationToken token)
+    {
+        if (engine.RemainingUnknownCount == 0 ||
+            !sourcePath.EndsWith(".bin", StringComparison.OrdinalIgnoreCase)) return;
+        string mode = GetBasename(sourcePath)[..^4].ToLowerInvariant();
+        if (mode.Length == 0) return;
+        string labelPrefix = mode + "_";
+        var entries = new List<(uint Type, uint Field, ulong Target, string[] Labels)>();
+        var pendingFields = new HashSet<(uint Type, uint Field)>();
+        foreach (var obj in tree.Objects.Values)
+        {
+            token.ThrowIfCancellationRequested();
+            foreach (var link in obj.Properties.Values.OfType<BinTreeWadChunkLink>())
+            {
+                if (engine.UnknownHashes.Contains(link.Value)) pendingFields.Add((obj.ClassHash, link.NameHash));
+            }
+        }
+        if (pendingFields.Count == 0) return;
+
+        // A mode may introduce a UI folder before the catalog contains any paths under it.
+        // Related textures in the same BIN carry the role immediately before the theme name.
+        var roles = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
+        foreach (string path in paths)
+        {
+            token.ThrowIfCancellationRequested();
+            if (!path.EndsWith(".tex", StringComparison.Ordinal)) continue;
+            string file = GetBasename(path);
+            if (!file.StartsWith(labelPrefix, StringComparison.Ordinal)) continue;
+            string[] parts = file[..^4].Split('_');
+            for (int i = 1; i + 1 < parts.Length; i++)
+            {
+                string role = parts[i];
+                if (role.Length is < 3 or > 32 || !role.All(char.IsAsciiLetter)) continue;
+                if (!roles.TryGetValue(parts[i + 1], out var set))
+                    roles[parts[i + 1]] = set = new(StringComparer.Ordinal);
+                set.Add(role);
+            }
+        }
+        if (roles.Count == 0) return;
+
+        foreach (var obj in tree.Objects.Values)
+        {
+            token.ThrowIfCancellationRequested();
+            foreach (var link in obj.Properties.Values.OfType<BinTreeWadChunkLink>())
+            {
+                if (!pendingFields.Contains((obj.ClassHash, link.NameHash))) continue;
+                foreach (var prop in obj.Properties.Values.SelectMany(EnumerateAllProperties))
+                {
+                    token.ThrowIfCancellationRequested();
+                    if (prop is not BinTreeString text || text.Value.Length > 128 ||
+                        !text.Value.StartsWith(labelPrefix, StringComparison.OrdinalIgnoreCase) ||
+                        !text.Value.All(c => char.IsAsciiLetterOrDigit(c) || c == '_')) continue;
+                    entries.Add((obj.ClassHash, link.NameHash, link.Value,
+                        text.Value[labelPrefix.Length..].ToLowerInvariant().Split('_')));
+                }
+            }
+        }
+
+        var templates = new HashSet<(uint Type, uint Field, int Position, string Prefix)>();
+        var tested = new HashSet<(ulong, string, string)>();
+        foreach (var entry in entries)
+        for (int i = 0; i < entry.Labels.Length; i++)
+        {
+            token.ThrowIfCancellationRequested();
+            string label = entry.Labels[i];
+            if (!roles.TryGetValue(label, out var names)) continue;
+            foreach (string role in names)
+            {
+                string prefix = $"assets/ux/{mode}/{role}/{role}_";
+                if (!tested.Add((entry.Target, prefix, label))) continue;
+                bool confirmed = engine.UnknownHashes.Contains(entry.Target)
+                    ? engine.CheckNormalizedParts(prefix, label, ".tex", HashGuessStrategy.BinEntry,
+                        wad, chunk, expectedHash: entry.Target)
+                    : XxHash64Ext.Hash(prefix + label + ".tex") == entry.Target;
+                if (confirmed) templates.Add((entry.Type, entry.Field, i, prefix));
+            }
+        }
+
+        // Permit spelling and version differences only after an exact sibling proves the template.
+        tested.Clear();
+        foreach (var entry in entries)
+        foreach (var template in templates)
+        {
+            token.ThrowIfCancellationRequested();
+            if (entry.Type != template.Type || entry.Field != template.Field ||
+                template.Position >= entry.Labels.Length || !engine.UnknownHashes.Contains(entry.Target)) continue;
+            string label = entry.Labels[template.Position];
+            if (label.Length is < 2 or > 40 || !tested.Add((entry.Target, template.Prefix, label))) continue;
+            CheckModeLabelVariants(engine, template.Prefix, label, entry.Target, wad, chunk, token);
+        }
+    }
+
+    private static void CheckModeLabelVariants(HashGuessEngine engine, string prefix, string label, ulong target,
+        string wad, ulong chunk, CancellationToken token)
+    {
+        if (engine.CheckNormalizedParts(prefix, label, ".tex", HashGuessStrategy.BinEntry,
+            wad, chunk, expectedHash: target)) return;
+        Span<char> buffer = stackalloc char[label.Length + 1];
+        label.AsSpan().CopyTo(buffer);
+        for (int i = label.Length; i >= 0; i--)
+        {
+            token.ThrowIfCancellationRequested();
+            bool append = i == label.Length;
+            foreach (char c in append ? "0123456789" : "abcdefghijklmnopqrstuvwxyz")
+            {
+                if (!append && c == label[i]) continue;
+                buffer[i] = c;
+                if (engine.CheckNormalizedParts(prefix, append ? buffer : buffer[..^1], ".tex",
+                    HashGuessStrategy.BinEntry, wad, chunk, expectedHash: target)) return;
+            }
+            if (!append) buffer[i] = label[i];
+        }
+    }
+
     private void GuessUiAssetPaths(HashGuessEngine engine, string sourcePath, string wad, ulong chunk,
         CancellationToken cancellationToken, Func<BinTree> treeFactory)
     {

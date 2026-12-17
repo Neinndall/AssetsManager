@@ -234,6 +234,8 @@ namespace AssetsManager.Services.Hashes.Guessers.Game
                     BinTree linkTree = GetCachedBinTree();
                     if (linkTree != null)
                     {
+                        if (sourcePath.StartsWith("maps/modespecificdata/", StringComparison.OrdinalIgnoreCase))
+                            GuessModeUiTextures(engine, linkTree, sourcePath, seenPaths, sourceWadPath, sourceChunkHash, cancellationToken);
                         GuessUiSceneBinPath(engine, linkTree, sourceWadPath, sourceChunkHash, cancellationToken);
                         GuessBinPropertyGluedTextures(engine, linkTree, sourcePath, sourceWadPath, sourceChunkHash, cancellationToken);
                         _linkTemplates.GetValue(engine, static _ => new GameBinLinkTemplateIndex()).Guess(engine, linkTree, HashFile.Load(),
