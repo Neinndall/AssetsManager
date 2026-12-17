@@ -216,4 +216,67 @@
     <Setter Property="Background" Value="#151E2E" />
     <Setter Property="BorderBrush" Value="#2D3D56" />
   </Style>
+
+  <!-- Compact Dark Action Chip Buttons (e.g. Download Locales Add / Only Preferred / Clear) -->
+  <Style Selector="Button.chip-action">
+    <Setter Property="Background" Value="#0E2438" />
+    <Setter Property="BorderBrush" Value="#1C3D5A" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="Foreground" Value="#38BDF8" />
+    <Setter Property="CornerRadius" Value="6" />
+    <Setter Property="Padding" Value="9,4" />
+    <Setter Property="MinHeight" Value="26" />
+    <Setter Property="FontSize" Value="11" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="Cursor" Value="Hand" />
+  </Style>
+  <Style Selector="Button.chip-action:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="#143252" />
+    <Setter Property="BorderBrush" Value="#38BDF8" />
+    <Setter Property="Foreground" Value="#7DD3FC" />
+  </Style>
+  <Style Selector="Button.chip-action:pressed /template/ ContentPresenter">
+    <Setter Property="Background" Value="#0A1B2C" />
+    <Setter Property="BorderBrush" Value="#0284C7" />
+    <Setter Property="Foreground" Value="#38BDF8" />
+  </Style>
+  <Style Selector="Button.chip-action:disabled /template/ ContentPresenter">
+    <Setter Property="Background" Value="#0E2438" />
+    <Setter Property="BorderBrush" Value="#1C3D5A" />
+    <Setter Property="Foreground" Value="#38BDF8" />
+    <Setter Property="Opacity" Value="0.4" />
+  </Style>
+
+  <Style Selector="Button.chip-danger">
+    <Setter Property="Background" Value="#261318" />
+    <Setter Property="BorderBrush" Value="#4A1D24" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="Foreground" Value="#F87171" />
+    <Setter Property="CornerRadius" Value="6" />
+    <Setter Property="Padding" Value="9,4" />
+    <Setter Property="MinHeight" Value="26" />
+    <Setter Property="FontSize" Value="11" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="Cursor" Value="Hand" />
+  </Style>
+  <Style Selector="Button.chip-danger:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="#381A22" />
+    <Setter Property="BorderBrush" Value="#F87171" />
+    <Setter Property="Foreground" Value="#FCA5A5" />
+  </Style>
+  <Style Selector="Button.chip-danger:pressed /template/ ContentPresenter">
+    <Setter Property="Background" Value="#1C0E12" />
+    <Setter Property="BorderBrush" Value="#DC2626" />
+    <Setter Property="Foreground" Value="#F87171" />
+  </Style>
+  <Style Selector="Button.chip-danger:disabled /template/ ContentPresenter">
+    <Setter Property="Background" Value="#261318" />
+    <Setter Property="BorderBrush" Value="#4A1D24" />
+    <Setter Property="Foreground" Value="#F87171" />
+    <Setter Property="Opacity" Value="0.4" />
+  </Style>
 </Styles>

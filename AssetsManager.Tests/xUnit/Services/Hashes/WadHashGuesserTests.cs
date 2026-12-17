@@ -1883,6 +1883,28 @@ namespace AssetsManager.Tests.xUnit.Services.Hashes
         }
 
         [Fact]
+        public void BannerGuessCombinesObservedEventsWithNumberedAndSingularSponsors()
+        {
+            const string root = "assets/esports/sponsoredbanners/future/";
+            string year = DateTime.UtcNow.Year.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            var game = new GameHashGuesser(new HashFile(HashGuessDomain.Game, new[]
+            {
+                root + "orbit.tex", root + "second_moons.tex", root + "third_nebula.tex"
+            }));
+            string numbered = root + "orbit_nebula7.tex";
+            string singular = root + $"orbit_{year}_moon.tex";
+            var engine = CreateEngine(HashGuessDomain.Game, numbered, singular);
+            int checks = game.GuessEsportsBanners(engine, null, CancellationToken.None);
+            Assert.Equal(checks, engine.CheckedCandidates);
+            Assert.Empty(engine.UnknownHashes);
+            Assert.All(engine.Matches.Values, match =>
+            {
+                Assert.Equal(HashGuessStrategy.BannerVariant, match.Strategy);
+                Assert.Equal("GAME Banner: sponsor suffixes", match.SourceWadPath);
+            });
+        }
+
+        [Fact]
         public void BannerEventBudgetPreservesThePreviousVocabularyCoverage()
         {
             const string root = "assets/esports/sponsoredbanners/";
@@ -4812,6 +4834,171 @@ namespace AssetsManager.Tests.xUnit.Services.Hashes
 
             Assert.Contains(engine.Matches.Values, match => match.Path == expectedWaveScreen);
             Assert.Contains(engine.Matches.Values, match => match.Path == expectedHairBubbles);
+            Assert.Equal(0, engine.RemainingUnknownCount);
+        }
+
+        [Fact]
+        public void GameGrepWadProjectsAnvilItemIconsToAutoAtlasAndLaterMapBins()
+        {
+            const string knownSmallIcon = "assets/items/icons2d/9503_fatetaker.tex";
+            const string knownAtlasDirSample = "assets/items/icons2d/autoatlas/xlborderedicons/7108_runecarver.tex";
+            const string expectedXlBordered = "assets/items/icons2d/autoatlas/xlborderedicons/9503_fatetaker.tex";
+            const string expectedCrown = "assets/items/icons2d/autoatlas/xlborderedicons/3150_crown_of_spring.tex";
+
+            Assert.Equal(0x5fc10fd6dae13e44UL, XxHash64Ext.Hash(expectedXlBordered));
+            Assert.Equal(0xfe2f3f67ed3cf236UL, XxHash64Ext.Hash(expectedCrown));
+
+            var map11Empty = new BinTreeObject("Maps/Shipping/Map11", "MapPlaceableContainer", Array.Empty<BinTreeProperty>());
+            var anvilObj1 = new BinTreeObject(
+                "Maps/Shipping/Map30/Anvil1",
+                "AnvilData",
+                new BinTreeProperty[]
+                {
+                    new BinTreeWadChunkLink(Fnv1a.HashLower("AugmentSmallIconPath"), XxHash64Ext.Hash(knownSmallIcon)),
+                    new BinTreeWadChunkLink(Fnv1a.HashLower("AugmentLargeIconPath"), XxHash64Ext.Hash(expectedXlBordered))
+                });
+            var anvilObj2 = new BinTreeObject(
+                "Maps/Shipping/Map30/Anvil2",
+                "AnvilData",
+                new BinTreeProperty[]
+                {
+                    new BinTreeString(Fnv1a.HashLower("AugmentSmallIconPath"), "assets/items/icons2d/3150_crown_of_spring.tex"),
+                    new BinTreeWadChunkLink(Fnv1a.HashLower("AugmentLargeIconPath"), XxHash64Ext.Hash(expectedCrown))
+                });
+
+            byte[] WriteTree(params BinTreeObject[] objects)
+            {
+                using var stream = new MemoryStream();
+                new BinTree(objects, Array.Empty<string>()).Write(stream);
+                return stream.ToArray();
+            }
+
+            var game = new GameHashGuesser(new HashFile(HashGuessDomain.Game, new[]
+            {
+                knownSmallIcon,
+                knownAtlasDirSample
+            }));
+            var engine = CreateEngine(HashGuessDomain.Game, expectedXlBordered, expectedCrown);
+
+            // Scanning an earlier map BIN must not prevent a later map BIN from projecting its own item icon stems.
+            game.GrepWad(engine, new ArraySegment<byte>(WriteTree(map11Empty)), "data/maps/shipping/map11/map11.bin", "Map11.wad.client", 1);
+            Assert.Empty(engine.Matches);
+            game.GrepWad(engine, new ArraySegment<byte>(WriteTree(anvilObj1, anvilObj2)), "data/maps/shipping/map30/map30.bin", "Map30.wad.client", 2);
+
+            Assert.Contains(engine.Matches.Values, match => match.Path == expectedXlBordered);
+            Assert.Contains(engine.Matches.Values, match => match.Path == expectedCrown);
+            Assert.Equal(0, engine.RemainingUnknownCount);
+            Assert.All(engine.Matches.Values, match =>
+            {
+                Assert.Equal("Map30.wad.client", match.SourceWadPath);
+                Assert.Equal(2UL, match.SourceChunkHash);
+            });
+        }
+
+        [Fact]
+        public void GameGrepLearnsAtlasFoldersFromBinStringsForOneSessionOnly()
+        {
+            const string directory = "assets/items/icons2d/autoatlas/future/season/";
+            const string compact = directory + "42_newitem.tex";
+            const string fallback = directory + "99_spare.dds";
+            const string absent = "assets/items/icons2d/autoatlas/xlborderedicons/99_spare.tex";
+            var game = new GameHashGuesser(new HashFile(HashGuessDomain.Game,
+                new[] { "assets/items/icons2d/99_spare.tex" }));
+
+            void Scan(HashGuessEngine engine, string sample)
+            {
+                var obj = new BinTreeObject("Map/Anvil", "AnvilData", new BinTreeProperty[]
+                {
+                    new BinTreeString(Fnv1a.HashLower("sample"), sample),
+                    new BinTreeString(Fnv1a.HashLower("small"), "assets/items/icons2d/42_new_item.tex"),
+                    new BinTreeWadChunkLink(Fnv1a.HashLower("large"), XxHash64Ext.Hash(compact))
+                });
+                using var stream = new MemoryStream();
+                new BinTree(new[] { obj }, Array.Empty<string>()).Write(stream);
+                game.GrepWad(engine, new ArraySegment<byte>(stream.ToArray()), "data/maps/map.bin", "Map.wad.client", 7);
+            }
+
+            var first = CreateEngine(HashGuessDomain.Game, compact, fallback, absent);
+            Scan(first, directory + "other.png");
+            Assert.Equal(compact, Assert.Single(first.Matches.Values).Path);
+            Assert.Throws<OperationCanceledException>(() => game.CompleteItemIconSearch(first, new CancellationToken(true)));
+            game.CompleteItemIconSearch(first, CancellationToken.None);
+            Assert.Equal(0UL, first.Matches[XxHash64Ext.Hash(fallback)].SourceChunkHash);
+            Assert.Equal(XxHash64Ext.Hash(absent), Assert.Single(first.UnknownHashes));
+            long attempts = first.CheckedCandidates;
+            game.CompleteItemIconSearch(first, CancellationToken.None);
+            Assert.Equal(attempts, first.CheckedCandidates);
+
+            var second = CreateEngine(HashGuessDomain.Game, compact, fallback, absent);
+            Scan(second, "assets/items/icons2d/other.png");
+            game.CompleteItemIconSearch(second, CancellationToken.None);
+            Assert.Empty(second.Matches);
+        }
+
+        [Theory]
+        [InlineData("largeicons", "88", "smallicons", "44", 0xc5209d5d30813c3fUL)]
+        [InlineData("smallicons", "44", "largeicons", "88", 0x86d45d776ef2f108UL)]
+        [InlineData("original", "32", "alternate", "128", 0x39867718c61f73aeUL)]
+        public void GameAtlasLearnsSiblingSizesWithoutTheDestinationSubfolder(
+            string from, string original, string to, string size, ulong target)
+        {
+            const string root = "assets/items/icons2d/autoatlas/";
+            string expected = $"{root}{to}/kiwi/aram_ultimatehydra_{size}.png";
+            Assert.Equal(target, XxHash64Ext.Hash(expected));
+            var game = new GameHashGuesser(new HashFile(HashGuessDomain.Game, new[]
+            {
+                $"{root}{from}/first{original}.png", $"{root}{to}/first{size}.png",
+                $"{root}{from}/second{original}.png", $"{root}{to}/second{size}.png",
+                $"{root}{from}/kiwi/aram_ultimatehydra_{original}.png",
+                $"{root}{from}/other/unrelated{original}.png"
+            }));
+            var engine = CreateEngine(HashGuessDomain.Game, expected, $"{root}{to}/other/unrelated{size}.png");
+            using var stream = new MemoryStream();
+            using var writer = new BinaryWriter(stream);
+            writer.Write("IMAA"u8);
+            writer.Write(1u);
+            writer.Write(1UL);
+            writer.Write(1u);
+            writer.Write(target);
+            writer.Write(0f); writer.Write(0f); writer.Write(1f); writer.Write(1f);
+            writer.Write(0u);
+            game.GrepWad(engine, new ArraySegment<byte>(stream.ToArray()), $"{root}{to}/atlas_info.bin", "Global.wad.client", 17);
+            var match = Assert.Single(engine.Matches.Values);
+            Assert.Equal(expected, match.Path);
+            Assert.Equal(17UL, match.SourceChunkHash);
+            Assert.Single(engine.UnknownHashes);
+        }
+
+        [Theory]
+        [InlineData("janna", "skin75", 0x570b47de3c957c55UL)]
+        [InlineData("jarvaniv", "skin57", 0x3b25d015ddba0e70UL)]
+        public void GameGrepWadProjectsPrefixedLegacySkinTexturesForRemakeSkins(string owner, string skin, ulong expectedHash)
+        {
+            string knownLegacyTexture = $"assets/characters/{owner}/skins/skin04/{owner}_warhero_tx_cm.tex";
+            string expectedRemakeTexture = $"assets/characters/{owner}/skins/{skin}/{owner}_{skin}_{owner}_warhero_tx_cm.tex";
+            Assert.Equal(expectedHash, XxHash64Ext.Hash(expectedRemakeTexture));
+
+            var skinObj = new BinTreeObject(
+                $"Characters/{owner}/Skins/{skin}",
+                "SkinCharacterDataProperties",
+                new BinTreeProperty[]
+                {
+                    new BinTreeEmbedded(Fnv1a.HashLower("skinMeshProperties"), Fnv1a.HashLower("SkinMeshDataProperties"), new BinTreeProperty[]
+                    {
+                        new BinTreeString(Fnv1a.HashLower("simpleSkin"), $"assets/characters/{owner}/skins/{skin}/{owner}_{skin}.skn"),
+                        new BinTreeWadChunkLink(Fnv1a.HashLower("texture"), XxHash64Ext.Hash(expectedRemakeTexture))
+                    })
+                });
+
+            using var stream = new MemoryStream();
+            new BinTree(new[] { skinObj }, Array.Empty<string>()).Write(stream);
+
+            var game = new GameHashGuesser(new HashFile(HashGuessDomain.Game, new[] { knownLegacyTexture }));
+            var engine = CreateEngine(HashGuessDomain.Game, expectedRemakeTexture);
+
+            game.GrepWad(engine, new ArraySegment<byte>(stream.ToArray()), $"data/characters/{owner}/skins/{skin}.bin", $"{owner}.wad.client", 1);
+
+            Assert.Contains(engine.Matches.Values, match => match.Path == expectedRemakeTexture);
             Assert.Equal(0, engine.RemainingUnknownCount);
         }
     }

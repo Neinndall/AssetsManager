@@ -14,6 +14,38 @@ namespace AssetsManager.Tests.xUnit.Services.Hashes;
 public sealed class HashGuessEngineUtf8Tests
 {
     [Theory]
+    [InlineData(5)]
+    [InlineData(600)]
+    public void ExtensionVariantsPreserveUtf8StemsAndLongPaths(int length)
+    {
+        string stem = "assets/\u00e9/" + new string('x', length);
+        string target = stem + ".tex";
+        var game = new GameHashGuesser(new HashFile(HashGuessDomain.Game, new[] { stem + ".dds", "other.tex" }));
+        var engine = new HashGuessEngine(HashGuessDomain.Game, new HashSet<ulong> { XxHash64Ext.Hash(target) });
+        game.SubstituteExtensions(engine, CancellationToken.None);
+        Assert.Equal(target, Assert.Single(engine.Matches.Values).Path);
+    }
+
+    [Fact]
+    public void WordlistPreservesOrdinalTokensAndIgnoresFinalSegments()
+    {
+        var words = HashGuessEngine.BuildWordlist(new[] { "A//a.-_00/123/name.tex", "A/a-00_x.", "noextension", null });
+        Assert.Equal(new[] { "00", "A", "a", "name", "x" }, words);
+    }
+
+    [Fact]
+    public void ShaderVariantsKeepUnnumberedStagesBeforeNumberedPermutations()
+    {
+        var game = new GameHashGuesser(new HashFile(HashGuessDomain.Game, new[] { "Example.PS-DX11" }));
+        const string target = "example.ps.dx11_0";
+        var engine = new HashGuessEngine(HashGuessDomain.Game, new HashSet<ulong> { XxHash64Ext.Hash(target) });
+        Assert.Equal(7, game.GuessShaderVariants(engine, CancellationToken.None, 7));
+        Assert.Empty(engine.Matches);
+        Assert.Equal(8, game.GuessShaderVariants(engine, CancellationToken.None, 8));
+        Assert.Equal(target, Assert.Single(engine.Matches.Values).Path);
+    }
+
+    [Theory]
     [InlineData(0)]
     [InlineData(31)]
     [InlineData(32)]

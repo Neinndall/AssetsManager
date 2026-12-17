@@ -115,6 +115,7 @@ internal static class GameMethodCoverageDiagnostic
                                 }
                             }
                         }
+                        game.CompleteItemIconSearch(engine, cancellation.Token);
                         break;
                     default:
                         if (method.StartsWith("game-ext-", StringComparison.Ordinal))

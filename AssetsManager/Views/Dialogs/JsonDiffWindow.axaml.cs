@@ -32,6 +32,7 @@ namespace AssetsManager.Views.Dialogs
         private static IHighlightingDefinition _jsonHighlighting;
 
         private static readonly IBrush CaretBrush = new SolidColorBrush(Color.Parse("#38BDF8"));
+        private static readonly IBrush LinkForegroundBrush = new SolidColorBrush(Color.Parse("#58A6FF"));
 
         private readonly JsonFormatterService _jsonFormatterService = new();
         private SideBySideDiffModel _originalDiffModel;
@@ -501,7 +502,10 @@ namespace AssetsManager.Views.Dialogs
         private static void ConfigureEditorCaret(TextEditor editor)
         {
             editor.TextArea.Caret.CaretBrush = CaretBrush;
+            editor.TextArea.TextView.LinkTextForegroundBrush = LinkForegroundBrush;
+            editor.TextArea.TextView.LinkTextUnderline = false;
             editor.Options.AllowScrollBelowDocument = false;
+            editor.Options.RequireControlModifierForHyperlinkClick = true;
         }
 
         private void OldEditor_ScrollOffsetChanged(object sender, EventArgs e)

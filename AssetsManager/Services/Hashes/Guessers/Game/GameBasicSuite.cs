@@ -81,6 +81,7 @@ namespace AssetsManager.Services.Hashes.Guessers.Game
                     path.EndsWith(".mapgeo", StringComparison.Ordinal))
                 .Distinct(StringComparer.Ordinal).OrderBy(path => path, StringComparer.Ordinal).ToArray());
             int checkedCandidates = 0;
+            // Preserve the original region pass first, even with a limited budget.
             foreach (string geometryPath in geometryPaths)
             {
                 cancellationToken.ThrowIfCancellationRequested();
@@ -89,9 +90,19 @@ namespace AssetsManager.Services.Hashes.Guessers.Game
                     ".navregions", HashGuessStrategy.ExtensionVariant, "GAME map geometry companion");
                 if ((++checkedCandidates & 0xff) == 0) progress?.Invoke(checkedCandidates);
             }
+            foreach (string geometryPath in geometryPaths)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                if (checkedCandidates >= candidateBudget || engine.RemainingUnknownCount == 0) break;
+                engine.Check(NavigationTexturePath(geometryPath["data/".Length..^".mapgeo".Length]),
+                    HashGuessStrategy.ExtensionVariant, "GAME map navigation texture");
+                if ((++checkedCandidates & 0xff) == 0) progress?.Invoke(checkedCandidates);
+            }
             progress?.Invoke(checkedCandidates);
             return checkedCandidates;
         }
+
+        private static string NavigationTexturePath(string geometryBase) => $"assets/maps/navsdf/{geometryBase}.tex";
 
         internal IReadOnlyList<string> GetCharacters() =>
             Corpus.GetOrCreate("characters", values => values
@@ -945,11 +956,12 @@ namespace AssetsManager.Services.Hashes.Guessers.Game
             if (candidateBudget < 0) throw new ArgumentOutOfRangeException(nameof(candidateBudget));
             if (candidateBudget == 0) return 0;
 
-            var shaderPattern = new Regex(@".*\.(?:[pv]s(?:_[23]_0)?|cs)(?=$|[.-])", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+            var shaderPattern = new Regex(@"^.*\.(?:[pv]s(?:_[23]_0)?|cs)(?=$|[.-])", RegexOptions.IgnoreCase | RegexOptions.Compiled);
             var shaderPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var directoryShaders = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (string path in KnownPaths)
             {
+                cancellationToken.ThrowIfCancellationRequested();
                 Match match = shaderPattern.Match(path);
                 if (!match.Success) continue;
                 shaderPaths.Add(match.Value);
@@ -994,25 +1006,14 @@ namespace AssetsManager.Services.Hashes.Guessers.Game
                          value => value,
                          cancellationToken))
             {
-                int remaining = candidateBudget == int.MaxValue ? int.MaxValue : candidateBudget - checkedCount;
-                if (remaining <= 0 || engine.RemainingUnknownCount == 0) break;
-
-                IEnumerable<HashGuessCandidate> variants = ShaderVariants.Select(variant =>
-                    new HashGuessCandidate(path + variant, HashGuessStrategy.ShaderVariant));
-                if (remaining != int.MaxValue) variants = variants.Take(remaining);
-                int checkedVariants = CheckIter(engine, variants, "GAME shader variants", cancellationToken);
-                checkedCount += checkedVariants;
-                progress?.Invoke(checkedCount);
-
-                remaining = candidateBudget == int.MaxValue ? int.MaxValue : candidateBudget - checkedCount;
-                if (remaining <= 0 || engine.RemainingUnknownCount == 0) break;
-                IEnumerable<HashGuessCandidate> numberedVariants =
-                    ShaderVariants.SelectMany(variant => ShaderPermutationIndices.Select(index =>
-                        new HashGuessCandidate(
-                            $"{path}{variant}_{index}",
-                            HashGuessStrategy.ShaderVariant)));
-                if (remaining != int.MaxValue) numberedVariants = numberedVariants.Take(remaining);
-                checkedCount += CheckIter(engine, numberedVariants, "GAME shader variants", cancellationToken);
+                if (checkedCount >= candidateBudget || engine.RemainingUnknownCount == 0) break;
+                foreach (string suffix in ShaderVariantSuffixes)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    engine.CheckPrefixSuffix(path, suffix, HashGuessStrategy.ShaderVariant, "GAME shader variants");
+                    checkedCount++;
+                    if (checkedCount == candidateBudget || engine.RemainingUnknownCount == 0) break;
+                }
                 progress?.Invoke(checkedCount);
             }
 

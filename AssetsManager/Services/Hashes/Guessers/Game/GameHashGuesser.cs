@@ -17,6 +17,9 @@ namespace AssetsManager.Services.Hashes.Guessers.Game
         private static readonly int[] ShaderPermutationIndices = Enumerable.Range(0, ShaderBasePermutationCount)
             .Concat(Enumerable.Range(1, 200).Select(index => index * 100))
             .ToArray();
+        private static readonly string[] ShaderVariantSuffixes = ShaderVariants
+            .Concat(ShaderVariants.SelectMany(variant => ShaderPermutationIndices.Select(index => $"{variant}_{index}")))
+            .ToArray();
         private readonly LogService _logService;
         private readonly Func<uint, string> _resolveBinHash;
         private readonly Func<ulong, string> _resolveBinHash64;

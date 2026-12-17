@@ -260,24 +260,24 @@ namespace AssetsManager.Services.Hashes
             ArgumentNullException.ThrowIfNull(paths);
 
             var words = new HashSet<string>(StringComparer.Ordinal);
+            var lookup = words.GetAlternateLookup<ReadOnlySpan<char>>();
             foreach (string path in paths)
             {
-                if (string.IsNullOrEmpty(path)) continue;
-
-                string normalized = path.Replace('/', '-').Replace('_', '-').Replace('.', '-');
-                string[] tokens = normalized.Split('-');
-                for (int index = 0; index < tokens.Length - 1; index++)
+                ReadOnlySpan<char> remaining = path.AsSpan();
+                // Only tokens followed by a delimiter belong to the vocabulary.
+                int end;
+                while ((end = remaining.IndexOfAny("/_.-")) >= 0)
                 {
-                    string word = tokens[index];
-                    if (word.Length == 0 || IsLargeNumericWord(word)) continue;
-                    words.Add(word);
+                    var word = remaining[..end];
+                    if (!word.IsEmpty && !IsLargeNumericWord(word)) lookup.Add(word);
+                    remaining = remaining[(end + 1)..];
                 }
             }
 
             return words.OrderBy(word => word, StringComparer.Ordinal).ToList();
         }
 
-        private static bool IsLargeNumericWord(string word)
+        private static bool IsLargeNumericWord(ReadOnlySpan<char> word)
         {
             if (word.Length < 3) return false;
             foreach (char character in word)

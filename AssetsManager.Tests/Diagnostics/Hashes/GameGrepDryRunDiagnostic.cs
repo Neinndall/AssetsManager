@@ -70,6 +70,7 @@ namespace AssetsManager.Tests.Diagnostics.Hashes
                 }
             }
 
+            guesser.CompleteItemIconSearch(engine, CancellationToken.None);
             var matches = engine.Matches.Values.OrderBy(m => m.Path, StringComparer.OrdinalIgnoreCase).ToList();
             var lines = new List<string>
             {

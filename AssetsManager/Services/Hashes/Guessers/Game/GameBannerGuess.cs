@@ -17,6 +17,7 @@ namespace AssetsManager.Services.Hashes.Guessers.Game
         private const int EsportsBannerDoubleCandidateBudget = 2_000_000;
         private const int EsportsBannerInsertionCandidateBudget = 750_000;
         private const int EsportsBannerDoubleWordLimit = 96;
+        private const int EsportsBannerSponsorCandidateBudget = 600_000;
         private const string EsportsBannerPathPrefix = "assets/esports/sponsoredbanners/";
         private const string EsportsSecretBannerDir = "assets/esports/sponsoredbanners/secret/";
         private static readonly string[] EsportsBannerFallbackWords =
@@ -175,6 +176,51 @@ namespace AssetsManager.Services.Hashes.Guessers.Game
                 doubleWords,
                 progress,
                 cancellationToken);
+        }
+
+        // Keep sponsor variants outside the event budget so they cannot displace existing patterns.
+        private static int GuessSponsorVariants(HashGuessEngine engine, IReadOnlyList<string> paths,
+            IReadOnlyList<string> events, IReadOnlyList<string> words, string[] years, int offset,
+            IProgress<HashGuessProgress> progress, CancellationToken token)
+        {
+            if (engine.RemainingUnknownCount == 0) return 0;
+            const string stage = "GAME Banner: sponsor suffixes";
+            progress?.Report(engine.CreateProgress(stage, offset));
+            var sponsors = words.Where(word => word.Length >= 3 && word.All(char.IsAsciiLetter)).ToArray();
+            var singulars = sponsors.Where(word => word.Length > 3 && word.EndsWith('s') &&
+                !word.EndsWith("ss", StringComparison.Ordinal)).Select(word => word[..^1]).ToArray();
+            var directories = paths
+                .GroupBy(path => path[..(path.LastIndexOf('/') + 1)], StringComparer.Ordinal)
+                .OrderByDescending(group => group.Count())
+                .ThenBy(group => group.Key, StringComparer.Ordinal)
+                .Select(group => group.Key)
+                .ToArray();
+            string[] suffixes = Enumerable.Range(0, 10).Select(digit => $"{digit}.tex").ToArray();
+            int count = 0;
+            foreach (string league in events)
+            foreach (string directory in directories)
+            {
+                token.ThrowIfCancellationRequested();
+                string prefix = directory + league + "_";
+                foreach (string year in years)
+                {
+                    string dated = prefix + year + "_";
+                    foreach (string sponsor in singulars)
+                        if (CheckSponsor(dated, sponsor, ".tex")) return count;
+                }
+                foreach (string sponsor in sponsors)
+                for (int digit = 0; digit <= 9; digit++)
+                    if (CheckSponsor(prefix, sponsor, suffixes[digit])) return count;
+            }
+            return count;
+
+            bool CheckSponsor(string prefix, string sponsor, string suffix)
+            {
+                token.ThrowIfCancellationRequested();
+                engine.CheckNormalizedParts(prefix, sponsor, suffix, HashGuessStrategy.BannerVariant, stage);
+                if ((++count & 0x3fff) == 0) progress?.Report(engine.CreateProgress(stage, offset + count));
+                return count >= EsportsBannerSponsorCandidateBudget || engine.RemainingUnknownCount == 0;
+            }
         }
 
         private int RunBannerBasenameAttack(
@@ -410,6 +456,8 @@ namespace AssetsManager.Services.Hashes.Guessers.Game
                     }
                 }
             }
+            checkedCandidates += GuessSponsorVariants(engine, paths, eventPrefixes, wordlist, yearTokens,
+                checkedCandidates, progress, cancellationToken);
             int compoundBudget = EsportsBannerCompoundCandidateBudget;
             var passes = new[]
             {

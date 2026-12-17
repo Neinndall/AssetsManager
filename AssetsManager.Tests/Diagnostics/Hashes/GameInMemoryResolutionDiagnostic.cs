@@ -584,6 +584,7 @@ namespace AssetsManager.Tests.Diagnostics.Hashes
                 }
             }
 
+            guesser.CompleteItemIconSearch(engine, CancellationToken.None);
             stopwatch.Stop();
             long allocatedAfter = GC.GetTotalAllocatedBytes(precise: false);
             long managedAfter = GC.GetTotalMemory(true);

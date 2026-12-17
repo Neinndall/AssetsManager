@@ -83,36 +83,52 @@
           </StackPanel>
 
           <Grid Grid.Column="1" ColumnDefinitions="*,Auto" VerticalAlignment="Center">
-            <ItemsControl Grid.Column="0" ItemsSource="{Binding AvailableLocales}" HorizontalAlignment="Right" VerticalAlignment="Center">
-              <ItemsControl.ItemsPanel>
-                <ItemsPanelTemplate>
-                  <WrapPanel Orientation="Horizontal" MaxWidth="520" />
-                </ItemsPanelTemplate>
-              </ItemsControl.ItemsPanel>
-              <ItemsControl.ItemTemplate>
-                <DataTemplate>
-                  <ToggleButton Classes="chip"
-                                IsChecked="{Binding IsSelected, Mode=TwoWay}"
-                                ToolTip.Tip="{Binding DisplayName}"
-                                Margin="4,2,0,2">
-                    <TextBlock Text="{Binding Code}" VerticalAlignment="Center" />
-                  </ToggleButton>
-                </DataTemplate>
-              </ItemsControl.ItemTemplate>
-            </ItemsControl>
+            <StackPanel Grid.Column="0"
+                        Orientation="Horizontal"
+                        HorizontalAlignment="Right"
+                        VerticalAlignment="Center">
+              <ToggleButton Classes="chip preferred"
+                            IsChecked="{Binding PreferredLocaleOption.IsSelected, Mode=TwoWay}"
+                            ToolTip.Tip="{Binding PreferredLocaleToolTip}"
+                            VerticalAlignment="Center"
+                            Margin="0,2,0,2">
+                <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                  <icons:MaterialIcon Kind="Star" Width="12" Height="12" VerticalAlignment="Center" />
+                  <TextBlock Text="{Binding PreferredLocaleOption.Code}" VerticalAlignment="Center" />
+                </StackPanel>
+              </ToggleButton>
+
+              <Border Width="1"
+                      Height="18"
+                      Background="#243044"
+                      Margin="8,0,4,0"
+                      VerticalAlignment="Center"
+                      IsVisible="{Binding HasManualLocales}" />
+
+              <ItemsControl ItemsSource="{Binding ManualLocales}"
+                            VerticalAlignment="Center"
+                            IsVisible="{Binding HasManualLocales}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <WrapPanel Orientation="Horizontal" MaxWidth="440" />
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <ToggleButton Classes="chip"
+                                  IsChecked="{Binding IsSelected, Mode=TwoWay}"
+                                  ToolTip.Tip="{Binding DisplayName}"
+                                  Margin="4,2,0,2">
+                      <TextBlock Text="{Binding Code}" VerticalAlignment="Center" />
+                    </ToggleButton>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
 
             <Button Grid.Column="1"
-                    ToolTip.Tip="Add or remove preferred locales"
-                    Background="#0E2438"
-                    BorderBrush="#1C3D5A"
-                    BorderThickness="1"
-                    Foreground="#38BDF8"
-                    CornerRadius="6"
-                    Padding="9,4"
-                    MinHeight="26"
-                    FontSize="11"
-                    FontWeight="SemiBold"
-                    Cursor="Hand"
+                    Classes="chip-action"
+                    ToolTip.Tip="Manage manual download locales"
                     Margin="8,2,0,2"
                     VerticalAlignment="Center">
               <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
@@ -121,7 +137,7 @@
               </StackPanel>
               <Button.Flyout>
                 <Flyout Placement="BottomEdgeAlignedRight" Opened="LocaleFlyout_Opened">
-                  <Border Width="270"
+                  <Border Width="280"
                           Background="#0E131B"
                           BorderBrush="#243044"
                           BorderThickness="1"
@@ -130,45 +146,53 @@
                     <StackPanel Spacing="8">
                       <StackPanel Spacing="1">
                         <TextBlock Text="Manage Locales" FontSize="12.5" FontWeight="SemiBold" Foreground="#F1F5F9" />
-                        <TextBlock Text="Pinned locales are saved automatically" FontSize="10.5" Foreground="#64748B" />
+                        <TextBlock Text="Manual locales are saved automatically" FontSize="10.5" Foreground="#64748B" />
                       </StackPanel>
+
+                      <Border Background="#1D160A"
+                              BorderBrush="#4D3B12"
+                              BorderThickness="1"
+                              CornerRadius="7"
+                              Padding="8,6">
+                        <Grid ColumnDefinitions="Auto,*,Auto">
+                          <icons:MaterialIcon Grid.Column="0"
+                                              Kind="Star"
+                                              Width="13"
+                                              Height="13"
+                                              Foreground="#F59E0B"
+                                              Margin="0,0,7,0"
+                                              VerticalAlignment="Center" />
+                          <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding PreferredLocaleOption.Code}" FontSize="11.5" FontWeight="SemiBold" Foreground="#FDE68A" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding PreferredLocaleOption.DisplayName}" FontSize="10.5" Foreground="#D9A044" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                          </StackPanel>
+                          <Border Grid.Column="2" Background="#2E220D" CornerRadius="4" Padding="5,1" VerticalAlignment="Center">
+                            <TextBlock Text="PREFERRED" FontSize="8.5" FontWeight="Bold" Foreground="#F59E0B" />
+                          </Border>
+                        </Grid>
+                      </Border>
 
                       <Grid ColumnDefinitions="*,Auto">
                         <Button Grid.Column="0"
+                                Classes="chip-action"
                                 Margin="0,0,6,0"
-                                Click="OnlyPreferredLocale_Click"
-                                ToolTip.Tip="Keep only your preferred game locale"
-                                Background="#0E2438"
-                                BorderBrush="#1C3D5A"
-                                BorderThickness="1"
-                                Foreground="#38BDF8"
-                                CornerRadius="6"
                                 Padding="8,4"
-                                MinHeight="26"
-                                FontSize="11"
-                                FontWeight="SemiBold"
-                                HorizontalAlignment="Stretch"
-                                HorizontalContentAlignment="Center"
-                                Cursor="Hand">
+                                Click="OnlyPreferredLocale_Click"
+                                IsEnabled="{Binding CanTogglePreferredOnly}"
+                                ToolTip.Tip="{Binding PreferredToggleToolTip}"
+                                HorizontalAlignment="Stretch">
                           <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
-                            <icons:MaterialIcon Kind="StarOutline" Width="13" Height="13" VerticalAlignment="Center" />
-                            <TextBlock Text="Only Preferred" VerticalAlignment="Center" />
+                            <icons:MaterialIcon Kind="StarOutline" Width="13" Height="13" VerticalAlignment="Center" IsVisible="{Binding !ShowAllLocalesAction}" />
+                            <icons:MaterialIcon Kind="SelectAll" Width="13" Height="13" VerticalAlignment="Center" IsVisible="{Binding ShowAllLocalesAction}" />
+                            <TextBlock Text="{Binding PreferredToggleLabel}" VerticalAlignment="Center" />
                           </StackPanel>
                         </Button>
 
                         <Button Grid.Column="1"
+                                Classes="chip-danger"
                                 Click="ClearLocales_Click"
-                                ToolTip.Tip="Remove all pinned locales"
-                                Background="#261318"
-                                BorderBrush="#4A1D24"
-                                BorderThickness="1"
-                                Foreground="#F87171"
-                                CornerRadius="6"
-                                Padding="9,4"
-                                MinHeight="26"
-                                FontSize="11"
-                                FontWeight="SemiBold"
-                                Cursor="Hand">
+                                IsEnabled="{Binding HasManualLocales}"
+                                ToolTip.Tip="Remove all manually added locales (keeps preferred)">
                           <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
                             <icons:MaterialIcon Kind="DeleteSweepOutline" Width="13" Height="13" VerticalAlignment="Center" />
                             <TextBlock Text="Clear" VerticalAlignment="Center" />
@@ -177,7 +201,7 @@
                       </Grid>
 
                       <TextBox Text="{Binding LocaleSearchText, Mode=TwoWay}"
-                               Watermark="Search locale (e.g. ko_KR, Korean)..."
+                               Watermark="Search manual locales (e.g. ko_KR, Korean)..."
                                FontSize="11.5" />
 
                       <ScrollViewer MaxHeight="240" VerticalScrollBarVisibility="Auto">
