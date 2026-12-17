@@ -1,5 +1,8 @@
 AssetsManager - League of Legends | v4.2.0.9
 
+HOTFIX UPDATE
+This hotfix significantly expands LCU Hash Guessing discovery and improves locale selection in Manage Versions. In Hash Guessing Lab, LCU Custom adds `GuessDuplicateAssets` to locate identical client files across learned and dynamic plugin folders by WAD checksum, along with `GuessPluginAssetAliases` for shared role icons, position icons, promotion media, modal artwork, and hyphen/underscore filename variants. LCU Grep WAD now expands dynamic JavaScript asset templates, Shoppefront store assets, and Lottie animations with their linked images, while LCU V1 and word insertion run faster by skipping unrelated plugins and reusing remaining attempts. Finally, Manage Versions adds `Only Preferred` and `Clear` quick actions to the Download Locales menu and automatically selects your Preferred Game Locale when changed in Settings.
+
 New Features
   - Hash Guessing / Select `GuessDuplicateAssets` in LCU Custom to find duplicate client assets by WAD checksum across learned and dynamic plugin folders.
   - Hash Guessing / Select `GuessPluginAssetAliases` in LCU Custom to find shared role icons, position icons, promotion videos, sounds and modal artwork in alternate folders.
