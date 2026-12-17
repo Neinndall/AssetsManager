@@ -426,6 +426,85 @@ namespace AssetsManager.Services.Hashes.Guessers.Lcu
         }
 
 
+        internal int GuessPluginAssetAliases(HashGuessEngine engine, CancellationToken cancellationToken)
+        {
+            ArgumentNullException.ThrowIfNull(engine);
+            cancellationToken.ThrowIfCancellationRequested();
+            if (engine.RemainingUnknownCount == 0) return 0;
+            return CheckIter(engine, EnumeratePluginAssetAliases(cancellationToken),
+                HashGuessStrategy.LcuPattern, "LCU plugin asset aliases", cancellationToken);
+        }
+
+        private IEnumerable<string> EnumeratePluginAssetAliases(CancellationToken cancellationToken)
+        {
+            const string prefix = "plugins/rcp-fe-lol-";
+            const string scope = "/global/default/";
+            foreach (string path in KnownPaths)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                if (!path.StartsWith(prefix, StringComparison.Ordinal)) continue;
+                int index = path.IndexOf(scope, prefix.Length, StringComparison.Ordinal);
+                if (index < 0) continue;
+                string extension = Path.GetExtension(path);
+                if (extension is not (".png" or ".jpg" or ".svg" or ".webm" or ".ogg")) continue;
+
+                int fileStart = path.LastIndexOf('/') + 1;
+                string name = path[fileStart..];
+                // Separators in plugin and folder names are independent of the exported filename.
+                if (name.Contains('-')) yield return path[..fileStart] + name.Replace('-', '_');
+                if (name.Contains('_')) yield return path[..fileStart] + name.Replace('_', '-');
+
+                if (extension == ".ogg" && path.StartsWith(prefix + "static-assets" + scope + "sounds/", StringComparison.Ordinal))
+                {
+                    const string marker = "-button-";
+                    int start = name.IndexOf(marker, StringComparison.Ordinal);
+                    const string suffix = "-click.ogg";
+                    if (start >= 0 && start + marker.Length < name.Length - suffix.Length && name.EndsWith(suffix, StringComparison.Ordinal))
+                    {
+                        string style = name[(start + marker.Length)..^suffix.Length];
+                        yield return prefix + "static-assets" + scope + $"videos/{style}-button-particles.webm";
+                    }
+                }
+
+                if (fileStart != index + scope.Length) continue;
+                string root = path[..fileStart];
+                string plugin = path[prefix.Length..index];
+                switch (plugin, extension)
+                {
+                    case ("leagues", ".webm"):
+                        yield return root + "videos/cherry-promotion/" + name;
+                        break;
+                    case ("leagues", ".ogg"):
+                        yield return root + "sounds/cherry-promotion/" + name;
+                        break;
+                    case ("tft", ".svg"):
+                        yield return root + "images/celebration-modal/" + name;
+                        break;
+                    case ("tft", ".png"):
+                        yield return root + "images/tft-content-retier/" + name;
+                        yield return root + "images/tft-loot-deprecation-modal/" + name;
+                        break;
+                    case ("navigation", ".png"):
+                        yield return root + "tft-loot-deprecation-modal/" + name;
+                        break;
+                    case ("social", ".png"):
+                        yield return root + "credibility-behavior-warning/" + name;
+                        break;
+                    case ("loot", ".svg"):
+                        yield return root + "assets/loot_odds/" + name;
+                        break;
+                    case ("champ-select", ".png"):
+                        if (name.StartsWith("position-", StringComparison.Ordinal))
+                            yield return root + "images/champion-positions/" + name;
+                        if (name.EndsWith("-background.png", StringComparison.Ordinal))
+                            yield return root + "images/" + name[..^"-background.png".Length] + "/" + name;
+                        if (name.StartsWith("class-icon-", StringComparison.Ordinal))
+                            yield return prefix + "jade" + scope + "images/collections/role_" + name["class-icon-".Length..];
+                        break;
+                }
+            }
+        }
+
         internal int RunCustomAttacks(
             HashGuessEngine engine,
             IProgress<HashGuessProgress> progress,
@@ -445,6 +524,12 @@ namespace AssetsManager.Services.Hashes.Guessers.Lcu
                     progress?.Report(engine.CreateProgress(stageName, currentTotal));
                     customProgressClock.Restart();
                 }
+            }
+
+            if (engine.RemainingUnknownCount > 0 && ShouldRun("lcu-custom-aliases"))
+            {
+                progress?.Report(engine.CreateProgress("LCU Custom: plugin asset aliases", checkedCandidates));
+                checkedCandidates += GuessPluginAssetAliases(engine, cancellationToken);
             }
 
             // Phase 1: Evidence-driven stable asset families discovered from unresolved inventories.

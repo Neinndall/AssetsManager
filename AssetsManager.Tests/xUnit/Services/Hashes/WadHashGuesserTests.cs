@@ -2546,6 +2546,39 @@ namespace AssetsManager.Tests.xUnit.Services.Hashes
             }
         }
 
+        [Theory]
+        [InlineData("leagues/bronze_celebration.webm", "leagues/videos/cherry-promotion/bronze_celebration.webm")]
+        [InlineData("leagues/sfx-promotion-arena-gold.ogg", "leagues/sounds/cherry-promotion/sfx-promotion-arena-gold.ogg")]
+        [InlineData("tft/tier_moon.svg", "tft/images/celebration-modal/tier_moon.svg")]
+        [InlineData("tft/content-retier-modal-background.png", "tft/images/tft-content-retier/content-retier-modal-background.png")]
+        [InlineData("navigation/emerald-rank-modal.png", "navigation/tft-loot-deprecation-modal/emerald-rank-modal.png")]
+        [InlineData("social/title-flair.png", "social/credibility-behavior-warning/title-flair.png")]
+        [InlineData("loot/bad_luck_protection_dice.svg", "loot/assets/loot_odds/bad_luck_protection_dice.svg")]
+        [InlineData("champ-select/class-icon-mage.png", "jade/images/collections/role_mage.png")]
+        [InlineData("champ-select/position-top.png", "champ-select/images/champion-positions/position-top.png")]
+        [InlineData("champ-select/difficult-plate-background.png", "champ-select/images/difficult-plate/difficult-plate-background.png")]
+        [InlineData("static-assets/videos/find-match-button-active.webm", "static-assets/videos/find_match_button_active.webm")]
+        [InlineData("static-assets/sounds/sfx-uikit-button-gold-click.ogg", "static-assets/videos/gold-button-particles.webm")]
+        public void LcuCustomResolvesPluginAssetAliases(string known, string target)
+        {
+            static string Expand(string path) => "plugins/rcp-fe-lol-" + path.Insert(path.IndexOf('/'), "/global/default");
+            var guesser = new LcuHashGuesser(new[] { Expand(known) }, null);
+            var engine = CreateEngine(HashGuessDomain.Lcu, Expand(target));
+            guesser.RunCustomAttacks(engine, null, CancellationToken.None, new HashSet<string> { "lcu-custom-aliases" });
+            AssertResolved(engine, Expand(target));
+        }
+
+        [Fact]
+        public void LcuPluginAliasesRespectSelectionAndCancellation()
+        {
+            const string root = "plugins/rcp-fe-lol-champ-select/global/default/";
+            var guesser = new LcuHashGuesser(new[] { root + "position-top.png" }, null);
+            var engine = CreateEngine(HashGuessDomain.Lcu, root + "images/champion-positions/position-top.png");
+            Assert.Equal(0, guesser.RunCustomAttacks(engine, null, CancellationToken.None, new HashSet<string>()));
+            Assert.Throws<OperationCanceledException>(() => guesser.GuessPluginAssetAliases(engine, new CancellationToken(true)));
+            Assert.Empty(engine.Matches);
+        }
+
         [Fact]
         public void LcuV1WithoutLocalesResolvesOnlyTheDefaultPath()
         {

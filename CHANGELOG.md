@@ -1,6 +1,10 @@
 AssetsManager - League of Legends | v4.2.0.9
 
+New Features
+  - Hash Guessing / Select `GuessPluginAssetAliases` in LCU Custom to find shared role icons, position icons, promotion videos, sounds and modal artwork in alternate folders.
+
 Improvements
+  - Hash Guessing / LCU Custom also checks filenames with hyphens or underscores while keeping folder names intact.
   - Hash Guessing / LCU now finds Jade rank crests, Sanctum videos, GAME textures and localized catalogs referenced by client scripts.
   - Hash Guessing / LCU V1 checks single names first and skips the full search when only other plugins remain.
   - Hash Guessing / LCU word insertion reuses attempts from unrelated plugins to check more filenames.
