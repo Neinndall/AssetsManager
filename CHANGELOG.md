@@ -1,5 +1,8 @@
 AssetsManager - League of Legends | v4.2.0.10
 
+HOTFIX UPDATE
+This hotfix expands GAME Hash Guessing coverage and performance while refining the code and diff viewing experience. GAME discovery now resolves map navigation textures, item and anvil icons in AutoAtlas folders through learned naming and size patterns, and textures reused in remade skins, while scanning faster and crediting the exact referencing WAD. In addition, links in code, diff, and notepad views now use a readable dark-theme style with Ctrl+Click navigation, and pressing Ctrl+F in Explorer document preview automatically focuses the search box.
+
 Improvements
   - Hash Guessing / GAME now finds map navigation textures through SubstituteExtensions and Grep WAD.
   - Hash Guessing / GAME scans fewer unrelated files and checks shader and extension variants faster.
