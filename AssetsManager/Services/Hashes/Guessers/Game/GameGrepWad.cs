@@ -887,6 +887,63 @@ namespace AssetsManager.Services.Hashes.Guessers.Game
         private static readonly uint ItemDataClassHash = Fnv1a.HashLower("ItemData");
         private static readonly uint AnvilDataClassHash = Fnv1a.HashLower("AnvilData");
 
+        // Victorious/legacy remakes can prefix "<champ>_<skin>_" onto an earlier "<champ>_<theme>_tx_cm.tex" basename.
+        private void CheckPrefixedLegacySkinTextures(
+            HashGuessEngine engine,
+            string champ,
+            string skin,
+            HashSet<ulong> targets,
+            string sourceWadPath,
+            ulong sourceChunkHash,
+            CancellationToken cancellationToken)
+        {
+            if (targets.Count == 0 || engine.RemainingUnknownCount == 0) return;
+
+            var legacyTexturesByChamp = Corpus.GetOrCreate("character-legacy-skin-textures", knownPaths =>
+            {
+                var byChamp = new Dictionary<string, HashSet<string>>(StringComparer.OrdinalIgnoreCase);
+                foreach (string path in knownPaths)
+                {
+                    string norm = NormalizePath(path);
+                    if (!norm.StartsWith("assets/characters/", StringComparison.OrdinalIgnoreCase) ||
+                        !norm.EndsWith("_tx_cm.tex", StringComparison.OrdinalIgnoreCase) ||
+                        norm.Contains("/particles/", StringComparison.OrdinalIgnoreCase))
+                        continue;
+                    string[] segs = norm.Split('/');
+                    if (segs.Length != 6 || !segs[3].Equals("skins", StringComparison.OrdinalIgnoreCase)) continue;
+                    string owner = segs[2];
+                    string fileName = segs[5];
+                    if (!fileName.StartsWith(owner + "_", StringComparison.OrdinalIgnoreCase)) continue;
+                    string afterOwner = fileName[(owner.Length + 1)..];
+                    if (afterOwner.StartsWith("skin", StringComparison.OrdinalIgnoreCase) ||
+                        afterOwner.StartsWith("base_", StringComparison.OrdinalIgnoreCase) ||
+                        afterOwner.Equals("tx_cm.tex", StringComparison.OrdinalIgnoreCase))
+                        continue;
+                    if (!byChamp.TryGetValue(owner, out var set))
+                        byChamp[owner] = set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                    set.Add(fileName);
+                }
+                return byChamp.ToDictionary(
+                    kv => kv.Key,
+                    kv => kv.Value.OrderBy(v => v, StringComparer.OrdinalIgnoreCase).ToArray(),
+                    StringComparer.OrdinalIgnoreCase);
+            });
+
+            if (!legacyTexturesByChamp.TryGetValue(champ, out string[] legacyFiles)) return;
+
+            string skinDirPrefix = $"assets/characters/{champ}/skins/{skin}/{champ}_{skin}_";
+            foreach (string legacyFile in legacyFiles)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                if (targets.Count == 0) break;
+                if (engine.CheckNormalizedParts(skinDirPrefix, legacyFile, ReadOnlySpan<char>.Empty,
+                    HashGuessStrategy.BinEntry, sourceWadPath, sourceChunkHash, expectedHashes: targets))
+                {
+                    targets.RemoveWhere(hash => !engine.UnknownHashes.Contains(hash));
+                }
+            }
+        }
+
         private void GuessItemIconBinLinks(
             HashGuessEngine engine,
             ArraySegment<byte> data,
@@ -912,34 +969,55 @@ namespace AssetsManager.Services.Hashes.Guessers.Game
                     return;
             }
 
-            // Item icon corpus stems only need one fast hash pass per engine when an item/map BIN triggers them.
+            // Item icon corpus stems only need one fast hash pass per engine, while per-BIN stems run on each item/map BIN.
             var executed = _scannedWadCharacters.GetValue(
                 engine,
                 _ => new ConcurrentDictionary<string, byte>(StringComparer.OrdinalIgnoreCase));
-            if (!executed.TryAdd("__item_icons__", 0)) return;
+            bool runCorpusPass = executed.TryAdd("__item_icons__", 0);
 
-            var iconStems = Corpus.GetOrCreate("item-icon-variant-stems", knownPaths =>
+            string[] autoAtlasDirs = Corpus.GetOrCreate("item-icon-autoatlas-dirs", knownPaths =>
             {
-                var stems = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-                const string prefix = "assets/items/icons2d/";
+                var dirs = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+                {
+                    "assets/items/icons2d/autoatlas/xlborderedicons/"
+                };
+                const string atlasPrefix = "assets/items/icons2d/autoatlas/";
                 foreach (string path in knownPaths)
                 {
                     cancellationToken.ThrowIfCancellationRequested();
                     string norm = NormalizePath(path);
-                    if (!norm.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) continue;
-                    string rel = norm[prefix.Length..];
-                    if (rel.StartsWith("autoatlas/", StringComparison.OrdinalIgnoreCase))
-                        rel = Path.GetFileName(rel);
-                    else if (rel.Contains('/'))
-                        continue;
-
-                    int dot = rel.IndexOf('.');
-                    string stem = dot > 0 ? rel[..dot] : rel;
-                    if (!string.IsNullOrWhiteSpace(stem))
-                        stems.Add(stem);
+                    if (!norm.StartsWith(atlasPrefix, StringComparison.OrdinalIgnoreCase)) continue;
+                    int slash = norm.LastIndexOf('/');
+                    if (slash >= atlasPrefix.Length)
+                        dirs.Add(norm[..(slash + 1)]);
                 }
-                return stems.OrderBy(s => s, StringComparer.OrdinalIgnoreCase).ToArray();
+                return dirs.OrderBy(d => d, StringComparer.OrdinalIgnoreCase).ToArray();
             });
+
+            string[] iconStems = runCorpusPass
+                ? Corpus.GetOrCreate("item-icon-variant-stems", knownPaths =>
+                {
+                    var stems = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                    const string prefix = "assets/items/icons2d/";
+                    foreach (string path in knownPaths)
+                    {
+                        cancellationToken.ThrowIfCancellationRequested();
+                        string norm = NormalizePath(path);
+                        if (!norm.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) continue;
+                        string rel = norm[prefix.Length..];
+                        if (rel.StartsWith("autoatlas/", StringComparison.OrdinalIgnoreCase))
+                            rel = Path.GetFileName(rel);
+                        else if (rel.Contains('/'))
+                            continue;
+
+                        int dot = rel.IndexOf('.');
+                        string stem = dot > 0 ? rel[..dot] : rel;
+                        if (!string.IsNullOrWhiteSpace(stem))
+                            stems.Add(stem);
+                    }
+                    return stems.OrderBy(s => s, StringComparer.OrdinalIgnoreCase).ToArray();
+                })
+                : Array.Empty<string>();
 
             if (tree == null && binTreeFactory != null)
             {
@@ -947,21 +1025,36 @@ namespace AssetsManager.Services.Hashes.Guessers.Game
                 catch (Exception ex) when (ex is not OperationCanceledException) { tree = null; }
             }
 
-            IEnumerable<string> extraStems = tree == null
-                ? Array.Empty<string>()
-                : tree.Objects.Values
-                    .SelectMany(o => o.Properties.Values)
-                    .SelectMany(EnumerateAllProperties)
-                    .OfType<BinTreeString>()
-                    .Select(s => NormalizePath(s.Value))
-                    .Where(p => p.StartsWith("assets/items/icons2d/", StringComparison.OrdinalIgnoreCase))
-                    .Select(p =>
+            var extraStems = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            if (tree != null)
+            {
+                IReadOnlyDictionary<ulong, string> knownMap = HashFile.Load();
+                foreach (BinTreeProperty prop in tree.Objects.Values
+                             .SelectMany(o => o.Properties.Values)
+                             .SelectMany(EnumerateAllProperties))
+                {
+                    string rawPath = null;
+                    if (prop is BinTreeString str)
+                        rawPath = str.Value;
+                    else if (prop is BinTreeWadChunkLink link)
                     {
-                        string file = Path.GetFileName(p);
-                        int dot = file.IndexOf('.');
-                        return dot > 0 ? file[..dot] : file;
-                    })
-                    .Where(s => !string.IsNullOrWhiteSpace(s));
+                        if (!knownMap.TryGetValue(link.Value, out rawPath) &&
+                            engine.Matches.TryGetValue(link.Value, out var match))
+                            rawPath = match.Path;
+                    }
+
+                    if (string.IsNullOrWhiteSpace(rawPath)) continue;
+                    string norm = NormalizePath(rawPath);
+                    if (!norm.StartsWith("assets/items/icons2d/", StringComparison.OrdinalIgnoreCase)) continue;
+                    string file = Path.GetFileName(norm);
+                    int dot = file.IndexOf('.');
+                    string stem = dot > 0 ? file[..dot] : file;
+                    if (!string.IsNullOrWhiteSpace(stem))
+                        extraStems.Add(stem);
+                }
+            }
+
+            if (iconStems.Length == 0 && extraStems.Count == 0) return;
 
             foreach (string rawStem in iconStems.Concat(extraStems).Distinct(StringComparer.OrdinalIgnoreCase))
             {
@@ -970,6 +1063,20 @@ namespace AssetsManager.Services.Hashes.Guessers.Game
                 Check(engine, $"assets/items/icons2d/{rawStem}_jade.tex", HashGuessStrategy.BinEntry, sourceWadPath, sourceChunkHash);
                 Check(engine, $"assets/items/icons2d/{rawStem}.tex", HashGuessStrategy.ImageExtensionVariant, sourceWadPath, sourceChunkHash);
                 Check(engine, $"assets/items/icons2d/{rawStem}.dds", HashGuessStrategy.ImageExtensionVariant, sourceWadPath, sourceChunkHash);
+
+                int underscore = rawStem.IndexOf('_');
+                string gluedAfterId = underscore > 0 && rawStem.IndexOf('_', underscore + 1) > 0
+                    ? rawStem[..(underscore + 1)] + rawStem[(underscore + 1)..].Replace("_", string.Empty, StringComparison.Ordinal)
+                    : null;
+
+                foreach (string atlasDir in autoAtlasDirs)
+                {
+                    if (engine.RemainingUnknownCount == 0) break;
+                    engine.CheckNormalizedParts(atlasDir, rawStem, ".tex", HashGuessStrategy.BinEntry, sourceWadPath, sourceChunkHash);
+                    engine.CheckNormalizedParts(atlasDir, rawStem, ".dds", HashGuessStrategy.BinEntry, sourceWadPath, sourceChunkHash);
+                    if (gluedAfterId != null)
+                        engine.CheckNormalizedParts(atlasDir, gluedAfterId, ".tex", HashGuessStrategy.BinEntry, sourceWadPath, sourceChunkHash);
+                }
 
                 string stripped = null;
                 if (rawStem.EndsWith("_small", StringComparison.OrdinalIgnoreCase) && rawStem.Length > 6)
@@ -1557,6 +1664,8 @@ namespace AssetsManager.Services.Hashes.Guessers.Game
                 Check(engine, $"{baseDir}{mChamp}_{mSkin}_tx_cm.tex", HashGuessStrategy.BinEntry, sourceWadPath, sourceChunkHash);
                 Check(engine, $"{baseDir}{mChamp}_{mSkin}_mask_tx_cm.tex", HashGuessStrategy.BinEntry, sourceWadPath, sourceChunkHash);
                 Check(engine, $"{baseDir}{mChamp}_{mSkin}_matcap.tex", HashGuessStrategy.BinEntry, sourceWadPath, sourceChunkHash);
+                if (mFolder.Equals("skins", StringComparison.OrdinalIgnoreCase))
+                    CheckPrefixedLegacySkinTextures(engine, mChamp, mSkin, targetSet, sourceWadPath, sourceChunkHash, cancellationToken);
 
                 var materialPaths = new MaterialTexturePathMatcher($"{baseDir}{mChamp}_{mSkin}_", $"{baseDir}{mChamp}_", baseDir);
 
@@ -1780,6 +1889,11 @@ namespace AssetsManager.Services.Hashes.Guessers.Game
 
                     candidateStems.Add($"{binChamp}_{binSkin}");
                     candidateStems.Add($"{binChamp}_{binSkin}_body");
+                    if (!string.IsNullOrEmpty(fileStem) &&
+                        !fileStem.StartsWith($"{binChamp}_{binSkin}_", StringComparison.OrdinalIgnoreCase))
+                    {
+                        candidateStems.Add($"{binChamp}_{binSkin}_{fileStem}");
+                    }
                     if (binSkin.Equals("skin0", StringComparison.OrdinalIgnoreCase))
                     {
                         candidateStems.Add($"{binChamp}_base");
@@ -1833,6 +1947,8 @@ namespace AssetsManager.Services.Hashes.Guessers.Game
                             candidateStems.Add($"{binChamp}_{sm}");
                         }
                     }
+
+                    CheckPrefixedLegacySkinTextures(engine, binChamp, binSkin, targetTexHashes, sourceWadPath, sourceChunkHash, cancellationToken);
                 }
 
                 var champAliases = new List<string>();

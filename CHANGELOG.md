@@ -3,6 +3,7 @@ AssetsManager - League of Legends | v4.2.0.10
 Improvements
   - Hash Guessing / GAME now finds map navigation textures through SubstituteExtensions and Grep WAD.
   - Hash Guessing / GAME scans fewer unrelated files and checks shader and extension variants faster.
+  - Hash Guessing / GAME now resolves AutoAtlas item/anvil icons and prefixed legacy remake skin textures in Grep WAD.
 
 >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
 
