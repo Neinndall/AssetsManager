@@ -142,7 +142,8 @@ namespace AssetsManager.Services.Hashes.Guessers
 
                         if (Domain == HashGuessDomain.Game &&
                             chunk.Compression != WadChunkCompression.Satellite &&
-                            chunk.UncompressedSize >= 24 &&
+                            // IMAA uses a 12-byte header, 8 bytes per texture and 28 per sprite.
+                            chunk.UncompressedSize >= 48 && chunk.UncompressedSize % 4 == 0 &&
                             chunk.UncompressedSize <= 32_768)
                         {
                             try
@@ -443,6 +444,8 @@ namespace AssetsManager.Services.Hashes.Guessers
 
             int checkedCount = 0;
             var seenStems = new HashSet<ulong>();
+            var encodedExtensions = orderedExtensions.Select(ext => (Text: ext, Bytes: Encoding.UTF8.GetBytes(ext))).ToArray();
+            Span<byte> prefixBuffer = stackalloc byte[512];
 
             foreach (string path in ProgressIterator(KnownPaths, value => value, cancellationToken))
             {
@@ -456,19 +459,19 @@ namespace AssetsManager.Services.Hashes.Guessers
                 ulong stemHash = XxHash64Ext.Hash(prefixSpan);
                 if (!seenStems.Add(stemHash)) continue;
 
-                foreach (string extension in orderedExtensions)
+                // Each stem is checked against the entire extension vocabulary.
+                bool encoded = Encoding.UTF8.TryGetBytes(prefixSpan, prefixBuffer, out int length);
+                foreach (var (extension, bytes) in encodedExtensions)
                 {
                     if (checkedCount >= candidateBudget || engine.RemainingUnknownCount == 0) return checkedCount;
 
                     if (currentExt.Equals(extension.AsSpan(), StringComparison.OrdinalIgnoreCase))
                         continue;
 
-                    engine.CheckNormalizedParts(
-                        prefixSpan,
-                        ReadOnlySpan<char>.Empty,
-                        extension.AsSpan(),
-                        HashGuessStrategy.ExtensionVariant,
-                        source);
+                    if (encoded)
+                        engine.CheckNormalizedUtf8Parts(prefixBuffer[..length], default, bytes, HashGuessStrategy.ExtensionVariant, source);
+                    else
+                        engine.CheckPrefixSuffix(prefixSpan, extension, HashGuessStrategy.ExtensionVariant, source);
 
                     checkedCount++;
                 }

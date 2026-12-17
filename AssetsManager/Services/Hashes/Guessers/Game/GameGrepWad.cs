@@ -181,6 +181,7 @@ namespace AssetsManager.Services.Hashes.Guessers.Game
                         CheckGame($"data/{geometryBase}.materials.bin");
                         CheckGame($"data/{geometryBase}.navregions");
                         CheckGame($"data/{geometryBase}.navsdfinfo");
+                        CheckGame(NavigationTexturePath(geometryBase));
                     }
                     else if (path.StartsWith("clientstates/", StringComparison.OrdinalIgnoreCase) ||
                              path.StartsWith("patching/", StringComparison.OrdinalIgnoreCase) ||

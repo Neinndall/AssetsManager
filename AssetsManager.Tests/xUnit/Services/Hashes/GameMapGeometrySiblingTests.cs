@@ -35,9 +35,23 @@ public sealed class GameMapGeometrySiblingTests
         var game = Guesser("data/maps/mapgeometry/map11/base.mapgeo", "data/maps/mapgeometry/map11/base.bin",
             "assets/characters/test/test.mapgeo", "data/maps/mapgeometry/map11/other.mapgeo.backup");
         var engine = Engine("data/maps/mapgeometry/map11/base.navregion", "assets/characters/test/test.navregions");
-        Assert.Equal(1, game.GuessMapGeometrySiblings(engine, CancellationToken.None));
+        Assert.Equal(2, game.GuessMapGeometrySiblings(engine, CancellationToken.None));
         Assert.Empty(engine.Matches);
         Assert.Equal(2, engine.RemainingUnknownCount);
+    }
+
+    [Fact]
+    public void NavigationTexturesKeepNestedDirectoriesAndRespectRegionPriority()
+    {
+        const string texture = "assets/maps/navsdf/maps/mapgeometry/future/set.2/night.tex";
+        var game = Guesser("data/maps/mapgeometry/future/set.2/night.mapgeo",
+            "data/maps/mapgeometry/future/set.2/night.materials.bin");
+        var engine = Engine(texture, "assets/maps/navsdf/maps/mapgeometry/future/night.tex");
+        Assert.Equal(1, game.GuessMapGeometrySiblings(engine, CancellationToken.None, 1));
+        Assert.Empty(engine.Matches);
+        Assert.Equal(2, game.GuessMapGeometrySiblings(engine, CancellationToken.None, 2));
+        Assert.Equal(texture, Assert.Single(engine.Matches.Values).Path);
+        Assert.Equal(1, engine.RemainingUnknownCount);
     }
 
     [Fact]
@@ -93,11 +107,15 @@ public sealed class GameMapGeometrySiblingTests
         }
         const string regions = "data/maps/mapgeometry/map22/base.navregions";
         var engine = new HashGuessEngine(HashGuessDomain.Game,
-            new HashSet<ulong> { 0x00f6663d8b8ceb61, XxHash64Ext.Hash(regions) });
+            new HashSet<ulong> { 0x00f6663d8b8ceb61, 0x0a1130167e15a570, XxHash64Ext.Hash(regions) });
         new GameHashGuesser().GrepWad(engine, new ArraySegment<byte>(stream.ToArray()),
             "data/maps/example.inibin", "Map22.wad.client", 456, CancellationToken.None);
 
-        Assert.Equal(2, engine.Matches.Count);
+        Assert.Equal(3, engine.Matches.Count);
+        var texture = engine.Matches[0x0a1130167e15a570];
+        Assert.Equal("assets/maps/navsdf/maps/mapgeometry/map22/base.tex", texture.Path);
+        Assert.Equal("Map22.wad.client", texture.SourceWadPath);
+        Assert.Equal(456UL, texture.SourceChunkHash);
         Assert.Empty(engine.UnknownHashes);
         Assert.Equal(regions, engine.Matches[XxHash64Ext.Hash(regions)].Path);
         var match = engine.Matches[0x00f6663d8b8ceb61];
