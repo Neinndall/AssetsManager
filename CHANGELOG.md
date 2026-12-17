@@ -1,3 +1,10 @@
+AssetsManager - League of Legends | v4.2.0.11
+
+Bug Fixes
+  - 3D Studio / Restored game shaders for champions, maps and visual effects following League of Legends patch 17.1.
+
+>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
+
 AssetsManager - League of Legends | v4.2.0.10
 
 HOTFIX UPDATE

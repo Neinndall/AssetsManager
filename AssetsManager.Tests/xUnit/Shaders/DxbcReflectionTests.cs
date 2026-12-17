@@ -98,6 +98,125 @@ namespace AssetsManager.Tests.xUnit.Shaders
             Assert.Contains("RDEF", error.Message, StringComparison.Ordinal);
         }
 
+        [Fact]
+        public void X3d1ContainerReflectsHashedBindingsAndStrippedDxbc()
+        {
+            byte[] strippedDxbc = StrippedDxbcWithShex();
+            byte[] x3d1 = BuildX3d1Record(strippedDxbc);
+
+            Assert.Equal(strippedDxbc, DxbcReflection.ExtractDxbc(x3d1));
+            Assert.Equal(x3d1, DxbcReflection.TrimShaderRecord(x3d1.Concat(new byte[] { 0xAB }).ToArray()));
+
+            ShaderReflectionData reflection = DxbcReflection.Reflect(x3d1, new[] { "CustomTint", "WingMask" });
+
+            Assert.Equal(5, reflection.ShaderModelMajor);
+            Assert.Equal(0, reflection.ShaderModelMinor);
+
+            ShaderConstantBufferData globals = Assert.Single(reflection.ConstantBuffers, cb => cb.Name == "$Globals");
+            Assert.Equal(0u, globals.Bind);
+            Assert.Equal("CustomTint", Assert.Single(globals.Members).Name);
+
+            ShaderConstantBufferData bones = Assert.Single(reflection.ConstantBuffers, cb => cb.Name == "BonesCB");
+            Assert.Equal("BONES", Assert.Single(bones.Members).Name);
+
+            ShaderConstantBufferData perFrame = Assert.Single(reflection.ConstantBuffers, cb => cb.Name == "PerFramePixelCB");
+            Assert.Equal("cDepthConversionParams", Assert.Single(perFrame.Members).Name);
+
+            ShaderResourceData wingTex = Assert.Single(reflection.Resources, r => r.Name == "WingMask__TX");
+            Assert.Equal(ShaderResourceDimension.Texture2D, wingTex.Dimension);
+            Assert.Equal(0u, wingTex.Bind);
+
+            ShaderResourceData depthTex = Assert.Single(reflection.Resources, r => r.Name == "sDepthTexture_SharedTexture");
+            Assert.Equal(ShaderResourceDimension.Texture2D, depthTex.Dimension);
+            Assert.Equal(127u, depthTex.Bind);
+
+            ShaderResourceData grassTintAlt = Assert.Single(reflection.Resources, r => r.Name == "GRASS_TINT_MAP_ALTERNATE_SharedTexture");
+            Assert.Equal(ShaderResourceDimension.Texture2D, grassTintAlt.Dimension);
+            Assert.Equal(112u, grassTintAlt.Bind);
+
+            ShaderResourceData grassTint = Assert.Single(reflection.Resources, r => r.Name == "GRASS_TINT_MAP_SharedTexture");
+            Assert.Equal(ShaderResourceDimension.Texture2D, grassTint.Dimension);
+            Assert.Equal(114u, grassTint.Bind);
+        }
+
+        private static byte[] StrippedDxbcWithShex()
+        {
+            // Minimal SHEX (SM 5.0 Pixel Shader): dcl_resource t0, t112, t114, t127 (Texture2D)
+            var shex = new Bytes();
+            shex.U32(0x00000050u); // ps_5_0
+            shex.U32(18u);         // total dwords
+            // dcl_resource_texture2d (opcode=88, dim=3 << 11, len=4 << 24)
+            uint dclTex2D = 88u | (3u << 11) | (4u << 24);
+            shex.U32(dclTex2D).U32(0x00107000u).U32(0u).U32(0x00005555u);
+            shex.U32(dclTex2D).U32(0x00107000u).U32(112u).U32(0x00005555u);
+            shex.U32(dclTex2D).U32(0x00107000u).U32(114u).U32(0x00005555u);
+            shex.U32(dclTex2D).U32(0x00107000u).U32(127u).U32(0x00005555u);
+
+            var chunks = new (string Tag, byte[] Body)[]
+            {
+                ("ISGN", Signature(new[] { ("POSITION", 0u, 0u, (byte)0b0111) })),
+                ("OSGN", Signature(new[] { ("SV_Target", 0u, 0u, (byte)0b1111) })),
+                ("SHEX", shex.ToArray())
+            };
+
+            const uint tableAt = 32;
+            uint at = tableAt + 4u * (uint)chunks.Length;
+            var offsets = new List<uint>();
+            foreach ((_, byte[] body) in chunks)
+            {
+                offsets.Add(at);
+                at += 8u + (uint)body.Length;
+            }
+
+            var bytes = new Bytes();
+            bytes.Raw(Encoding.ASCII.GetBytes("DXBC"));
+            bytes.Raw(new byte[16]);
+            bytes.U32(1).U32(at).U32((uint)chunks.Length);
+            foreach (uint offset in offsets) bytes.U32(offset);
+            foreach ((string tag, byte[] body) in chunks)
+            {
+                bytes.Raw(Encoding.ASCII.GetBytes(tag));
+                bytes.U32((uint)body.Length);
+                bytes.Raw(body);
+            }
+            return bytes.ToArray();
+        }
+
+        private static byte[] BuildX3d1Record(byte[] dxbc)
+        {
+            static uint Xxh32(string name) => System.IO.Hashing.XxHash32.HashToUInt32(Encoding.ASCII.GetBytes(name), 0);
+
+            var bytes = new Bytes();
+            bytes.Raw(Encoding.ASCII.GetBytes("X3D1"));
+            bytes.U32(2); // version
+            bytes.U32(3); // 3 CBs: $Globals, BonesCB, PerFramePixelCB
+            // $Globals @ slot 0, size 16, 1 var (CustomTint)
+            bytes.U32(Xxh32("$Globals")).U32(0).U32(16).U32(1);
+            bytes.U32(Xxh32("CustomTint")).U32(0).U32(16);
+            // BonesCB @ slot 1, size 12288, 0 vars
+            bytes.U32(Xxh32("BonesCB")).U32(1).U32(12288).U32(0);
+            // PerFramePixelCB @ slot 2, size 320, 0 vars
+            bytes.U32(Xxh32("PerFramePixelCB")).U32(2).U32(320).U32(0);
+            // Samplers: 1 (WingMask @ slot 0)
+            bytes.U32(1).U32(Xxh32("WingMask")).U32(0).U8(0);
+            // Textures: 1 (WingMask @ slot 0, flag=0 SRV)
+            bytes.U32(1).U32(Xxh32("WingMask")).U32(0).U8(0);
+            // DataBuffers: 0
+            bytes.U32(0);
+            // SharedTextures: 3 (sDepthTexture, GRASS_TINT_MAP_ALTERNATE, GRASS_TINT_MAP)
+            bytes.U32(3)
+                .U32(Xxh32("sDepthTexture"))
+                .U32(Xxh32("GRASS_TINT_MAP_ALTERNATE"))
+                .U32(Xxh32("GRASS_TINT_MAP"));
+            // SharedDataBuffers: 0
+            bytes.U32(0);
+            // 12-byte trailer
+            bytes.U32(0).U32(0).U32(0);
+            // Embedded DXBC
+            bytes.Raw(dxbc);
+            return bytes.ToArray();
+        }
+
         private static byte[] Container()
         {
             var chunks = new (string Tag, byte[] Body)[]

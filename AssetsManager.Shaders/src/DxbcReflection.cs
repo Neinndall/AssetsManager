@@ -122,8 +122,24 @@ namespace AssetsManager.Shaders
             return bytes.Slice(0, size).ToArray();
         }
 
-        public static ShaderReflectionData Reflect(ReadOnlySpan<byte> dxbc)
+        public static byte[] TrimShaderRecord(ReadOnlySpan<byte> bytes) =>
+            X3d1ShaderContainer.IsX3d1(bytes)
+                ? X3d1ShaderContainer.TrimRecord(bytes)
+                : TrimContainer(bytes);
+
+        public static byte[] ExtractDxbc(ReadOnlySpan<byte> bytes) =>
+            X3d1ShaderContainer.IsX3d1(bytes)
+                ? X3d1ShaderContainer.ExtractDxbc(bytes)
+                : TrimContainer(bytes);
+
+        public static ShaderReflectionData Reflect(ReadOnlySpan<byte> dxbc) =>
+            Reflect(dxbc, knownNames: null);
+
+        public static ShaderReflectionData Reflect(ReadOnlySpan<byte> dxbc, IReadOnlyCollection<string> knownNames)
         {
+            if (X3d1ShaderContainer.IsX3d1(dxbc))
+                return X3d1ShaderContainer.Reflect(dxbc, knownNames, ReadDxbcChunks, b => ReadSignature(b));
+
             byte[] container = TrimContainer(dxbc);
             IReadOnlyDictionary<string, byte[]> chunks = ReadDxbcChunks(container);
             if (!chunks.TryGetValue("RDEF", out byte[] rdef))
