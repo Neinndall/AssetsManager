@@ -2547,6 +2547,7 @@ namespace AssetsManager.Tests.xUnit.Services.Hashes
         }
 
         [Theory]
+        [InlineData("parties/current-player-position-fx-intro.webm", "clash/assets/animations/videos/position-selector/current-player-position-fx-intro.webm")]
         [InlineData("leagues/bronze_celebration.webm", "leagues/videos/cherry-promotion/bronze_celebration.webm")]
         [InlineData("leagues/sfx-promotion-arena-gold.ogg", "leagues/sounds/cherry-promotion/sfx-promotion-arena-gold.ogg")]
         [InlineData("tft/tier_moon.svg", "tft/images/celebration-modal/tier_moon.svg")]
@@ -2577,6 +2578,37 @@ namespace AssetsManager.Tests.xUnit.Services.Hashes
             Assert.Equal(0, guesser.RunCustomAttacks(engine, null, CancellationToken.None, new HashSet<string>()));
             Assert.Throws<OperationCanceledException>(() => guesser.GuessPluginAssetAliases(engine, new CancellationToken(true)));
             Assert.Empty(engine.Matches);
+        }
+
+        [Fact]
+        public void LcuGrepVerifiesLottieCompositionBeforeResolvingImages()
+        {
+            const string root = "plugins/rcp-fe-lol-clash/global/default/assets/animations/lottie/roster/";
+            const string json = root + "opponentfound/opponentfound.json";
+            const string image = root + "opponentfound/images/whiteflash.png";
+            var guesser = new LcuHashGuesser(new[] { root + "animatedstroke/data.json" }, null);
+            var engine = CreateEngine(HashGuessDomain.Lcu, json, image);
+            byte[] data = Encoding.UTF8.GetBytes("""{"nm":"opponentFound","layers":[],"assets":[{"u":"images/","p":"whiteFlash.png"},{"p":"data:image/png;base64,abc"},{}]}""");
+            guesser.GrepWad(engine, data, "unknown.json", "assets.wad", 123);
+            Assert.Empty(engine.Matches);
+            guesser.GrepWad(engine, data, "unknown.json", "assets.wad", 0x957a3bbbe05d3e32);
+            Assert.Equal(0, engine.RemainingUnknownCount);
+        }
+
+        [Fact]
+        public void LcuGrepHandlesLottieActionSuffixAndKnownFolder()
+        {
+            const string root = "plugins/rcp-fe-test/global/default/lottie/";
+            const string json = root + "shine_activate/shine.json";
+            const string image = root + "shine_activate/images/star.png";
+            var guesser = new LcuHashGuesser(new[] { root + "other/data.json" }, null);
+            var engine = CreateEngine(HashGuessDomain.Lcu, json, image);
+            byte[] data = Encoding.UTF8.GetBytes("""{"nm":"shine_activate","layers":[],"assets":[]}""");
+            guesser.GrepWad(engine, data, "unknown.json", "assets.wad", XxHash64Ext.Hash(json));
+            Assert.Equal(json, Assert.Single(engine.Matches).Value.Path);
+            data = Encoding.UTF8.GetBytes("""{"nm":"other","layers":[],"assets":[{"u":"images/","p":"star.png"}]}""");
+            guesser.GrepWad(engine, data, json, "assets.wad", XxHash64Ext.Hash(json));
+            Assert.Equal(0, engine.RemainingUnknownCount);
         }
 
         [Fact]

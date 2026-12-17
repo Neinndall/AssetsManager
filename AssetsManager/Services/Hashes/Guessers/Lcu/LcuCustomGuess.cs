@@ -471,6 +471,9 @@ namespace AssetsManager.Services.Hashes.Guessers.Lcu
                 string plugin = path[prefix.Length..index];
                 switch (plugin, extension)
                 {
+                    case ("parties", ".webm") when name.Contains("position-", StringComparison.Ordinal):
+                        yield return prefix + "clash" + scope + "assets/animations/videos/position-selector/" + name;
+                        break;
                     case ("leagues", ".webm"):
                         yield return root + "videos/cherry-promotion/" + name;
                         break;

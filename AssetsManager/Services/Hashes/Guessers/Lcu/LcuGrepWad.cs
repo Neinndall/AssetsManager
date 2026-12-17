@@ -46,7 +46,7 @@ namespace AssetsManager.Services.Hashes.Guessers.Lcu
             if (Path.GetExtension(sourcePath).Equals(".json", StringComparison.OrdinalIgnoreCase))
             {
                 var structuredCandidates = new List<HashGuessCandidate>();
-                bool stopAfterStructuredJson = ExtractStructuredJsonCandidates(data, sourcePath, structuredCandidates);
+                bool stopAfterStructuredJson = ExtractStructuredJsonCandidates(data, sourcePath, sourceChunkHash, structuredCandidates, cancellationToken);
                 CheckLcuCandidates(structuredCandidates);
                 if (stopAfterStructuredJson) return;
             }
@@ -256,12 +256,22 @@ namespace AssetsManager.Services.Hashes.Guessers.Lcu
         private bool ExtractStructuredJsonCandidates(
             ArraySegment<byte> data,
             string sourcePath,
-            ICollection<HashGuessCandidate> candidates)
+            ulong sourceChunkHash,
+            ICollection<HashGuessCandidate> candidates,
+            CancellationToken cancellationToken)
         {
             try
             {
                 using var document = JsonDocument.Parse(data.AsMemory());
                 JsonElement root = document.RootElement;
+                if (root.ValueKind == JsonValueKind.Object &&
+                    root.TryGetProperty("layers", out var layers) && layers.ValueKind == JsonValueKind.Array &&
+                    root.TryGetProperty("assets", out var assets) && assets.ValueKind == JsonValueKind.Array &&
+                    root.TryGetProperty("nm", out var name) && name.ValueKind == JsonValueKind.String)
+                {
+                    AddLottieCandidates(name.GetString(), assets, sourcePath, sourceChunkHash, candidates, cancellationToken);
+                }
+
                 if (sourcePath.Equals("plugins/rcp-fe-lol-loot/global/default/trans.json", StringComparison.OrdinalIgnoreCase))
                 {
                     foreach (JsonProperty property in root.EnumerateObject())
@@ -308,6 +318,54 @@ namespace AssetsManager.Services.Hashes.Guessers.Lcu
             }
         }
 
+
+        private void AddLottieCandidates(
+            string name, JsonElement assets, string sourcePath, ulong sourceChunkHash,
+            ICollection<HashGuessCandidate> candidates, CancellationToken cancellationToken)
+        {
+            string animation = NormalizePath(sourcePath);
+            if (!animation.StartsWith("plugins/", StringComparison.Ordinal))
+            {
+                if (string.IsNullOrWhiteSpace(name) || name.Length > 128 || name.IndexOfAny(['/', '\\']) >= 0) return;
+                name = name.Trim().ToLowerInvariant();
+                string stem = name.Split('_', 2)[0];
+                var folders = Corpus.GetOrCreate("lottie-folders", _ => GetKnownDirectories()
+                    .Where(dir => dir.EndsWith("/lottie", StringComparison.Ordinal) ||
+                                  dir.Contains("/lottie/", StringComparison.Ordinal))
+                    .ToArray());
+
+                // Lottie composition names may include an action suffix omitted by the exported file.
+                animation = null;
+                foreach (string folder in folders)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    string path = $"{folder}/{name}/{name}.json";
+                    if (XxHash64Ext.Hash(path) != sourceChunkHash)
+                    {
+                        if (stem == name || stem.Length == 0) continue;
+                        path = $"{folder}/{name}/{stem}.json";
+                        if (XxHash64Ext.Hash(path) != sourceChunkHash) continue;
+                    }
+                    animation = path;
+                    candidates.Add(new HashGuessCandidate(path, HashGuessStrategy.LcuPattern));
+                    break;
+                }
+                if (animation == null) return;
+            }
+
+            foreach (JsonElement asset in assets.EnumerateArray())
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                if (asset.ValueKind != JsonValueKind.Object ||
+                    !asset.TryGetProperty("p", out var file) || file.ValueKind != JsonValueKind.String) continue;
+                string fileName = file.GetString();
+                if (string.IsNullOrWhiteSpace(fileName) || fileName.StartsWith("data:", StringComparison.OrdinalIgnoreCase)) continue;
+                string directory = asset.TryGetProperty("u", out var folder) && folder.ValueKind == JsonValueKind.String
+                    ? folder.GetString() : string.Empty;
+                string resolved = ResolveRelativePath(animation, directory + fileName);
+                if (resolved.Length > 0) candidates.Add(new HashGuessCandidate(resolved, HashGuessStrategy.LcuEmbeddedPath));
+            }
+        }
 
         private static void AddPluginDescriptionCandidates(JsonElement root, ICollection<HashGuessCandidate> candidates)
         {

@@ -4,6 +4,8 @@ New Features
   - Hash Guessing / Select `GuessPluginAssetAliases` in LCU Custom to find shared role icons, position icons, promotion videos, sounds and modal artwork in alternate folders.
 
 Improvements
+  - Hash Guessing / LCU Grep WAD now finds Lottie animations and their linked images using embedded names.
+  - Hash Guessing / LCU Custom now finds Clash position selector videos shared with Parties.
   - Hash Guessing / LCU Custom also checks filenames with hyphens or underscores while keeping folder names intact.
   - Hash Guessing / LCU now finds Jade rank crests, Sanctum videos, GAME textures and localized catalogs referenced by client scripts.
   - Hash Guessing / LCU V1 checks single names first and skips the full search when only other plugins remain.
