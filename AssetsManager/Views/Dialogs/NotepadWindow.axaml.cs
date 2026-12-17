@@ -15,6 +15,7 @@ namespace AssetsManager.Views.Dialogs
         private bool _wordWrap = true;
 
         private static readonly IBrush ActiveBrush = new SolidColorBrush(Color.Parse("#38BDF8"));
+        private static readonly IBrush LinkForegroundBrush = new SolidColorBrush(Color.Parse("#58A6FF"));
         private static readonly IBrush MutedBrush = new SolidColorBrush(Color.Parse("#64748B"));
 
         public NotepadWindow()
@@ -22,6 +23,9 @@ namespace AssetsManager.Views.Dialogs
             InitializeComponent();
 
             Editor.TextArea.Caret.CaretBrush = ActiveBrush;
+            Editor.TextArea.TextView.LinkTextForegroundBrush = LinkForegroundBrush;
+            Editor.TextArea.TextView.LinkTextUnderline = false;
+            Editor.Options.RequireControlModifierForHyperlinkClick = true;
             Editor.TextChanged += (_, _) => UpdateStats();
             FindBar.Attach(Editor);
             Opened += (_, _) => Editor.TextArea.Focus();

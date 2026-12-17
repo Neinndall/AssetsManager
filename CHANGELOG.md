@@ -5,9 +5,11 @@ Improvements
   - Hash Guessing / GAME scans fewer unrelated files and checks shader and extension variants faster.
   - Hash Guessing / GAME Grep WAD finds item and anvil icons in new AutoAtlas folders by learning naming and size patterns from related folders.
   - Hash Guessing / GAME Grep WAD finds textures reused in remade skins.
+  - Code & Diff Viewers / Links in code, diff, and notepad views now use a readable light-blue style without underline and open with Ctrl+Click.
 
 Bug Fixes
   - Hash Guessing / GAME Grep WAD now credits the WAD that references an AutoAtlas icon instead of the first map scanned.
+  - Explorer / Pressing Ctrl+F in document preview now focuses the in-document search box automatically.
 
 >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
 

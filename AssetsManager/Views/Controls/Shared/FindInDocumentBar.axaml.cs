@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Threading;
 using AvaloniaEdit;
 
 namespace AssetsManager.Views.Controls.Shared
@@ -35,9 +36,15 @@ namespace AssetsManager.Views.Controls.Shared
                     TxtQuery.Text = sel;
             }
 
-            TxtQuery.Focus();
-            TxtQuery.SelectAll();
             RefreshMatches(jumpToNearest: true);
+
+            // Defer focus until Avalonia finishes showing the newly visible bar so Focus() is not ignored.
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (!IsVisible) return;
+                TxtQuery.Focus();
+                TxtQuery.SelectAll();
+            }, DispatcherPriority.Input);
         }
 
         public void Close()

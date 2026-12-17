@@ -6,6 +6,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
@@ -30,11 +31,15 @@ namespace AssetsManager.Views.Controls.Explorer
 
         public FilePreviewerModel ViewModel { get; } = new();
 
+        private static readonly IBrush LinkForegroundBrush = new SolidColorBrush(Color.Parse("#58A6FF"));
         private bool _initialized;
 
         public FilePreviewerControl()
         {
             InitializeComponent();
+            CodeTextEditor.TextArea.TextView.LinkTextForegroundBrush = LinkForegroundBrush;
+            CodeTextEditor.TextArea.TextView.LinkTextUnderline = false;
+            CodeTextEditor.Options.RequireControlModifierForHyperlinkClick = true;
             DataContext = ViewModel;
             Loaded += FilePreviewerControl_Loaded;
             AddHandler(InputElement.KeyDownEvent, FilePreviewerControl_KeyDown, RoutingStrategies.Tunnel);
