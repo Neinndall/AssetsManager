@@ -41,6 +41,7 @@ namespace AssetsManager.Views.Models.Versions
         private readonly VersionService _versionService;
         private readonly LogService _logService;
         private readonly AppSettings _appSettings;
+        private readonly Action<AppSettings> _saveSettings;
         private readonly List<LocaleOption> _allCatalogLocales = new();
         private bool _suppressLocalePersistence;
         private string _localeSearchText = string.Empty;
@@ -136,11 +137,12 @@ namespace AssetsManager.Views.Models.Versions
             }
         }
 
-        public ManageVersions(VersionService versionService, LogService logService, AppSettings appSettings = null)
+        public ManageVersions(VersionService versionService, LogService logService, AppSettings appSettings = null, Action<AppSettings> saveSettings = null)
         {
             _versionService = versionService;
             _logService = logService;
             _appSettings = appSettings;
+            _saveSettings = saveSettings ?? AppSettings.SaveSettings;
 
             AllLeagueClientVersions = new List<VersionFileInfo>();
             AllLoLGameClientVersions = new List<VersionFileInfo>();
@@ -285,17 +287,7 @@ namespace AssetsManager.Views.Models.Versions
             _suppressLocalePersistence = true;
             try
             {
-                var target = _allCatalogLocales.FirstOrDefault(l => string.Equals(l.Code, nextPreferred, StringComparison.OrdinalIgnoreCase));
-                if (target == null)
-                {
-                    target = new LocaleOption
-                    {
-                        Code = nextPreferred,
-                        DisplayName = LocaleOption.GetDisplayName(nextPreferred)
-                    };
-                    target.PropertyChanged += LocaleOption_PropertyChanged;
-                    _allCatalogLocales.Add(target);
-                }
+                var target = EnsureCatalogLocale(nextPreferred);
 
                 // If only the previous preferred locale was pinned, swap cleanly to the new preferred locale.
                 if (AvailableLocales.Count == 1 &&
@@ -306,6 +298,13 @@ namespace AssetsManager.Views.Models.Versions
                     oldOption.IsPinned = false;
                     oldOption.IsSelected = false;
                     AvailableLocales.Clear();
+                }
+                else
+                {
+                    foreach (var existing in AvailableLocales)
+                    {
+                        existing.IsSelected = false;
+                    }
                 }
 
                 target.IsPinned = true;
@@ -323,6 +322,75 @@ namespace AssetsManager.Views.Models.Versions
             }
 
             SaveLocalePreferences();
+        }
+
+        public void SelectOnlyPreferredLocale()
+        {
+            string preferred = LocaleOption.NormalizeCode(_appSettings?.PreferredLocale) ?? "en_US";
+            _lastPreferredLocale = preferred;
+
+            _suppressLocalePersistence = true;
+            try
+            {
+                var target = EnsureCatalogLocale(preferred);
+
+                foreach (var locale in _allCatalogLocales)
+                {
+                    bool isTarget = ReferenceEquals(locale, target);
+                    locale.IsPinned = isTarget;
+                    locale.IsSelected = isTarget;
+                }
+
+                AvailableLocales.Clear();
+                AvailableLocales.Add(target);
+                RefreshFilteredCatalogLocales();
+            }
+            finally
+            {
+                _suppressLocalePersistence = false;
+            }
+
+            SaveLocalePreferences();
+        }
+
+        public void ClearLocales()
+        {
+            _suppressLocalePersistence = true;
+            try
+            {
+                foreach (var locale in _allCatalogLocales)
+                {
+                    locale.IsPinned = false;
+                    locale.IsSelected = false;
+                }
+
+                AvailableLocales.Clear();
+                RefreshFilteredCatalogLocales();
+            }
+            finally
+            {
+                _suppressLocalePersistence = false;
+            }
+
+            SaveLocalePreferences();
+        }
+
+        private LocaleOption EnsureCatalogLocale(string normalizedCode)
+        {
+            var existing = _allCatalogLocales.FirstOrDefault(l => string.Equals(l.Code, normalizedCode, StringComparison.OrdinalIgnoreCase));
+            if (existing != null)
+            {
+                return existing;
+            }
+
+            var created = new LocaleOption
+            {
+                Code = normalizedCode,
+                DisplayName = LocaleOption.GetDisplayName(normalizedCode)
+            };
+            created.PropertyChanged += LocaleOption_PropertyChanged;
+            _allCatalogLocales.Add(created);
+            return created;
         }
 
         public void MergeDiscoveredLocales(IEnumerable<string> localeCodes)
@@ -391,7 +459,7 @@ namespace AssetsManager.Views.Models.Versions
             _appSettings.DiscoveredManifestLocales = new SafeList<string>(
                 _allCatalogLocales.Where(l => !builtInCodes.Contains(l.Code)).Select(l => l.Code));
 
-            AppSettings.SaveSettings(_appSettings);
+            _saveSettings?.Invoke(_appSettings);
         }
 
         public void SetActiveTab(bool isGame)
