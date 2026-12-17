@@ -71,7 +71,11 @@ namespace AssetsManager.Services.Hashes.Guessers.Lcu
                         HashGuessStrategy.LcuEmbeddedPath)));
 
             if (extension == "js")
+            {
                 CheckLcuCandidates(ExtractGameDataJsonCandidates(text));
+                CheckDynamicFeTemplateCandidates(engine, text, sourceWadPath, sourceChunkHash, cancellationToken);
+                CheckLcuCandidates(ExtractShoppefrontCandidates(text));
+            }
 
             CheckLcuCandidates(ExtractCssSpriteSourceCandidates(text, sourcePath));
             CheckLcuCandidates(ExtractDynamicCardFrameCandidates(text));
@@ -142,6 +146,136 @@ namespace AssetsManager.Services.Hashes.Guessers.Lcu
 
                 foreach (string locale in locales)
                     yield return new HashGuessCandidate($"{root}{locale}/{reference}", HashGuessStrategy.LcuEmbeddedPath);
+            }
+        }
+
+        private static readonly Regex DynamicFeTemplateRegex = new(
+            @"(?:/fe/|\bfe/)([a-z0-9_-]+)/([a-z0-9_./-]*)\$\{[^}`\r\n]{1,100}\}([a-z0-9_./-]*\.(?:png|jpg|jpeg|svg|webm|ogg|json|webp|gif))",
+            RegexOptions.IgnoreCase | RegexOptions.Compiled);
+        private static readonly Regex JsStringIdentifierRegex = new(
+            @"[""']([a-z0-9][a-z0-9_-]{0,48})[""']",
+            RegexOptions.IgnoreCase | RegexOptions.Compiled);
+        private static readonly Regex ShoppefrontHandlebarsIdRegex = new(
+            @"""shoppefrontId""\s*\]\s*,\s*\[\s*""([a-z0-9_-]{2,64})""",
+            RegexOptions.IgnoreCase | RegexOptions.Compiled);
+        private static readonly Regex ShoppefrontPropertyIdRegex = new(
+            @"\bshoppefrontId\s*[:=]\s*[""']([a-z0-9_-]{2,64})[""']",
+            RegexOptions.IgnoreCase | RegexOptions.Compiled);
+        private static readonly Regex ShoppefrontStoreIdRegex = new(
+            @"\bID\s*:\s*[""']([A-Z][A-Z0-9_]{2,63})[""']",
+            RegexOptions.Compiled);
+        private static readonly Regex ShoppefrontRouteIdRegex = new(
+            @"""routes""\s*,\s*""([A-Z][A-Z0-9_]{2,63})""",
+            RegexOptions.Compiled);
+
+        private void CheckDynamicFeTemplateCandidates(
+            HashGuessEngine engine,
+            string text,
+            string sourceWadPath,
+            ulong sourceChunkHash,
+            CancellationToken cancellationToken)
+        {
+            if (engine.RemainingUnknownCount == 0 ||
+                text.IndexOf("${", StringComparison.Ordinal) < 0 ||
+                text.IndexOf("fe/", StringComparison.OrdinalIgnoreCase) < 0)
+                return;
+
+            var templates = new HashSet<(string Plugin, string Prefix, string Suffix)>();
+            foreach (Match match in DynamicFeTemplateRegex.Matches(text))
+            {
+                string plugin = "rcp-fe-" + match.Groups[1].Value.ToLowerInvariant();
+                string prefix = match.Groups[2].Value.ToLowerInvariant();
+                string suffix = match.Groups[3].Value.ToLowerInvariant();
+                templates.Add((plugin, prefix, suffix));
+            }
+            if (templates.Count == 0) return;
+
+            var values = new HashSet<string>(StringComparer.Ordinal);
+            foreach (Match match in JsStringIdentifierRegex.Matches(text))
+            {
+                string val = match.Groups[1].Value;
+                if (val.Length <= 32) values.Add(val.ToLowerInvariant());
+            }
+            for (int i = 0; i <= 20; i++)
+                values.Add(i.ToString());
+            for (int i = 0; i <= 9; i++)
+                values.Add($"0{i}");
+
+            foreach (var (plugin, prefix, suffix) in templates)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                string root = $"plugins/{plugin}/global/default/";
+                string[] candidatePrefixes = prefix.StartsWith("images/", StringComparison.Ordinal)
+                    ? new[] { root + prefix, root + prefix["images/".Length..] }
+                    : new[] { root + prefix, root + "images/" + prefix };
+
+                ReadOnlySpan<char> suffixSpan = suffix.AsSpan();
+                foreach (string candidatePrefix in candidatePrefixes)
+                {
+                    ReadOnlySpan<char> prefixSpan = candidatePrefix.AsSpan();
+                    foreach (string value in values)
+                    {
+                        engine.CheckNormalizedParts(
+                            prefixSpan,
+                            value.AsSpan(),
+                            suffixSpan,
+                            HashGuessStrategy.LcuPattern,
+                            sourceWadPath,
+                            sourceChunkHash);
+                        if (engine.RemainingUnknownCount == 0) return;
+                    }
+                }
+            }
+        }
+
+        private IEnumerable<HashGuessCandidate> ExtractShoppefrontCandidates(string text)
+        {
+            if (text.IndexOf("shoppefront", StringComparison.OrdinalIgnoreCase) < 0)
+                yield break;
+
+            var shoppefrontIds = new HashSet<string>(StringComparer.Ordinal);
+            foreach (Match match in ShoppefrontHandlebarsIdRegex.Matches(text))
+                shoppefrontIds.Add(match.Groups[1].Value.ToLowerInvariant());
+            foreach (Match match in ShoppefrontPropertyIdRegex.Matches(text))
+                shoppefrontIds.Add(match.Groups[1].Value.ToLowerInvariant());
+            if (text.IndexOf("SHOPPEFRONT_ASSETS_PATH", StringComparison.Ordinal) >= 0)
+            {
+                foreach (Match match in ShoppefrontStoreIdRegex.Matches(text))
+                    shoppefrontIds.Add(match.Groups[1].Value.ToLowerInvariant());
+            }
+            if (text.IndexOf("shoppefront-container", StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                foreach (Match match in ShoppefrontRouteIdRegex.Matches(text))
+                    shoppefrontIds.Add(match.Groups[1].Value.ToLowerInvariant());
+            }
+            if (shoppefrontIds.Count == 0) yield break;
+
+            const string defaultShoppePrefix = "plugins/rcp-fe-lol-static-assets/global/default/images/shoppefront/assets/default/";
+            string[] defaultFileNames = Corpus.GetOrCreate("shoppefront-default-files", paths => paths
+                .Where(path => path.StartsWith(defaultShoppePrefix, StringComparison.OrdinalIgnoreCase))
+                .Select(Path.GetFileName)
+                .Where(name => !string.IsNullOrEmpty(name))
+                .Append("background.jpg")
+                .Append("background.png")
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToArray());
+
+            const string staticRoot = "plugins/rcp-fe-lol-static-assets/global/default/";
+            string[] bases = { staticRoot + "images/shoppefront/assets/", staticRoot + "shoppefront/assets/" };
+
+            foreach (string id in shoppefrontIds)
+            {
+                foreach (string basePath in bases)
+                {
+                    foreach (string fileName in defaultFileNames)
+                        yield return new HashGuessCandidate($"{basePath}{id}/{fileName}", HashGuessStrategy.LcuPattern);
+
+                    for (int i = 1; i <= 5; i++)
+                    {
+                        yield return new HashGuessCandidate($"{basePath}{id}/{id}_help_background{i}.png", HashGuessStrategy.LcuPattern);
+                        yield return new HashGuessCandidate($"{basePath}{id}/{id}_help_row{i}.png", HashGuessStrategy.LcuPattern);
+                    }
+                }
             }
         }
 

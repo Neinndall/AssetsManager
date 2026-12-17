@@ -2612,6 +2612,85 @@ namespace AssetsManager.Tests.xUnit.Services.Hashes
         }
 
         [Fact]
+        public void LcuGrepExpandsDynamicFeTemplatesAndShoppefrontAssets()
+        {
+            const string rewardsClassic = "plugins/rcp-fe-lol-static-assets/global/default/images/rewards_programs_classic_launch.svg";
+            const string rewardsPcbMirror = "plugins/rcp-fe-lol-static-assets/global/default/rewards_programs_pcb.svg";
+            const string mythicBg = "plugins/rcp-fe-lol-static-assets/global/default/images/shoppefront/assets/mythic_shop/background.jpg";
+            const string mythicHelp = "plugins/rcp-fe-lol-static-assets/global/default/shoppefront/assets/mythic_shop/mythic_shop_help_row1.png";
+            const string habaneroBg = "plugins/rcp-fe-lol-static-assets/global/default/images/shoppefront/assets/habanero/background.jpg";
+
+            var guesser = new LcuHashGuesser(new[]
+            {
+                "plugins/rcp-fe-lol-static-assets/global/default/images/shoppefront/assets/default/unlock.svg"
+            }, null);
+            var engine = CreateEngine(HashGuessDomain.Lcu, rewardsClassic, rewardsPcbMirror, mythicBg, mythicHelp, habaneroBg);
+
+            byte[] navJs = Encoding.UTF8.GetBytes(
+                "const o=[\"classic_launch\"];const a=o.includes(i)?i:\"pcb\";const s=`/fe/lol-static-assets/images/rewards_programs_${a}.svg`;");
+            guesser.GrepWad(engine, navJs, "plugins/rcp-fe-lol-navigation/global/default/rcp-fe-lol-navigation.js", "assets.wad", 1);
+
+            byte[] lootJs = Encoding.UTF8.GetBytes(
+                "[\"helper\",[\"shoppefront-container\"],null,[[\"shoppefrontId\"],[\"MYTHIC_SHOP\"]]],[\"get\",[\"routes\",\"HABANERO\"]]");
+            guesser.GrepWad(engine, lootJs, "plugins/rcp-fe-lol-loot/global/default/rcp-fe-lol-loot.js", "assets.wad", 2);
+
+            Assert.Equal(0, engine.RemainingUnknownCount);
+            Assert.Equal(5, engine.Matches.Count);
+        }
+
+        [Fact]
+        public void LcuCustomGuessDuplicateAssetsResolvesDynamicAndCorpusFolders()
+        {
+            const string root = "plugins/rcp-fe-lol-navigation/global/default/";
+            const string knownJs = root + "rcp-fe-lol-navigation.js";
+            const string knownErrorRoot = root + "ac-error-screen-full-error.png";
+            const string knownGiftRoot = root + "celebration-gift-chest.png";
+            const string knownActivityMarker = root + "activity-center/header.png";
+            const string knownCorpusGiftingMarker = "plugins/rcp-fe-lol-store/global/default/gifting/other.png";
+
+            const string expectedDynamic = root + "activity-center/ac-error-screen/ac-error-screen-full-error.png";
+            const string expectedCorpus = root + "gifting/celebration-gift-chest.png";
+
+            string tempDir = Path.Combine(Path.GetTempPath(), $"assetsmanager-lcu-dup-{Guid.NewGuid():N}");
+            string pluginDir = Path.Combine(tempDir, "Plugins", "rcp-fe-lol-navigation");
+            Directory.CreateDirectory(pluginDir);
+            try
+            {
+                byte[] jsBytes = Encoding.UTF8.GetBytes("const c=\"ac-error-screen\";");
+                byte[] errorPayload = Encoding.UTF8.GetBytes("identical-error-screen-png-bytes");
+                byte[] giftPayload = Encoding.UTF8.GetBytes("identical-gift-chest-png-bytes");
+
+                WadBuilder.Bake(new[]
+                {
+                    new WadBakeEntry(knownJs, () => new MemoryStream(jsBytes), WadChunkCompression.None),
+                    new WadBakeEntry(knownErrorRoot, () => new MemoryStream(errorPayload), WadChunkCompression.None),
+                    new WadBakeEntry(knownGiftRoot, () => new MemoryStream(giftPayload), WadChunkCompression.None),
+                    new WadBakeEntry(expectedDynamic, () => new MemoryStream(errorPayload), WadChunkCompression.None),
+                    new WadBakeEntry(expectedCorpus, () => new MemoryStream(giftPayload), WadChunkCompression.None)
+                }, Path.Combine(pluginDir, "assets.wad"), new WadBakeSettings());
+
+                var guesser = new LcuHashGuesser(new[]
+                {
+                    knownJs, knownErrorRoot, knownGiftRoot, knownActivityMarker, knownCorpusGiftingMarker
+                }, null);
+                var engine = CreateEngine(HashGuessDomain.Lcu, expectedDynamic, expectedCorpus);
+
+                Assert.Equal(0, guesser.RunCustomAttacks(engine, null, CancellationToken.None, new HashSet<string>(), tempDir));
+                Assert.Throws<OperationCanceledException>(() => guesser.GuessDuplicateAssets(engine, tempDir, new CancellationToken(true)));
+
+                guesser.RunCustomAttacks(engine, null, CancellationToken.None, new HashSet<string> { "lcu-custom-duplicates" }, tempDir);
+
+                Assert.Equal(0, engine.RemainingUnknownCount);
+                Assert.Contains(engine.Matches.Values, m => m.Path == expectedDynamic && m.Strategy == HashGuessStrategy.IdenticalContentCopy);
+                Assert.Contains(engine.Matches.Values, m => m.Path == expectedCorpus && m.Strategy == HashGuessStrategy.IdenticalContentCopy);
+            }
+            finally
+            {
+                if (Directory.Exists(tempDir)) Directory.Delete(tempDir, true);
+            }
+        }
+
+        [Fact]
         public void LcuV1WithoutLocalesResolvesOnlyTheDefaultPath()
         {
             string[] paths =

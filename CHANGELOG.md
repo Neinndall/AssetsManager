@@ -1,9 +1,11 @@
 AssetsManager - League of Legends | v4.2.0.9
 
 New Features
+  - Hash Guessing / Select `GuessDuplicateAssets` in LCU Custom to find duplicate client assets by WAD checksum across learned and dynamic plugin folders.
   - Hash Guessing / Select `GuessPluginAssetAliases` in LCU Custom to find shared role icons, position icons, promotion videos, sounds and modal artwork in alternate folders.
 
 Improvements
+  - Hash Guessing / LCU Grep WAD now expands dynamic JavaScript asset templates and Shoppefront store assets.
   - Hash Guessing / LCU Grep WAD now finds Lottie animations and their linked images using embedded names.
   - Hash Guessing / LCU Custom now finds Clash position selector videos shared with Parties.
   - Hash Guessing / LCU Custom also checks filenames with hyphens or underscores while keeping folder names intact.

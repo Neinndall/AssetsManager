@@ -796,7 +796,7 @@ namespace AssetsManager.Services.Hashes
             {
                 Action<HashGuessMatch> reportMatch = matchProgress is null ? null : matchProgress.Report;
                 engine = new HashGuessEngine(HashGuessDomain.Lcu, unknown, reportMatch);
-                int checkedCandidates = _lcuGuesser.RunCustomAttacks(engine, progress, cancellationToken, selectedSubMethods);
+                int checkedCandidates = _lcuGuesser.RunCustomAttacks(engine, progress, cancellationToken, selectedSubMethods, rootDirectory);
                 var matches = engine.Matches.Values
                     .OrderBy(value => value.Path, StringComparer.OrdinalIgnoreCase)
                     .ToList();
