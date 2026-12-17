@@ -156,6 +156,25 @@ namespace AssetsManager.Services.Hashes.Guessers.Lcu
                 CheckPatternIter(new[] { $"plugins/rcp-fe-lol-static-assets/global/default/{folder}/card-frame-{tier}{side}.{ext}" });
             }
 
+            CheckPatternIter(
+                from folder in new[] { "sanctum", "exalted" }
+                from tier in sanctumTiers
+                from state in new[] { "bot", "top", "hover", "loop" }
+                select $"plugins/rcp-fe-lol-static-assets/global/default/videos/{folder}/card-frame-{tier}-{state}.webm");
+
+            const string jadeRanks = "plugins/rcp-fe-lol-jade/global/default/images/ranked/";
+            var ranks = KnownPaths
+                .Where(path => path.StartsWith(jadeRanks, StringComparison.Ordinal))
+                .Select(path => Regex.Match(path[jadeRanks.Length..], @"^([a-z]+)-(?:i|ii|iii|iv)\.png$"))
+                .Where(match => match.Success)
+                .Select(match => match.Groups[1].Value)
+                .Append("unranked")
+                .Distinct(StringComparer.Ordinal);
+            CheckPatternIter(
+                from rank in ranks
+                from extension in new[] { "png", "svg" }
+                select $"{jadeRanks}ranked-mini-crests/{rank}.{extension}");
+
             // ARAM Wardrobe and Kiwi Hub
             string[] aramFiles = {
                 "celebration-icon.png", "celebration-bg.png", "open-lock.png", "skin-border.png",
@@ -334,20 +353,6 @@ namespace AssetsManager.Services.Hashes.Guessers.Lcu
                 engine, paths, words ?? BuildWordlist(), oldWordCount, newWordCount,
                 cancellationToken, candidateBudget, "LCU basename word substitution", progress);
         }
-
-
-        internal int AddBasenameWord(
-            HashGuessEngine engine,
-            CancellationToken cancellationToken,
-            Action<int> progress = null) =>
-            _AddBasenameWord(
-                engine,
-                KnownPaths,
-                BuildWordlist(),
-                cancellationToken,
-                candidateBudget: 150_000_000,
-                source: "LCU basename word addition",
-                progress: progress);
 
 
         internal int SubstituteNumbers(

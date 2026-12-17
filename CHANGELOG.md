@@ -1,6 +1,9 @@
 AssetsManager - League of Legends | v4.2.0.9
 
 Improvements
+  - Hash Guessing / LCU now finds Jade rank crests, Sanctum videos, GAME textures and localized catalogs referenced by client scripts.
+  - Hash Guessing / LCU V1 checks single names first and skips the full search when only other plugins remain.
+  - Hash Guessing / LCU word insertion reuses attempts from unrelated plugins to check more filenames.
   - Manage Versions / Added `Only Preferred` and `Clear` quick actions in the Download Locales menu, and automatically select the chosen Preferred Game Locale when changing it in Settings.
 
 >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>

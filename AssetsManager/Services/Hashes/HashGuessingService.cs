@@ -650,7 +650,8 @@ namespace AssetsManager.Services.Hashes
                         engine,
                         cancellationToken,
                         count => progress?.Report(
-                            engine.CreateProgress("LCU Extended: basename word addition", count)));
+                            engine.CreateProgress("LCU Extended: basename word addition", count)),
+                        rootDirectory: rootDirectory);
                 }
 
                 if (engine.RemainingUnknownCount > 0 && ShouldRun("lcu-ext-v1tft"))
@@ -659,7 +660,8 @@ namespace AssetsManager.Services.Hashes
                     checkedCandidates += _lcuGuesser.RunV1PathPatterns(
                         engine,
                         progress,
-                        cancellationToken);
+                        cancellationToken,
+                        rootDirectory: rootDirectory);
                 }
 
                 var matches = engine.Matches.Values.OrderBy(value => value.Path, StringComparer.OrdinalIgnoreCase).ToList();
@@ -833,7 +835,7 @@ namespace AssetsManager.Services.Hashes
             {
                 Action<HashGuessMatch> reportMatch = matchProgress is null ? null : matchProgress.Report;
                 engine = new HashGuessEngine(HashGuessDomain.Lcu, unknown, reportMatch);
-                long checkedCandidates = _lcuGuesser.RunV1PathPatterns(engine, progress, cancellationToken);
+                long checkedCandidates = _lcuGuesser.RunV1PathPatterns(engine, progress, cancellationToken, rootDirectory: rootDirectory);
                 var matches = engine.Matches.Values.OrderBy(value => value.Path, StringComparer.OrdinalIgnoreCase).ToList();
                 return (matches, checkedCandidates, engine.UnknownHashes);
             }, cancellationToken), () => engine, HashGuessDomain.Lcu, scope: scope, cancellationToken: cancellationToken);

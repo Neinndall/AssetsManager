@@ -70,6 +70,9 @@ namespace AssetsManager.Services.Hashes.Guessers.Lcu
                         $"plugins/rcp-be-lol-game-data/global/default/{match.Groups[1].Value}".ToLowerInvariant(),
                         HashGuessStrategy.LcuEmbeddedPath)));
 
+            if (extension == "js")
+                CheckLcuCandidates(ExtractGameDataJsonCandidates(text));
+
             CheckLcuCandidates(ExtractCssSpriteSourceCandidates(text, sourcePath));
             CheckLcuCandidates(ExtractDynamicCardFrameCandidates(text));
 
@@ -118,6 +121,29 @@ namespace AssetsManager.Services.Hashes.Guessers.Lcu
                 sourceChunkHash);
         }
 
+
+        private IEnumerable<HashGuessCandidate> ExtractGameDataJsonCandidates(string text)
+        {
+            const string root = "plugins/rcp-be-lol-game-data/global/";
+            var references = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            // Store clients can bind the game-data endpoint separately from the asset argument.
+            foreach (Match match in Regex.Matches(text, @"\bassets/(v[0-9]+/[a-zA-Z0-9_./-]+\.json)(?=[""'?#\x60])", RegexOptions.IgnoreCase))
+            {
+                string reference = match.Groups[1].Value.ToLowerInvariant();
+                if (!references.Add(reference)) continue;
+
+                var locales = Corpus.GetOrCreate("game-data-json-locales", paths => paths
+                    .Where(path => path.StartsWith(root, StringComparison.Ordinal)
+                        && path.EndsWith(".json", StringComparison.Ordinal))
+                    .Select(path => path.Split('/')[3])
+                    .Prepend("default")
+                    .Distinct(StringComparer.Ordinal)
+                    .ToArray());
+
+                foreach (string locale in locales)
+                    yield return new HashGuessCandidate($"{root}{locale}/{reference}", HashGuessStrategy.LcuEmbeddedPath);
+            }
+        }
 
         private IEnumerable<HashGuessCandidate> ExtractDynamicCardFrameCandidates(string text)
         {
