@@ -87,7 +87,6 @@ namespace AssetsManager.Views.Controls.Explorer
         private readonly HashSet<TreeViewItem> _wiredContainers = new();
         private readonly SelectionSession<FileSystemNodeModel> _treeSelection = new();
         private readonly ContextMenu _assetContextMenu;
-        private int _assetContextRequest;
 
         private bool IsWadSourceMode => _currentMode is "PBE" or "LIVE";
 
@@ -669,36 +668,6 @@ namespace AssetsManager.Views.Controls.Explorer
             }
         }
 
-        private async void FavoriteItem_ContextRequested(object sender, ContextRequestedEventArgs e)
-        {
-            if (sender is not Control { DataContext: FavoriteItemModel favorite } anchor || WadSearchBoxService == null) return;
-
-            e.Handled = true;
-            ResetAssetContextMenu();
-            var request = _assetContextRequest;
-            var sourceToken = _loadCts?.Token ?? CancellationToken.None;
-            try
-            {
-                var node = await WadSearchBoxService.FindPathAsync(favorite.VirtualPath, RootNodes, sourceToken);
-                sourceToken.ThrowIfCancellationRequested();
-                if (request != _assetContextRequest || !anchor.IsAttachedToVisualTree() || !ReferenceEquals(anchor.DataContext, favorite)) return;
-
-                if (node == null)
-                {
-                    var owner = TopLevel.GetTopLevel(this) as Window ?? App.MainWindowInstance;
-                    CustomMessageBoxService?.ShowWarning("Favorite Unavailable", $"'{favorite.DisplayName}' is unavailable in the current Explorer source.", owner);
-                    return;
-                }
-
-                OpenAssetContextMenu(anchor, e, new AssetContextTarget(node, [node], IsFavorite: true));
-            }
-            catch (OperationCanceledException) when (sourceToken.IsCancellationRequested) { }
-            catch (Exception ex)
-            {
-                LogService?.LogError(ex, $"Failed to open the context menu for favorite '{favorite.DisplayName}'.");
-            }
-        }
-
         private void RemoveFavorite_Click(object sender, RoutedEventArgs e)
         {
             if (sender is Button btn && btn.Tag is FavoriteItemModel fav)
@@ -988,7 +957,6 @@ namespace AssetsManager.Views.Controls.Explorer
         // ── Context Menu Actions ─────────────────────────────────────────
         private void ResetAssetContextMenu()
         {
-            _assetContextRequest++;
             _assetContextMenu.Close();
             _assetContextMenu.DataContext = null;
         }
@@ -1028,7 +996,7 @@ namespace AssetsManager.Views.Controls.Explorer
                             ctl.IsEnabled = !FileSystemNodeModel.CanHaveChildren(node.Type);
                             break;
                         case "AddFavorite":
-                            ctl.IsEnabled = isWad && !target.IsFavorite;
+                            ctl.IsEnabled = isWad;
                             break;
                         case "WatchAsset":
                             ctl.IsEnabled = isWad && node.Type == NodeType.VirtualFile;
@@ -1213,7 +1181,6 @@ namespace AssetsManager.Views.Controls.Explorer
         private sealed record AssetContextTarget(
             FileSystemNodeModel Node,
             List<FileSystemNodeModel> BatchNodes = null,
-            bool IsFavorite = false,
             bool FromGallery = false);
 
         public void CleanupResources()
