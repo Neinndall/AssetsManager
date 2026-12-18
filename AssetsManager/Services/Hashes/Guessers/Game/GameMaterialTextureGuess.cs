@@ -60,6 +60,8 @@ internal sealed partial class GameHashGuesser
                             cancellationToken, candidateBudget - checkedCandidates);
                         checkedCandidates += index.GuessDynamicMaterialOptions(engine, tree, path, wadPath, chunk.PathHash,
                             cancellationToken, candidateBudget - checkedCandidates);
+                        checkedCandidates += index.GuessSkinCompounds(engine, tree, path, wadPath, chunk.PathHash,
+                            cancellationToken, candidateBudget - checkedCandidates);
                     }
                     catch (Exception exception) when (exception is not OperationCanceledException)
                     {

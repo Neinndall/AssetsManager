@@ -161,6 +161,7 @@ internal sealed partial class GameHashGuesser
         var skinPattern = new Regex(@"skin\d+", RegexOptions.CultureInvariant);
         var numberPattern = new Regex(@"\d+", RegexOptions.CultureInvariant);
         var visited = new HashSet<string>(StringComparer.Ordinal);
+        var numberedStems = new HashSet<string>(StringComparer.Ordinal);
         // The second round can combine two counters after the first round resolves a new seed.
         for (int pass = 0; pass < 2; pass++)
         foreach (var (character, container) in orderedContainers)
@@ -185,6 +186,9 @@ internal sealed partial class GameHashGuesser
                     foreach (Match digit in numberPattern.Matches(stem))
                     {
                         if (digit.Index >= 4 && stem.AsSpan(digit.Index - 4, 4).SequenceEqual("skin")) continue;
+                        if (digit.Length == 2 && digit.Index + digit.Length == stem.Length && digit.Index > 0 &&
+                            char.IsAsciiLetter(stem[digit.Index - 1]))
+                            numberedStems.Add(path[..(start + digit.Index)]);
                         foreach (string number in numbers)
                             if (!Check(path.AsSpan(0, start + digit.Index), number, path.AsSpan(start + digit.Index + digit.Length))) return Finish();
                     }
@@ -196,6 +200,18 @@ internal sealed partial class GameHashGuesser
                         foreach (string number in numbers)
                             if (!Check(path.AsSpan(0, qualifier), number, ".anm")) return Finish();
                 }
+            }
+        }
+        // Some clip series skip the standalone parent and ship only its numbered takes.
+        if (numberedStems.Count > 0)
+        {
+            string[] takes = Enumerable.Range(1, 9).Select(i => i.ToString("D2", CultureInfo.InvariantCulture)).ToArray();
+            foreach (string first in takes)
+            foreach (string second in takes)
+            {
+                string pair = first + "_" + second;
+                foreach (string stem in numberedStems)
+                    if (!Check(stem, pair, ".anm")) return Finish();
             }
         }
         var localSeeds = pathsByCharacter.Values.SelectMany(paths => paths)
