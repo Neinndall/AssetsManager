@@ -85,6 +85,9 @@
     <Setter Property="Background" Value="#991B1B" />
     <Setter Property="BorderBrush" Value="#F87171" />
   </Style>
+  <Style Selector="Button.danger:disabled /template/ ContentPresenter">
+    <Setter Property="Opacity" Value="0.45" />
+  </Style>
 
   <!-- Subtle Flat Button -->
   <Style Selector="Button.subtle">
@@ -105,6 +108,8 @@
     <Setter Property="BorderBrush" Value="#3B4D6B" />
   </Style>
   <Style Selector="Button.subtle:disabled /template/ ContentPresenter">
+    <Setter Property="Background" Value="{StaticResource BgElevated}" />
+    <Setter Property="BorderBrush" Value="{StaticResource BorderStrong}" />
     <Setter Property="Opacity" Value="0.45" />
   </Style>
 
@@ -123,6 +128,10 @@
   <Style Selector="Button.ghost:pointerover /template/ ContentPresenter">
     <Setter Property="Background" Value="{StaticResource BgElevated}" />
     <Setter Property="Foreground" Value="{StaticResource TextPrimary}" />
+  </Style>
+  <Style Selector="Button.ghost:disabled /template/ ContentPresenter">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Opacity" Value="0.45" />
   </Style>
 
   <!-- Sidebar Navigation Button -->
@@ -215,6 +224,11 @@
   <Style Selector="Button.util-card:pointerover /template/ ContentPresenter">
     <Setter Property="Background" Value="#151E2E" />
     <Setter Property="BorderBrush" Value="#2D3D56" />
+  </Style>
+  <Style Selector="Button.util-card:disabled /template/ ContentPresenter">
+    <Setter Property="Background" Value="#0E1420" />
+    <Setter Property="BorderBrush" Value="{StaticResource BorderHairline}" />
+    <Setter Property="Opacity" Value="0.55" />
   </Style>
 
   <!-- Compact Dark Action Chip Buttons (e.g. Download Locales Add / Only Preferred / Clear) -->

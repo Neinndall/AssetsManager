@@ -8,6 +8,7 @@ Improvements
   - 3D Studio / Kept viewport rendering responsive during continuous mouse movement and eliminated stalls and animation resets when changing map VFX quality.
   - 3D Studio / Kept animated champion shaders flowing seamlessly across looping animations while staying synced when scrubbing the timeline.
   - Manage Versions / Matched the preferred locale chip to the standard blue style while keeping the yellow star icon.
+  - Interface / Disabled actions in Backups, Asset Tracker and API Center stay visible and dimmed while work is in progress.
 
 Bug Fixes
   - 3D Studio / Restored game shaders for champions, maps and visual effects following League of Legends patch 17.1.
