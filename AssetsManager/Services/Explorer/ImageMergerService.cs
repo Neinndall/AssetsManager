@@ -156,38 +156,31 @@ namespace AssetsManager.Services.Explorer
         {
             if (viewModel == null) return;
 
-            CancellationTokenSource currentCancellation;
-            CancellationTokenSource previousCancellation;
+            var items = Items.ToList();
+            int columns = viewModel.Columns;
+            int margin = viewModel.Margin;
+            var currentCancellation = new CancellationTokenSource();
             int generation;
 
             lock (_renderLock)
             {
-                previousCancellation = _renderCancellation;
-                currentCancellation = new CancellationTokenSource();
+                var previousCancellation = _renderCancellation;
                 _renderCancellation = currentCancellation;
                 generation = ++_renderGeneration;
                 previousCancellation?.Cancel();
+                if (items.Count > 0) viewModel.IsProcessing = true;
             }
 
-            if (Items.Count == 0)
-            {
-                viewModel.PreviewImage = null;
-                CompleteRender(viewModel, currentCancellation, generation);
-                return;
-            }
-
-            viewModel.IsProcessing = true;
+            Bitmap preview = null;
+            bool previewReady = false;
             try
             {
-                var items = Items.ToList();
-                var result = await Task.Run(
-                    () => CreateMergedBitmap(items, viewModel.Columns, viewModel.Margin, currentCancellation.Token),
-                    currentCancellation.Token);
-
-                if (!currentCancellation.IsCancellationRequested && IsCurrentRender(currentCancellation, generation))
+                if (items.Count > 0)
                 {
-                    viewModel.PreviewImage = result;
+                    var token = currentCancellation.Token;
+                    preview = await Task.Run(() => CreateMergedBitmap(items, columns, margin, token), token);
                 }
+                previewReady = true;
             }
             catch (OperationCanceledException) { }
             catch (Exception ex)
@@ -196,31 +189,23 @@ namespace AssetsManager.Services.Explorer
             }
             finally
             {
-                CompleteRender(viewModel, currentCancellation, generation);
-            }
-        }
+                lock (_renderLock)
+                {
+                    currentCancellation.Dispose();
+                    if (ReferenceEquals(_renderCancellation, currentCancellation))
+                    {
+                        _renderCancellation = null;
+                        if (previewReady)
+                        {
+                            viewModel.PreviewImage = preview;
+                            preview = null;
+                        }
 
-        private bool IsCurrentRender(CancellationTokenSource cancellation, int generation)
-        {
-            lock (_renderLock)
-            {
-                return ReferenceEquals(_renderCancellation, cancellation) && _renderGeneration == generation;
-            }
-        }
+                        if (_renderGeneration == generation) viewModel.IsProcessing = false;
+                    }
+                }
 
-        private void CompleteRender(ImageMergerModel viewModel, CancellationTokenSource cancellation, int generation)
-        {
-            bool isCurrent;
-            lock (_renderLock)
-            {
-                isCurrent = ReferenceEquals(_renderCancellation, cancellation) && _renderGeneration == generation;
-                if (isCurrent) _renderCancellation = null;
-                cancellation.Dispose();
-            }
-
-            if (isCurrent)
-            {
-                Dispatcher.UIThread.Post(() => viewModel.IsProcessing = false);
+                preview?.Dispose();
             }
         }
 

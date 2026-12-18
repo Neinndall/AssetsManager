@@ -93,55 +93,7 @@
                   </ItemsControl.ItemsPanel>
                   <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="models:FileGridViewModel">
-                      <Border Classes="gallery-tile" Width="116" Margin="0,0,10,10" PointerPressed="GalleryItem_PointerPressed">
-                        <Border.ContextMenu>
-                          <ContextMenu Opening="GalleryCardContextMenu_Opening">
-                            <MenuItem Header="View Changes" Tag="ViewChanges" Click="GalleryCtxViewChanges_Click">
-                              <MenuItem.Icon>
-                                <icons:MaterialIcon Kind="CompareHorizontal" Width="14" Height="14" Foreground="#2DD4BF" />
-                              </MenuItem.Icon>
-                            </MenuItem>
-                            <Separator Tag="ViewChangesSep" />
-                            <MenuItem Header="Pin to Tabs" Tag="PinNode" Click="GalleryCtxPinNode_Click">
-                              <MenuItem.Icon>
-                                <icons:MaterialIcon Kind="PinOutline" Width="14" Height="14" Foreground="#38BDF8" />
-                              </MenuItem.Icon>
-                            </MenuItem>
-                            <MenuItem Header="Add to Favorites" Tag="AddFavorite" Click="GalleryCtxAddFavorite_Click">
-                              <MenuItem.Icon>
-                                <icons:MaterialIcon Kind="StarOutline" Width="14" Height="14" Foreground="#F59E0B" />
-                              </MenuItem.Icon>
-                            </MenuItem>
-                            <Separator />
-                            <MenuItem Header="Export (Smart)" Click="GalleryCtxExportSmart_Click">
-                              <MenuItem.Icon>
-                                <icons:MaterialIcon Kind="ContentSaveOutline" Width="14" Height="14" Foreground="#34D399" />
-                              </MenuItem.Icon>
-                            </MenuItem>
-                            <MenuItem Header="Export Original (RAW)" Click="GalleryCtxExportRaw_Click">
-                              <MenuItem.Icon>
-                                <icons:MaterialIcon Kind="PackageDown" Width="14" Height="14" Foreground="#818CF8" />
-                              </MenuItem.Icon>
-                            </MenuItem>
-                            <Separator />
-                            <MenuItem Header="Add to Image Merger" Click="GalleryCtxAddMerger_Click">
-                              <MenuItem.Icon>
-                                <icons:MaterialIcon Kind="ImagePlusOutline" Width="14" Height="14" Foreground="#A78BFA" />
-                              </MenuItem.Icon>
-                            </MenuItem>
-                            <MenuItem Header="Watch in Asset Watcher" Tag="WatchAsset" Click="GalleryCtxWatchAsset_Click">
-                              <MenuItem.Icon>
-                                <icons:MaterialIcon Kind="EyePlusOutline" Width="14" Height="14" Foreground="#38BDF8" />
-                              </MenuItem.Icon>
-                            </MenuItem>
-                            <Separator />
-                            <MenuItem Header="Copy Virtual Path" Click="GalleryCtxCopyPath_Click">
-                              <MenuItem.Icon>
-                                <icons:MaterialIcon Kind="ContentCopy" Width="14" Height="14" Foreground="#94A3B8" />
-                              </MenuItem.Icon>
-                            </MenuItem>
-                          </ContextMenu>
-                        </Border.ContextMenu>
+                      <Border Classes="gallery-tile" Width="116" Margin="0,0,10,10" PointerPressed="GalleryItem_PointerPressed" ContextRequested="GalleryItem_ContextRequested">
                         <Grid>
                           <StackPanel>
                             <!-- Full-bleed preview surface with matching top 10px corners -->

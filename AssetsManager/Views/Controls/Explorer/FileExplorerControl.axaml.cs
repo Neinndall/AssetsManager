@@ -86,13 +86,15 @@ namespace AssetsManager.Views.Controls.Explorer
         private readonly HashSet<FileSystemNodeModel> _loadingNodes = new();
         private readonly HashSet<TreeViewItem> _wiredContainers = new();
         private readonly SelectionSession<FileSystemNodeModel> _treeSelection = new();
+        private readonly ContextMenu _assetContextMenu;
+        private int _assetContextRequest;
 
-        public bool IsBackupMode => _isBackupMode;
-        public bool IsWadSourceMode => _currentMode is "PBE" or "LIVE";
+        private bool IsWadSourceMode => _currentMode is "PBE" or "LIVE";
 
         public FileExplorerControl()
         {
             InitializeComponent();
+            _assetContextMenu = (ContextMenu)Resources["AssetContextMenu"];
             _searchTimer.Tick += SearchTimer_Tick;
             TxtSearch.AddHandler(KeyDownEvent, TxtSearch_KeyDown, RoutingStrategies.Tunnel);
             TxtSearch.AddHandler(PointerPressedEvent, Search_PointerPressed, RoutingStrategies.Tunnel);
@@ -164,10 +166,16 @@ namespace AssetsManager.Views.Controls.Explorer
             {
                 await InitializeWithMode(_currentMode);
             }
+            else if (!_isLoading)
+            {
+                await RefreshFavoriteIconsAsync(_loadCts?.Token ?? CancellationToken.None);
+                RefreshFavoritesVisibility();
+            }
         }
 
         private void FileExplorerControl_Unloaded(object sender, RoutedEventArgs e)
         {
+            ResetAssetContextMenu();
             _searchTimer.Stop();
             SearchHistoryPopup.IsOpen = false;
             if (FavoritesManager?.Favorites != null)
@@ -182,7 +190,6 @@ namespace AssetsManager.Views.Controls.Explorer
             FavoritesManager.Favorites.CollectionChanged -= OnFavoritesChanged;
             FavoritesManager.Favorites.CollectionChanged += OnFavoritesChanged;
             FavoritesItems.ItemsSource = FavoritesManager.Favorites;
-            RefreshFavoritesVisibility();
         }
 
         private void OnFavoritesChanged(object sender, NotifyCollectionChangedEventArgs e)
@@ -191,12 +198,32 @@ namespace AssetsManager.Views.Controls.Explorer
         private void RefreshFavoritesVisibility()
         {
             int count = FavoritesManager?.Favorites?.Count ?? 0;
-            bool showFavorites = !_isBackupMode && _isFavoritesEnabled && count > 0;
+            bool showFavorites = !_isLoading && !_isBackupMode && RootNodes.Count > 0 && _isFavoritesEnabled && count > 0;
             FavoritesSection.IsVisible = showFavorites;
             TxtFavCount.Text = count.ToString();
             FavoritesScroll.IsVisible = showFavorites && _isFavoritesExpanded;
             IconFavChevron.Kind = _isFavoritesExpanded ? MaterialIconKind.ChevronDown : MaterialIconKind.ChevronRight;
             IconFavoritesToggle.Kind = _isFavoritesEnabled ? MaterialIconKind.Star : MaterialIconKind.StarOutline;
+        }
+
+        private async Task RefreshFavoriteIconsAsync(CancellationToken sourceToken)
+        {
+            if (_isBackupMode || RootNodes.Count == 0 || WadSearchBoxService == null || FavoritesManager == null) return;
+
+            try
+            {
+                foreach (var favorite in FavoritesManager.Favorites.ToArray())
+                {
+                    var node = await WadSearchBoxService.FindPathAsync(favorite.VirtualPath, RootNodes, sourceToken);
+                    sourceToken.ThrowIfCancellationRequested();
+                    favorite.UpdateNodeIcon(node);
+                }
+            }
+            catch (OperationCanceledException) when (sourceToken.IsCancellationRequested) { }
+            catch (Exception ex)
+            {
+                LogService?.LogError(ex, "Failed to refresh favorite icons.");
+            }
         }
 
         private void ClearBackupModeState()
@@ -265,29 +292,30 @@ namespace AssetsManager.Views.Controls.Explorer
             var ct = _loadCts.Token;
             int myGen = ++_loadGeneration;
             _isLoading = true;
+            RefreshFavoritesVisibility();
 
             _expandedAudioBanks.Clear();
             _treeSelection.Clear(resetAnchor: true);
+            ResetAssetContextMenu();
             WadSearchBoxService?.InvalidateIndex(RootNodes);
             RootNodes.Clear();
             _currentRootPath = rootPath;
             var prefDir = AppSettings?.PreferredDirectory ?? PreferredDirectory.All;
             _mountedPreferredDirectory = isWadMode ? prefDir : null;
 
-            if (string.IsNullOrWhiteSpace(rootPath) || !Directory.Exists(rootPath))
-            {
-                LoadingOverlay.IsVisible = false;
-                EmptyTreeState.IsVisible = true;
-                LogService?.LogWarning($"Explorer source path for {label} is not configured or does not exist.");
-                return;
-            }
-
-            EmptyTreeState.IsVisible = false;
-            LoadingOverlay.IsVisible = true;
-            TxtLoadingStatus.Text = isWadMode ? $"Scanning {label} WAD archives..." : $"Scanning {Path.GetFileName(rootPath)}...";
-
             try
             {
+                if (string.IsNullOrWhiteSpace(rootPath) || !Directory.Exists(rootPath))
+                {
+                    EmptyTreeState.IsVisible = true;
+                    LogService?.LogWarning($"Explorer source path for {label} is not configured or does not exist.");
+                    return;
+                }
+
+                EmptyTreeState.IsVisible = false;
+                LoadingOverlay.IsVisible = true;
+                TxtLoadingStatus.Text = isWadMode ? $"Scanning {label} WAD archives..." : $"Scanning {Path.GetFileName(rootPath)}...";
+
                 ObservableRangeCollection<FileSystemNodeModel> loaded;
                 if (isWadMode)
                 {
@@ -310,6 +338,9 @@ namespace AssetsManager.Views.Controls.Explorer
                 ct.ThrowIfCancellationRequested();
                 RootNodes.ReplaceRange(loaded);
                 WadSearchBoxService?.RebuildIndex(RootNodes);
+                await RefreshFavoriteIconsAsync(ct);
+                ct.ThrowIfCancellationRequested();
+
                 EmptyTreeState.IsVisible = RootNodes.Count == 0;
                 LogService?.LogDebug($"Explorer mounted {label}: {rootPath}");
             }
@@ -325,6 +356,7 @@ namespace AssetsManager.Views.Controls.Explorer
                 {
                     _isLoading = false;
                     LoadingOverlay.IsVisible = false;
+                    RefreshFavoritesVisibility();
                 }
             }
         }
@@ -455,6 +487,7 @@ namespace AssetsManager.Views.Controls.Explorer
 
             _expandedAudioBanks.Clear();
             _treeSelection.Clear(resetAnchor: true);
+            ResetAssetContextMenu();
             WadSearchBoxService?.InvalidateIndex(RootNodes);
             RootNodes.Clear();
 
@@ -636,35 +669,33 @@ namespace AssetsManager.Views.Controls.Explorer
             }
         }
 
-        private async void FavoriteExportSmart_Click(object sender, RoutedEventArgs e)
-            => await ExportFavoriteAsync((sender as MenuItem)?.DataContext as FavoriteItemModel, smart: true);
-
-        private async void FavoriteExportRaw_Click(object sender, RoutedEventArgs e)
-            => await ExportFavoriteAsync((sender as MenuItem)?.DataContext as FavoriteItemModel, smart: false);
-
-        private async Task ExportFavoriteAsync(FavoriteItemModel favorite, bool smart)
+        private async void FavoriteItem_ContextRequested(object sender, ContextRequestedEventArgs e)
         {
-            if (string.IsNullOrWhiteSpace(favorite?.VirtualPath) || WadSearchBoxService == null) return;
+            if (sender is not Control { DataContext: FavoriteItemModel favorite } anchor || WadSearchBoxService == null) return;
 
+            e.Handled = true;
+            ResetAssetContextMenu();
+            var request = _assetContextRequest;
             var sourceToken = _loadCts?.Token ?? CancellationToken.None;
             try
             {
                 var node = await WadSearchBoxService.FindPathAsync(favorite.VirtualPath, RootNodes, sourceToken);
                 sourceToken.ThrowIfCancellationRequested();
+                if (request != _assetContextRequest || !anchor.IsAttachedToVisualTree() || !ReferenceEquals(anchor.DataContext, favorite)) return;
 
                 if (node == null)
                 {
                     var owner = TopLevel.GetTopLevel(this) as Window ?? App.MainWindowInstance;
-                    CustomMessageBoxService?.ShowWarning("Export Favorite", $"'{favorite.DisplayName}' is unavailable in the current Explorer source.", owner);
+                    CustomMessageBoxService?.ShowWarning("Favorite Unavailable", $"'{favorite.DisplayName}' is unavailable in the current Explorer source.", owner);
                     return;
                 }
 
-                await ExportNodeAsync(node, smart);
+                OpenAssetContextMenu(anchor, e, new AssetContextTarget(node, [node], IsFavorite: true));
             }
             catch (OperationCanceledException) when (sourceToken.IsCancellationRequested) { }
             catch (Exception ex)
             {
-                LogService?.LogError(ex, $"Failed to export favorite '{favorite.DisplayName}'.");
+                LogService?.LogError(ex, $"Failed to open the context menu for favorite '{favorite.DisplayName}'.");
             }
         }
 
@@ -955,19 +986,35 @@ namespace AssetsManager.Views.Controls.Explorer
         }
 
         // ── Context Menu Actions ─────────────────────────────────────────
-        private FileSystemNodeModel ResolveContextNode(object sender)
-            => (sender as Control)?.DataContext as FileSystemNodeModel ?? FileTreeView.SelectedItem as FileSystemNodeModel;
-
-        private void TreeNodeContextMenu_Opening(object sender, System.ComponentModel.CancelEventArgs e)
+        private void ResetAssetContextMenu()
         {
-            if (sender is not ContextMenu menu) return;
-            var node = (menu.PlacementTarget as Control)?.DataContext as FileSystemNodeModel ?? FileTreeView.SelectedItem as FileSystemNodeModel;
+            _assetContextRequest++;
+            _assetContextMenu.Close();
+            _assetContextMenu.DataContext = null;
+        }
 
-            bool canViewChanges = node?.ChunkDiff != null && node.Status != DiffStatus.Dependency;
-            bool canPin = node != null && !FileSystemNodeModel.CanHaveChildren(node.Type);
-            bool isWadMode = _currentMode is "PBE" or "LIVE";
+        private void FileTreeView_ContextRequested(object sender, ContextRequestedEventArgs e)
+        {
+            var anchor = (e.Source as Visual)?.FindAncestorOfType<TreeViewItem>(includeSelf: true);
+            if (anchor?.DataContext is not FileSystemNodeModel node) return;
 
-            foreach (var item in menu.Items)
+            ResetAssetContextMenu();
+            OpenAssetContextMenu(anchor, e, new AssetContextTarget(node));
+        }
+
+        internal void OpenGalleryContextMenu(Control anchor, ContextRequestedEventArgs e, FileSystemNodeModel node, List<FileSystemNodeModel> nodes)
+        {
+            ResetAssetContextMenu();
+            OpenAssetContextMenu(anchor, e, new AssetContextTarget(node, nodes, FromGallery: true));
+        }
+
+        private void OpenAssetContextMenu(Control anchor, ContextRequestedEventArgs e, AssetContextTarget target)
+        {
+            var node = target.Node;
+            bool canViewChanges = node.ChunkDiff != null && node.Status != DiffStatus.Dependency;
+            bool isWad = IsWadSourceMode && !_isBackupMode;
+
+            foreach (var item in _assetContextMenu.Items)
             {
                 if (item is Control ctl && ctl.Tag is string tag)
                 {
@@ -978,26 +1025,31 @@ namespace AssetsManager.Views.Controls.Explorer
                             ctl.IsVisible = canViewChanges;
                             break;
                         case "PinNode":
-                            ctl.IsEnabled = canPin;
+                            ctl.IsEnabled = !FileSystemNodeModel.CanHaveChildren(node.Type);
                             break;
                         case "AddFavorite":
-                            ctl.IsEnabled = isWadMode && !_isBackupMode;
+                            ctl.IsEnabled = isWad && !target.IsFavorite;
                             break;
                         case "WatchAsset":
-                            ctl.IsEnabled = isWadMode && !_isBackupMode && node?.Type == NodeType.VirtualFile;
+                            ctl.IsEnabled = isWad && node.Type == NodeType.VirtualFile;
                             break;
                     }
                 }
             }
+
+            _assetContextMenu.DataContext = target;
+            _assetContextMenu.Placement = e.TryGetPosition(anchor, out _) ? PlacementMode.Pointer : PlacementMode.Bottom;
+            _assetContextMenu.Open(anchor);
+            e.Handled = true;
         }
+
+        private static AssetContextTarget GetAssetContextTarget(object sender)
+            => (sender as Control)?.DataContext as AssetContextTarget;
 
         private async void CtxViewChanges_Click(object sender, RoutedEventArgs e)
-        {
-            var node = ResolveContextNode(sender);
-            await ShowNodeChangesAsync(node);
-        }
+            => await ShowNodeChangesAsync(GetAssetContextTarget(sender)?.Node);
 
-        public async Task ShowNodeChangesAsync(FileSystemNodeModel node)
+        private async Task ShowNodeChangesAsync(FileSystemNodeModel node)
         {
             if (node?.ChunkDiff == null || node.Status == DiffStatus.Dependency || DiffViewService == null) return;
 
@@ -1009,26 +1061,27 @@ namespace AssetsManager.Views.Controls.Explorer
 
         private List<FileSystemNodeModel> ResolveBatchTargetNodes(object sender)
         {
-            var contextNode = ResolveContextNode(sender);
-            if (TreeUIManager != null)
-            {
-                return TreeUIManager.GetSelectedNodes(RootNodes, contextNode);
-            }
-            return contextNode != null ? new List<FileSystemNodeModel> { contextNode } : new List<FileSystemNodeModel>();
+            var target = GetAssetContextTarget(sender);
+            if (target == null) return [];
+
+            return target.BatchNodes ?? TreeUIManager?.GetSelectedNodes(RootNodes, target.Node) ?? [target.Node];
         }
 
         private async void CtxPinNode_Click(object sender, RoutedEventArgs e)
         {
-            var node = ResolveContextNode(sender);
-            if (node != null) await SelectAndPreviewNodeAsync(node, pinTab: true);
+            var target = GetAssetContextTarget(sender);
+            if (target == null) return;
+
+            if (target.FromGallery)
+                await ActivateNodeFromGalleryAsync(target.Node, pinTab: true);
+            else
+                await SelectAndPreviewNodeAsync(target.Node, pinTab: true);
         }
 
         private void CtxAddFavorite_Click(object sender, RoutedEventArgs e)
-        {
-            AddNodeToFavorites(ResolveContextNode(sender));
-        }
+            => AddNodeToFavorites(GetAssetContextTarget(sender)?.Node);
 
-        public void AddNodeToFavorites(FileSystemNodeModel node)
+        private void AddNodeToFavorites(FileSystemNodeModel node)
         {
             if (node == null || FavoritesManager == null || _isBackupMode) return;
 
@@ -1039,7 +1092,7 @@ namespace AssetsManager.Views.Controls.Explorer
 
             if (!string.IsNullOrEmpty(favoritePath))
             {
-                FavoritesManager.AddFavorite(favoritePath);
+                FavoritesManager.AddFavorite(favoritePath, node);
                 LogService?.LogSuccess($"Added to Favorites: {node.Name}");
             }
         }
@@ -1049,12 +1102,6 @@ namespace AssetsManager.Views.Controls.Explorer
 
         private async void CtxExportRaw_Click(object sender, RoutedEventArgs e)
             => await ExportNodesBatchAsync(ResolveBatchTargetNodes(sender), smart: false);
-
-        private async Task ExportNodeAsync(FileSystemNodeModel node, bool smart)
-        {
-            if (node == null) return;
-            await ExportNodesBatchAsync(new List<FileSystemNodeModel> { node }, smart);
-        }
 
         public async Task ExportNodesBatchAsync(List<FileSystemNodeModel> nodes, bool smart)
         {
@@ -1121,9 +1168,9 @@ namespace AssetsManager.Views.Controls.Explorer
         }
 
         private async void CtxWatchAsset_Click(object sender, RoutedEventArgs e)
-            => await WatchNodeAsync(ResolveContextNode(sender));
+            => await WatchNodeAsync(GetAssetContextTarget(sender)?.Node);
 
-        public async Task WatchNodeAsync(FileSystemNodeModel node)
+        private async Task WatchNodeAsync(FileSystemNodeModel node)
         {
             if (node == null || AssetWatcherService == null || TreeUIManager == null || _isBackupMode) return;
 
@@ -1163,6 +1210,12 @@ namespace AssetsManager.Views.Controls.Explorer
             }
         }
 
+        private sealed record AssetContextTarget(
+            FileSystemNodeModel Node,
+            List<FileSystemNodeModel> BatchNodes = null,
+            bool IsFavorite = false,
+            bool FromGallery = false);
+
         public void CleanupResources()
         {
             _loadCts?.Cancel();
@@ -1170,6 +1223,7 @@ namespace AssetsManager.Views.Controls.Explorer
             _loadCts = null;
             _searchTimer.Stop();
             SearchHistoryPopup.IsOpen = false;
+            ResetAssetContextMenu();
             WadSearchBoxService?.InvalidateIndex(RootNodes);
             RootNodes.Clear();
         }

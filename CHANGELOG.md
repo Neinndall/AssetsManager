@@ -9,10 +9,12 @@ Improvements
   - 3D Studio / Kept animated champion shaders flowing seamlessly across looping animations while staying synced when scrubbing the timeline.
   - Manage Versions / Matched the preferred locale chip to the standard blue style while keeping the yellow star icon.
   - Interface / Disabled actions in Backups, Asset Tracker and API Center stay visible and dimmed while work is in progress.
-  - Asset Explorer / Right-click a favorite file or folder to export it in Smart or Original (RAW) mode.
+  - Asset Explorer / Favorites, tree rows, and gallery items share the same right-click actions, including export and Add to Image Merger.
+  - Asset Explorer / Favorites appear once the tree is ready and use its file and folder icons.
 
 Bug Fixes
   - 3D Studio / Restored game shaders for champions, maps and visual effects following League of Legends patch 17.1.
+  - Image Merger / Export becomes available when the latest preview finishes after rapid layout changes.
 
 >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
 

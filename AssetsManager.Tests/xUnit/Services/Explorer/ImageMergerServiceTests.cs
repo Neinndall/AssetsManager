@@ -24,7 +24,7 @@ namespace AssetsManager.Tests.xUnit.Services.Explorer
         }
 
         [Fact]
-        public async Task ConcurrentRenderRequestsCompleteWithoutObjectDisposedException()
+        public async Task ConcurrentRenderRequestsLeaveTheLatestPreviewReadyToExport()
         {
             var service = new ImageMergerService(null, null, null);
             var bitmap = AvaloniaTestBitmapHelpers.CreateBgra32Bitmap(4, 4, new byte[4 * 4 * 4], 4 * 4);
@@ -38,14 +38,21 @@ namespace AssetsManager.Tests.xUnit.Services.Explorer
             });
 
             var model = new ImageMergerModel(service.Items) { Columns = 1, Margin = 0 };
-            var tasks = Enumerable.Range(0, 30)
-                .Select(_ => service.RenderMergedImageAsync(model))
+            const int lastColumnCount = 30;
+            var tasks = Enumerable.Range(1, lastColumnCount)
+                .Select(columns =>
+                {
+                    model.Columns = columns;
+                    return service.RenderMergedImageAsync(model);
+                })
                 .ToArray();
 
             await Task.WhenAll(tasks);
 
             Assert.NotNull(model.PreviewImage);
+            Assert.Equal(lastColumnCount * bitmap.PixelSize.Width, model.PreviewImage.PixelSize.Width);
             Assert.False(model.IsProcessing);
+            Assert.True(model.CanExport);
         }
 
         [Fact]
