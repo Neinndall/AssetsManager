@@ -401,26 +401,10 @@ namespace AssetsManager.Services.Hashes.Guessers.Game
 
                 int batchCount = Math.Min(suffixBatchSize, _suffixes.Length - suffixOffset);
 
-                for (int i = 0; i < batchCount; i++)
-                {
-                    byte[] suffix = suffixBytes[suffixOffset + i];
-                    foreach (byte[] prefix in prefixBytes)
-                    {
-                        cancellationToken.ThrowIfCancellationRequested();
-                        if (engine.RemainingUnknownCount == 0 || checkedCandidates >= candidateBudget) break;
-
-                        engine.CheckNormalizedUtf8Parts(
-                            prefix,
-                            ReadOnlySpan<byte>.Empty,
-                            suffix,
-                            HashGuessStrategy.WordlistVariant,
-                            "GAME Custom: texture build-list");
-
-                        checkedCandidates++;
-                        if ((checkedCandidates & 0x3fff) == 0) progress?.Invoke(checkedCandidates);
-                    }
-                    if (engine.RemainingUnknownCount == 0 || checkedCandidates >= candidateBudget) break;
-                }
+                long beforeBatch = checkedCandidates;
+                checkedCandidates += engine.CheckUtf8Combinations(prefixBytes, suffixBytes, suffixOffset, batchCount,
+                    candidateBudget - checkedCandidates, HashGuessStrategy.WordlistVariant, "GAME Custom: texture build-list",
+                    cancellationToken, progress == null ? null : count => progress(beforeBatch + count));
                 // Keep the most frequent legacy suffix batch ahead of new hypotheses.
                 if (suffixOffset == 0)
                 {

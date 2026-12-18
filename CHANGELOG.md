@@ -1,6 +1,7 @@
 AssetsManager - League of Legends | v4.2.0.11
 
 Improvements
+  - GAME Hash Guessing / Texture Build-list reuses encoded prefixes and filters hash lookups on a single thread while preserving search limits and match order.
   - GAME Hash Guessing / BIN-referenced animations now cover numbered takes even when the parent clip is missing.
   - GAME Hash Guessing / Texture Build-list combines skin texture names with numbered sampler roles and checks them against links in the owning material BIN.
   - GAME Hash Guessing / Basic Suite and Banner Guess reuse texture names to find family-prefixed shaders and dated esports banners. Banner Guess also checks four-letter sponsor codes in recurring yearly patterns.

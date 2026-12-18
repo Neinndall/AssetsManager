@@ -6,6 +6,7 @@ using System.Diagnostics;
 using System.IO.Hashing;
 using System.Text;
 using System.Text.RegularExpressions;
+using System.Threading;
 using AssetsManager.Utils;
 using AssetsManager.Views.Models.Hashes;
 using LeagueToolkit.Hashing;
@@ -167,6 +168,75 @@ namespace AssetsManager.Services.Hashes
             {
                 if (rented != null) ArrayPool<byte>.Shared.Return(rented);
             }
+        }
+
+        // Reuse each encoded prefix across a batch on the calling thread. Replay only exact
+        // matches in the original suffix-major order for budgets, callbacks and early exits.
+        internal long CheckUtf8Combinations(byte[][] prefixes, byte[][] suffixes, int offset, int rows,
+            long budget, HashGuessStrategy strategy, string source, CancellationToken token, Action<long> progress)
+        {
+            int width = prefixes.Length;
+            long limit = Math.Min(budget, (long)width * rows);
+            if (limit <= 0 || RemainingUnknownCount == 0) return 0;
+            token.ThrowIfCancellationRequested();
+            long done = 0;
+            if (limit < 65536)
+            {
+                for (int row = offset; row < offset + rows; row++)
+                foreach (byte[] prefix in prefixes)
+                {
+                    token.ThrowIfCancellationRequested();
+                    CheckNormalizedUtf8Parts(prefix, default, suffixes[row], strategy, source);
+                    if ((++done & 0x3fff) == 0) progress?.Invoke(done);
+                    if (done == limit || RemainingUnknownCount == 0) return done;
+                }
+                return done;
+            }
+
+            // A missing low-bit bucket is definitive. Always verify the full hash on a positive.
+            var possible = new bool[1 << 16];
+            foreach (ulong hash in _unknownHashes) possible[(ushort)hash] = true;
+            int rowsPerBatch = Math.Clamp(4_000_000 / width, 1, rows);
+            byte[] buffer = new byte[prefixes.Max(p => p.Length) + suffixes.Skip(offset).Take(rows).Max(s => s.Length)];
+            var hits = new List<int>();
+            for (int first = offset; done < limit; first += rowsPerBatch)
+            {
+                int count = (int)Math.Min(limit - done, (long)width * rowsPerBatch);
+                int columns = Math.Min(width, count);
+                hits.Clear();
+                for (int col = 0; col < columns; col++)
+                {
+                    if ((col & 255) == 0) token.ThrowIfCancellationRequested();
+                    byte[] prefix = prefixes[col];
+                    prefix.CopyTo(buffer.AsSpan());
+                    Span<byte> tail = buffer.AsSpan(prefix.Length);
+                    int row = first;
+                    for (int pos = col; pos < count; pos += width)
+                    {
+                        byte[] suffix = suffixes[row++];
+                        suffix.CopyTo(tail);
+                        ulong hash = XxHash64.HashToUInt64(buffer.AsSpan(0, prefix.Length + suffix.Length));
+                        if (possible[(ushort)hash] && _unknownHashes.Contains(hash)) hits.Add(pos);
+                    }
+                }
+
+                hits.Sort();
+                int cursor = 0;
+                foreach (int pos in hits)
+                {
+                    token.ThrowIfCancellationRequested();
+                    CheckedCandidates += pos - cursor;
+                    DiscardedCandidates += pos - cursor;
+                    CheckNormalizedUtf8Parts(prefixes[pos % width], default, suffixes[first + pos / width], strategy, source);
+                    cursor = pos + 1;
+                    if (RemainingUnknownCount == 0) return done + cursor;
+                }
+                CheckedCandidates += count - cursor;
+                DiscardedCandidates += count - cursor;
+                done += count;
+                progress?.Invoke(done);
+            }
+            return done;
         }
 
         internal bool CheckCombined(
