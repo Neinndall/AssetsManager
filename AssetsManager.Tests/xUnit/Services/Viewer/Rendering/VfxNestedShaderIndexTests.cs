@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
 using AssetsManager.Services.Viewer.Rendering.GameShaders;
-using AssetsManager.Shaders;
+using RiftShade;
 using AssetsManager.Tests.Support;
 using AssetsManager.Utils.Rendering;
 using Silk.NET.OpenGL;

@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using AssetsManager.Shaders;
+using RiftShade;
 using System.Threading;
 using System.Threading.Tasks;
 using AssetsManager.Services.Core;

@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using AssetsManager.Services.Viewer.Rendering.GameShaders;
-using AssetsManager.Shaders;
+using RiftShade;
 using AssetsManager.Utils;
 using AssetsManager.Views.Models.Settings;
 using AssetsManager.Views.Models.Viewer;

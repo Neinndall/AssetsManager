@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
-using AssetsManager.Shaders;
+using RiftShade;
 using Xunit;
 
 namespace AssetsManager.Tests.xUnit.Shaders;

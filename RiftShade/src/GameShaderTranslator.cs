@@ -7,7 +7,7 @@ using System.Text.RegularExpressions;
 using Vortice.SpirvCross;
 using static Vortice.SpirvCross.SpirvCrossApi;
 
-namespace AssetsManager.Shaders
+namespace RiftShade
 {
     /// <summary>
     /// Translates DXBC shader stages into OpenGL-compatible GLSL through the

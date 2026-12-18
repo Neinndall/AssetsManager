@@ -1,6 +1,6 @@
 using System;
 using System.Linq;
-using AssetsManager.Shaders;
+using RiftShade;
 using Xunit;
 
 namespace AssetsManager.Tests.xUnit.Shaders

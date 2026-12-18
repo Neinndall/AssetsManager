@@ -378,7 +378,7 @@ namespace AssetsManager.Tests.Diagnostics.Viewer
             foreach (var pass in bytecodes?.Passes ?? Array.Empty<GameShaderProgramResolver.ShaderBytecodePassRead>())
             {
                 if (!pass.Bytecode.Ready) continue;
-                var translated = AssetsManager.Shaders.GameShaderTranslator.Translate(
+                var translated = RiftShade.GameShaderTranslator.Translate(
                     pass.Bytecode.Program.Vertex, pass.Bytecode.Program.VertexReflection,
                     pass.Bytecode.Program.Pixel, pass.Bytecode.Program.PixelReflection);
                 if (!translated.Ready) continue;

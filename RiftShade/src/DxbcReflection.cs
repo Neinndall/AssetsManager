@@ -1,11 +1,11 @@
-﻿using System;
+﻿﻿using System;
 using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
 
-namespace AssetsManager.Shaders
+namespace RiftShade
 {
     public enum ShaderResourceKind
     {

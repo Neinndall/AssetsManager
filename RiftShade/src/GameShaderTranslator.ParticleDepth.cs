@@ -2,7 +2,7 @@ using System;
 using System.Linq;
 using System.Text.RegularExpressions;
 
-namespace AssetsManager.Shaders;
+namespace RiftShade;
 
 public static partial class GameShaderTranslator
 {

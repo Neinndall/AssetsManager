@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using AssetsManager.Shaders;
+using RiftShade;
 using System.Numerics;
 using System.Runtime.InteropServices;
 using AssetsManager.Views.Models.Viewer;

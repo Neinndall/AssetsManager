@@ -4,7 +4,7 @@ using System.Numerics;
 using AssetsManager.Services.Viewer.Rendering.GameShaders;
 using AssetsManager.Services.Viewer.Vfx.Rendering;
 using AssetsManager.Services.Viewer.Vfx.Runtime;
-using AssetsManager.Shaders;
+using RiftShade;
 using AssetsManager.Tests.Support;
 using AssetsManager.Utils.Rendering;
 using AssetsManager.Views.Models.Viewer;

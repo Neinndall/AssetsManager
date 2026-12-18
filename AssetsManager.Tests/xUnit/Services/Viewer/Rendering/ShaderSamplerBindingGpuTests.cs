@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Numerics;
 using System.Reflection;
 using AssetsManager.Services.Viewer.Rendering.GameShaders;
-using AssetsManager.Shaders;
+using RiftShade;
 using AssetsManager.Tests.Support;
 using AssetsManager.Views.Models.Viewer;
 using Silk.NET.OpenGL;

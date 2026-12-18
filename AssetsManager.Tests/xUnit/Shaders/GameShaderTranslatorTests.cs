@@ -1,7 +1,7 @@
 using System;
 using System.IO;
 using System.Linq;
-using AssetsManager.Shaders;
+using RiftShade;
 using AssetsManager.Services.Viewer.Rendering;
 using AssetsManager.Services.Viewer.Rendering.GameShaders;
 using AssetsManager.Utils;

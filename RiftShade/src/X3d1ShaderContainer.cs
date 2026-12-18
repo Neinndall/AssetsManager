@@ -6,7 +6,7 @@ using System.Linq;
 using System.Numerics;
 using System.Text;
 
-namespace AssetsManager.Shaders
+namespace RiftShade
 {
     /// <summary>
     /// Parses Riot's X3D1 (v2) shader cache wrapper introduced in League of Legends 17.1 PBE,
