@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
-using AssetsManager.Shaders;
+using RiftShade;
 using AssetsManager.Services.Viewer.Vfx.Rendering;
 
 namespace AssetsManager.Services.Viewer.Rendering.GameShaders

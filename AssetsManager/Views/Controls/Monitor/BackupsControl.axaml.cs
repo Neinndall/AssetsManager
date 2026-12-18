@@ -90,9 +90,9 @@ namespace AssetsManager.Views.Controls.Monitor
             });
         }
 
-        private async Task LoadBackupsAsync()
+        private async Task LoadBackupsAsync(bool allowWhileBusy = false)
         {
-            if (BackupManager == null || ViewModel.IsBusy) return;
+            if (BackupManager == null || (ViewModel.IsBusy && !allowWhileBusy)) return;
             try
             {
                 _loadCancellation?.Cancel();
@@ -102,11 +102,11 @@ namespace AssetsManager.Views.Controls.Monitor
 
                 var backups = await BackupManager.GetBackupsAsync(token);
                 token.ThrowIfCancellationRequested();
-                if (!IsLoaded || ViewModel.IsBusy) return;
+                if (!IsLoaded) return;
 
                 _loadedBackups.Clear();
                 _loadedBackups.AddRange(backups);
-                Dispatcher.UIThread.Post(ApplyFilterAndSort);
+                ApplyFilterAndSort();
             }
             catch (OperationCanceledException) { }
             catch (Exception ex)
@@ -250,7 +250,7 @@ namespace AssetsManager.Views.Controls.Monitor
                 {
                     if (!string.IsNullOrEmpty(oldBackupPathToDelete) && destinationPath != oldBackupPathToDelete)
                     {
-                        if (!BackupManager.DeleteBackup(oldBackupPathToDelete, false))
+                        if (!await Task.Run(() => BackupManager.DeleteBackup(oldBackupPathToDelete, false)))
                             LogService.LogWarning($"Could not remove old backup '{Path.GetFileName(oldBackupPathToDelete)}' after overwrite.");
                     }
 
@@ -289,7 +289,7 @@ namespace AssetsManager.Views.Controls.Monitor
             BeginOperation();
             try
             {
-                int deleted = selectedBackups.Count(b => BackupManager.DeleteBackup(b.Path));
+                int deleted = await Task.Run(() => selectedBackups.Count(b => BackupManager.DeleteBackup(b.Path)));
                 if (deleted > 0) await CustomMessageBoxService.ShowInfoAsync("Success", $"Successfully deleted {deleted} backup(s).", owner);
                 else await CustomMessageBoxService.ShowErrorAsync("Error", "Could not delete the selected backups.", owner);
             }
@@ -304,8 +304,14 @@ namespace AssetsManager.Views.Controls.Monitor
 
         private async Task FinishOperationAsync()
         {
-            ViewModel.IsBusy = false;
-            if (IsLoaded) await LoadBackupsAsync();
+            try
+            {
+                if (IsLoaded) await LoadBackupsAsync(allowWhileBusy: true);
+            }
+            finally
+            {
+                ViewModel.IsBusy = false;
+            }
         }
 
         private void BackupCard_PointerPressed(object sender, PointerPressedEventArgs e)

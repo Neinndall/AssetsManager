@@ -93,7 +93,7 @@
                             VerticalAlignment="Center"
                             Margin="0,2,0,2">
                 <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
-                  <icons:MaterialIcon Kind="Star" Width="12" Height="12" VerticalAlignment="Center" />
+                  <icons:MaterialIcon Classes="preferred-star" Kind="Star" Width="12" Height="12" VerticalAlignment="Center" />
                   <TextBlock Text="{Binding PreferredLocaleOption.Code}" VerticalAlignment="Center" />
                 </StackPanel>
               </ToggleButton>

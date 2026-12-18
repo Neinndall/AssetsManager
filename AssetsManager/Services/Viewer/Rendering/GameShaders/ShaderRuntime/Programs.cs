@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
-using AssetsManager.Shaders;
+using RiftShade;
 using System.Text.RegularExpressions;
 using AssetsManager.Utils.Rendering;
 using AssetsManager.Services.Viewer.Vfx.Rendering;

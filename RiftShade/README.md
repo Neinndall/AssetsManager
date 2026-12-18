@@ -1,6 +1,6 @@
-# AssetsManager.Shaders
+# RiftShade
 
-`AssetsManager.Shaders` owns the shader-translation boundary used by the Viewer.
+`RiftShade` owns the shader-translation boundary used by the Viewer.
 
 Responsibilities:
 - Parse and reflect DXBC shader containers.

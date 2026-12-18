@@ -19,7 +19,7 @@ using AssetsManager.Services.Viewer.Rendering.GameShaders;
 using AssetsManager.Services.Viewer.Vfx.Resources;
 using AssetsManager.Services.Viewer.Vfx.Session;
 using AssetsManager.Services.Viewer.Vfx.Rendering;
-using AssetsManager.Shaders;
+using RiftShade;
 using AssetsManager.Tests.Support;
 using AssetsManager.Utils;
 using AssetsManager.Views.Models.Settings;

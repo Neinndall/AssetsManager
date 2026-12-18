@@ -1,3 +1,26 @@
+AssetsManager - League of Legends | v4.2.0.11
+
+HOTFIX UPDATE
+This hotfix restores 3D Studio’s game shaders for champions, maps, and visual effects after League of Legends patch 17.1. The viewport stays responsive when changing map VFX quality, and animated champion materials stay in sync during loops and timeline scrubbing. GAME Hash Guessing builds texture candidates faster and finds more skin textures, numbered animation takes, shaders, and esports banners. In Asset Explorer, favorites appear alongside the tree with matching icons and share the same right-click actions as the tree and gallery. Image Merger enables Export when the latest preview finishes. Unavailable actions stay visible and dimmed during operations, and the preferred game locale uses a blue chip with a yellow star.
+
+Improvements
+  - GAME Hash Guessing / Texture Build-list reuses encoded prefixes and filters hash lookups on a single thread while preserving search limits and match order.
+  - GAME Hash Guessing / BIN-referenced animations now cover numbered takes even when the parent clip is missing.
+  - GAME Hash Guessing / Texture Build-list combines skin texture names with numbered sampler roles and checks them against links in the owning material BIN.
+  - GAME Hash Guessing / Basic Suite and Banner Guess reuse texture names to find family-prefixed shaders and dated esports banners. Banner Guess also checks four-letter sponsor codes in recurring yearly patterns.
+  - 3D Studio / Kept viewport rendering responsive during continuous mouse movement and eliminated stalls and animation resets when changing map VFX quality.
+  - 3D Studio / Kept animated champion shaders flowing seamlessly across looping animations while staying synced when scrubbing the timeline.
+  - Manage Versions / Matched the preferred locale chip to the standard blue style while keeping the yellow star icon.
+  - Interface / Disabled actions in Backups, Asset Tracker and API Center stay visible and dimmed while work is in progress.
+  - Asset Explorer / Favorites, tree rows, and gallery items share the same right-click actions, including export and Add to Image Merger.
+  - Asset Explorer / Favorites and the tree appear together after loading, with matching file and folder icons.
+
+Bug Fixes
+  - 3D Studio / Restored game shaders for champions, maps and visual effects following League of Legends patch 17.1.
+  - Image Merger / Export becomes available when the latest preview finishes after rapid layout changes.
+
+>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
+
 AssetsManager - League of Legends | v4.2.0.10
 
 HOTFIX UPDATE

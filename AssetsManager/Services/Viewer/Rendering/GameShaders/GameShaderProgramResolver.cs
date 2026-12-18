@@ -3,7 +3,7 @@ using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using AssetsManager.Shaders;
+using RiftShade;
 using AssetsManager.Services.Viewer.Resolvers;
 using AssetsManager.Utils;
 using AssetsManager.Views.Models.Settings;
@@ -208,8 +208,9 @@ namespace AssetsManager.Services.Viewer.Rendering.GameShaders
                 byte[] vertex = ReadStage(wad, vertexTocPath, vertexToc.ShaderIds[match.VertexIndex]);
                 byte[] pixel = ReadStage(wad, pixelTocPath, pixelToc.ShaderIds[match.PixelIndex]);
 
-                ShaderReflectionData vertexReflection = DxbcReflection.Reflect(vertex);
-                ShaderReflectionData pixelReflection = DxbcReflection.Reflect(pixel);
+                IReadOnlyList<string> knownNames = CollectPassReflectionNames(pass);
+                ShaderReflectionData vertexReflection = DxbcReflection.Reflect(vertex, knownNames);
+                ShaderReflectionData pixelReflection = DxbcReflection.Reflect(pixel, knownNames);
                 string[] changes = match.Selection.Changes
                     .Select(change => change.ToString())
                     .Distinct(StringComparer.Ordinal)
@@ -217,8 +218,8 @@ namespace AssetsManager.Services.Viewer.Rendering.GameShaders
                 return new ShaderBytecodeRead(
                     new ShaderBytecodeProgram(
                         resolved,
-                        vertex,
-                        pixel,
+                        DxbcReflection.ExtractDxbc(vertex),
+                        DxbcReflection.ExtractDxbc(pixel),
                         vertexReflection,
                         pixelReflection,
                         cachePath,
@@ -335,10 +336,46 @@ namespace AssetsManager.Services.Viewer.Rendering.GameShaders
                 if (recordSize < 0 || body > bundle.Length - recordSize)
                     throw new InvalidDataException($"Shader bundle record {record} is truncated.");
                 if (record == index)
-                    return DxbcReflection.TrimContainer(bundle.Slice(body, recordSize));
+                    return DxbcReflection.TrimShaderRecord(bundle.Slice(body, recordSize));
                 at = checked(body + recordSize);
             }
             throw new InvalidDataException($"Shader bundle ends before record {index}.");
+        }
+
+        private static IReadOnlyList<string> CollectPassReflectionNames(GameMaterialPass pass)
+        {
+            if (pass == null)
+                return Array.Empty<string>();
+
+            var names = new List<string>();
+            if (pass.Parameters != null)
+            {
+                foreach (GameMaterialParameter parameter in pass.Parameters)
+                    if (!string.IsNullOrWhiteSpace(parameter?.Name))
+                        names.Add(parameter.Name);
+            }
+            if (pass.Textures != null)
+            {
+                foreach (GameMaterialTexture texture in pass.Textures)
+                    if (!string.IsNullOrWhiteSpace(texture?.Name))
+                        names.Add(texture.Name);
+            }
+            if (pass.RuntimeSwitches != null)
+            {
+                foreach (KeyValuePair<string, bool> sw in pass.RuntimeSwitches)
+                {
+                    if (string.IsNullOrWhiteSpace(sw.Key)) continue;
+                    names.Add(sw.Key);
+                    names.Add("switch_" + sw.Key);
+                }
+            }
+            if (pass.PlayerPositionParameters != null)
+            {
+                foreach (GameMaterialPositionParameter pos in pass.PlayerPositionParameters)
+                    if (!string.IsNullOrWhiteSpace(pos?.Name))
+                        names.Add(pos.Name);
+            }
+            return names;
         }
 
         // The engine's default sampler state wraps on every axis (LTK SamplerState::default); critter UVs span 0..2.

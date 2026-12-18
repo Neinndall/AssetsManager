@@ -5,6 +5,55 @@
              xmlns:models="clr-namespace:AssetsManager.Views.Models.Explorer"
              x:Class="AssetsManager.Views.Controls.Explorer.FileExplorerControl">
 
+  <UserControl.Resources>
+    <ContextMenu x:Key="AssetContextMenu">
+      <MenuItem Header="View Changes" Tag="ViewChanges" Click="CtxViewChanges_Click">
+        <MenuItem.Icon>
+          <icons:MaterialIcon Kind="CompareHorizontal" Width="14" Height="14" Foreground="#2DD4BF" />
+        </MenuItem.Icon>
+      </MenuItem>
+      <Separator Tag="ViewChangesSep" />
+      <MenuItem Header="Pin to Tabs" Tag="PinNode" Click="CtxPinNode_Click">
+        <MenuItem.Icon>
+          <icons:MaterialIcon Kind="PinOutline" Width="14" Height="14" Foreground="#38BDF8" />
+        </MenuItem.Icon>
+      </MenuItem>
+      <MenuItem Header="Add to Favorites" Tag="AddFavorite" Click="CtxAddFavorite_Click">
+        <MenuItem.Icon>
+          <icons:MaterialIcon Kind="StarOutline" Width="14" Height="14" Foreground="#F59E0B" />
+        </MenuItem.Icon>
+      </MenuItem>
+      <Separator />
+      <MenuItem Header="Export (Smart)" Click="CtxExportSmart_Click">
+        <MenuItem.Icon>
+          <icons:MaterialIcon Kind="ContentSaveOutline" Width="14" Height="14" Foreground="#34D399" />
+        </MenuItem.Icon>
+      </MenuItem>
+      <MenuItem Header="Export Original (RAW)" Click="CtxExportRaw_Click">
+        <MenuItem.Icon>
+          <icons:MaterialIcon Kind="PackageDown" Width="14" Height="14" Foreground="#818CF8" />
+        </MenuItem.Icon>
+      </MenuItem>
+      <Separator />
+      <MenuItem Header="Add to Image Merger" Click="CtxAddToMerger_Click">
+        <MenuItem.Icon>
+          <icons:MaterialIcon Kind="ImagePlusOutline" Width="14" Height="14" Foreground="#A78BFA" />
+        </MenuItem.Icon>
+      </MenuItem>
+      <MenuItem Header="Watch in Asset Watcher" Tag="WatchAsset" Click="CtxWatchAsset_Click">
+        <MenuItem.Icon>
+          <icons:MaterialIcon Kind="EyePlusOutline" Width="14" Height="14" Foreground="#38BDF8" />
+        </MenuItem.Icon>
+      </MenuItem>
+      <Separator />
+      <MenuItem Header="Copy Virtual Path" Click="CtxCopyPath_Click">
+        <MenuItem.Icon>
+          <icons:MaterialIcon Kind="ContentCopy" Width="14" Height="14" Foreground="#94A3B8" />
+        </MenuItem.Icon>
+      </MenuItem>
+    </ContextMenu>
+  </UserControl.Resources>
+
   <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,*">
     <!-- ROW 0: MINIMALIST PAKFORGE-STYLE EXPLORER HEADER + SOURCE SWITCHER -->
     <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="12,10,10,6">
@@ -214,9 +263,9 @@
           <ItemsControl x:Name="FavoritesItems" Margin="4,0,4,5">
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="models:FavoriteItemModel">
-                <Border Classes="fav-row" CornerRadius="4" Padding="6,4" Margin="0,1" PointerPressed="FavoriteItem_PointerPressed">
+                <Border Classes="fav-row" CornerRadius="4" Padding="6,4" Margin="0,1" PointerPressed="FavoriteItem_PointerPressed" ContextRequested="FavoriteItem_ContextRequested" Focusable="True">
                   <Grid ColumnDefinitions="Auto,*,Auto">
-                    <icons:MaterialIcon Grid.Column="0" Kind="Star" Width="12" Height="12" Foreground="#F59E0B" Margin="0,0,7,0" VerticalAlignment="Center" />
+                    <icons:MaterialIcon Grid.Column="0" Kind="{Binding NodeIconKind}" Width="14" Height="14" Foreground="{Binding NodeIconColor}" Margin="0,0,5,0" VerticalAlignment="Center" />
                     <TextBlock Grid.Column="1" Text="{Binding DisplayName}" FontSize="11.5" Foreground="#E2E8F0" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding VirtualPath}" VerticalAlignment="Center" />
                     <Button Grid.Column="2" Classes="fav-remove" Padding="2" Tag="{Binding}" Click="RemoveFavorite_Click" ToolTip.Tip="Remove from Favorites">
                       <icons:MaterialIcon Kind="Close" Width="11" Height="11" />
@@ -233,9 +282,11 @@
     <!-- ROW 5: BORDERLESS VIRTUAL TREE VIEW + LOADING OVERLAY -->
     <Grid Grid.Row="5">
       <TreeView x:Name="FileTreeView"
+                IsVisible="{Binding !#LoadingOverlay.IsVisible}"
                 Padding="4,2,4,8"
                 Background="Transparent"
                 BorderThickness="0"
+                ContextRequested="FileTreeView_ContextRequested"
                 KeyDown="FileTreeView_KeyDown"
                 SelectionChanged="FileTreeView_SelectionChanged">
         <TreeView.Styles>
@@ -248,54 +299,6 @@
         <TreeView.ItemTemplate>
           <TreeDataTemplate DataType="models:FileSystemNodeModel" ItemsSource="{Binding Children}">
             <Grid ColumnDefinitions="Auto,*" Margin="0,1,6,1" Background="Transparent" DoubleTapped="TreeNode_DoubleTapped">
-              <Grid.ContextMenu>
-                <ContextMenu Opening="TreeNodeContextMenu_Opening">
-                  <MenuItem Header="View Changes" Tag="ViewChanges" Click="CtxViewChanges_Click">
-                    <MenuItem.Icon>
-                      <icons:MaterialIcon Kind="CompareHorizontal" Width="14" Height="14" Foreground="#2DD4BF" />
-                    </MenuItem.Icon>
-                  </MenuItem>
-                  <Separator Tag="ViewChangesSep" />
-                  <MenuItem Header="Pin to Tabs" Tag="PinNode" Click="CtxPinNode_Click">
-                    <MenuItem.Icon>
-                      <icons:MaterialIcon Kind="PinOutline" Width="14" Height="14" Foreground="#38BDF8" />
-                    </MenuItem.Icon>
-                  </MenuItem>
-                  <MenuItem Header="Add to Favorites" Tag="AddFavorite" Click="CtxAddFavorite_Click">
-                    <MenuItem.Icon>
-                      <icons:MaterialIcon Kind="StarOutline" Width="14" Height="14" Foreground="#F59E0B" />
-                    </MenuItem.Icon>
-                  </MenuItem>
-                  <Separator />
-                  <MenuItem Header="Export (Smart)" Click="CtxExportSmart_Click">
-                    <MenuItem.Icon>
-                      <icons:MaterialIcon Kind="ContentSaveOutline" Width="14" Height="14" Foreground="#34D399" />
-                    </MenuItem.Icon>
-                  </MenuItem>
-                  <MenuItem Header="Export Original (RAW)" Click="CtxExportRaw_Click">
-                    <MenuItem.Icon>
-                      <icons:MaterialIcon Kind="PackageDown" Width="14" Height="14" Foreground="#818CF8" />
-                    </MenuItem.Icon>
-                  </MenuItem>
-                  <Separator />
-                  <MenuItem Header="Add to Image Merger" Click="CtxAddToMerger_Click">
-                    <MenuItem.Icon>
-                      <icons:MaterialIcon Kind="ImagePlusOutline" Width="14" Height="14" Foreground="#A78BFA" />
-                    </MenuItem.Icon>
-                  </MenuItem>
-                  <MenuItem Header="Watch in Asset Watcher" Tag="WatchAsset" Click="CtxWatchAsset_Click">
-                    <MenuItem.Icon>
-                      <icons:MaterialIcon Kind="EyePlusOutline" Width="14" Height="14" Foreground="#38BDF8" />
-                    </MenuItem.Icon>
-                  </MenuItem>
-                  <Separator />
-                  <MenuItem Header="Copy Virtual Path" Click="CtxCopyPath_Click">
-                    <MenuItem.Icon>
-                      <icons:MaterialIcon Kind="ContentCopy" Width="14" Height="14" Foreground="#94A3B8" />
-                    </MenuItem.Icon>
-                  </MenuItem>
-                </ContextMenu>
-              </Grid.ContextMenu>
 
               <icons:MaterialIcon Grid.Column="0"
                                   Kind="{Binding NodeIconKind}"

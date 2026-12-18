@@ -405,103 +405,12 @@ namespace AssetsManager.Views
             await FileExplorer.ActivateNodeFromGalleryAsync(item.Node, pinTab: e.ClickCount >= 2);
         }
 
-        // ── Gallery Card Context Menu ────────────────────────────────────
-        private FileSystemNodeModel ResolveGalleryContextNode(object sender)
-            => ((sender as Control)?.DataContext as FileGridViewModel)?.Node;
-
-        private List<FileSystemNodeModel> ResolveGalleryBatchNodes(object sender)
-            => _gallerySelection.ResolveBatchTargets((sender as Control)?.DataContext as FileGridViewModel)
-                .Select(i => i.Node)
-                .Where(n => n != null)
-                .ToList();
-
-        private void GalleryCardContextMenu_Opening(object sender, System.ComponentModel.CancelEventArgs e)
+        private void GalleryItem_ContextRequested(object sender, ContextRequestedEventArgs e)
         {
-            if (sender is not ContextMenu menu) return;
-            var node = ((menu.PlacementTarget as Control)?.DataContext as FileGridViewModel)?.Node;
+            if (sender is not Control { DataContext: FileGridViewModel { Node: { } node } item } anchor) return;
 
-            bool canViewChanges = node?.ChunkDiff != null && node.Status != DiffStatus.Dependency;
-            bool canPin = node != null && !FileSystemNodeModel.CanHaveChildren(node.Type);
-            bool isWad = FileExplorer.IsWadSourceMode;
-            bool isBackup = FileExplorer.IsBackupMode;
-
-            foreach (var item in menu.Items)
-            {
-                if (item is Control ctl && ctl.Tag is string tag)
-                {
-                    switch (tag)
-                    {
-                        case "ViewChanges":
-                        case "ViewChangesSep":
-                            ctl.IsVisible = canViewChanges;
-                            break;
-                        case "PinNode":
-                            ctl.IsEnabled = canPin;
-                            break;
-                        case "AddFavorite":
-                            ctl.IsEnabled = isWad && !isBackup;
-                            break;
-                        case "WatchAsset":
-                            ctl.IsEnabled = isWad && !isBackup && node?.Type == NodeType.VirtualFile;
-                            break;
-                    }
-                }
-            }
-        }
-
-        private async void GalleryCtxViewChanges_Click(object sender, RoutedEventArgs e)
-        {
-            var node = ResolveGalleryContextNode(sender);
-            if (node != null) await FileExplorer.ShowNodeChangesAsync(node);
-        }
-
-        private async void GalleryCtxPinNode_Click(object sender, RoutedEventArgs e)
-        {
-            var node = ResolveGalleryContextNode(sender);
-            if (node != null) await FileExplorer.ActivateNodeFromGalleryAsync(node, pinTab: true);
-        }
-
-        private void GalleryCtxAddFavorite_Click(object sender, RoutedEventArgs e)
-        {
-            var node = ResolveGalleryContextNode(sender);
-            if (node != null) FileExplorer.AddNodeToFavorites(node);
-        }
-
-        private async void GalleryCtxExportSmart_Click(object sender, RoutedEventArgs e)
-        {
-            var nodes = ResolveGalleryBatchNodes(sender);
-            if (nodes.Count > 0) await FileExplorer.ExportNodesBatchAsync(nodes, smart: true);
-        }
-
-        private async void GalleryCtxExportRaw_Click(object sender, RoutedEventArgs e)
-        {
-            var nodes = ResolveGalleryBatchNodes(sender);
-            if (nodes.Count > 0) await FileExplorer.ExportNodesBatchAsync(nodes, smart: false);
-        }
-
-        private async void GalleryCtxAddMerger_Click(object sender, RoutedEventArgs e)
-        {
-            var nodes = ResolveGalleryBatchNodes(sender);
-            if (nodes.Count > 0) await FileExplorer.AddNodesToMergerAsync(nodes);
-        }
-
-        private async void GalleryCtxWatchAsset_Click(object sender, RoutedEventArgs e)
-        {
-            var node = ResolveGalleryContextNode(sender);
-            if (node != null) await FileExplorer.WatchNodeAsync(node);
-        }
-
-        private async void GalleryCtxCopyPath_Click(object sender, RoutedEventArgs e)
-        {
-            var nodes = ResolveGalleryBatchNodes(sender);
-            if (nodes.Count == 0) return;
-            var top = TopLevel.GetTopLevel(this);
-            if (top?.Clipboard != null)
-            {
-                string text = string.Join(Environment.NewLine, nodes.Select(n => n.VirtualPath ?? n.Name));
-                await top.Clipboard.SetTextAsync(text);
-                _logService?.Log(nodes.Count == 1 ? $"Copied path: {text}" : $"Copied {nodes.Count} paths.");
-            }
+            var nodes = _gallerySelection.ResolveBatchTargets(item).Select(selected => selected.Node).Where(n => n != null).ToList();
+            FileExplorer.OpenGalleryContextMenu(anchor, e, node, nodes);
         }
 
         public async Task InitializeWithMode(string mode)

@@ -5,7 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 using AssetsManager.Services.Viewer.Rendering.GameShaders;
-using AssetsManager.Shaders;
+using RiftShade;
 using LeagueToolkit.Core.Renderer;
 using LeagueToolkit.Core.Wad;
 using LeagueToolkit.Hashing;

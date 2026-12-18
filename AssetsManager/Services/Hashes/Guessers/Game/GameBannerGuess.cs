@@ -223,6 +223,90 @@ namespace AssetsManager.Services.Hashes.Guessers.Game
             }
         }
 
+        private int GuessDatedBannerNames(HashGuessEngine engine, IReadOnlyList<string> paths,
+            string[] years, int offset, IProgress<HashGuessProgress> progress, CancellationToken token)
+        {
+            // Derive both event_year_name and event_name_year from observed filenames.
+            var templates = new Dictionary<(string Prefix, string Suffix), int>();
+            foreach (string path in paths)
+            {
+                token.ThrowIfCancellationRequested();
+                if (!path.EndsWith(".tex", StringComparison.OrdinalIgnoreCase)) continue;
+                string stem = path[..^4].ToLowerInvariant();
+                int start = stem.LastIndexOf('/') + 1;
+                foreach (string year in years)
+                {
+                    int marker = stem.IndexOf("_" + year, start, StringComparison.Ordinal);
+                    if (marker <= start) continue;
+                    int end = marker + year.Length + 1;
+                    if (end < stem.Length && stem[end] != '_') continue;
+                    string league = stem[..marker];
+                    int previous = stem.LastIndexOf('_', marker - 1);
+                    if (end == stem.Length && previous > start)
+                        Add(stem[..(previous + 1)], stem[marker..] + ".tex");
+                    Add(league + "_" + year + "_", ".tex");
+                    Add(league + "_", "_" + year + ".tex");
+                }
+            }
+            if (templates.Count == 0) return 0;
+            var ordered = templates.OrderByDescending(pair => pair.Value)
+                .ThenBy(pair => pair.Key.Prefix, StringComparer.Ordinal)
+                .ThenBy(pair => pair.Key.Suffix, StringComparer.Ordinal).ToArray();
+            int count = 0;
+            const string stage = "GAME Banner: dated texture names";
+            progress?.Report(engine.CreateProgress(stage, offset));
+            foreach (string word in TextureStemWords(token))
+            {
+                token.ThrowIfCancellationRequested();
+                foreach (var template in ordered)
+                {
+                    engine.CheckNormalizedParts(template.Key.Prefix, word, template.Key.Suffix, HashGuessStrategy.BannerVariant, stage);
+                    count++;
+                    if (count >= EsportsBannerSponsorCandidateBudget || engine.RemainingUnknownCount == 0) break;
+                }
+                if (engine.RemainingUnknownCount == 0) return count;
+                if (count >= EsportsBannerSponsorCandidateBudget) break;
+            }
+
+            // Reuse the letters of existing short names, allowing repeated letters and abbreviations.
+            const string codes = "GAME Banner: short sponsor codes";
+            progress?.Report(engine.CreateProgress(codes, offset + count));
+            var alphabets = paths.SelectMany(path => GetBasename(path).Split('_', '-', '.'))
+                .Where(word => word.Length is >= 4 and <= 6 && word.All(char.IsAsciiLetter))
+                .Select(word => new string(word.ToLowerInvariant().Distinct().Order().ToArray()))
+                .Distinct(StringComparer.Ordinal).OrderBy(letters => letters.Length);
+            int remaining = EsportsBannerSponsorCandidateBudget;
+            Span<char> code = stackalloc char[4];
+            foreach (string letters in alphabets)
+            {
+                token.ThrowIfCancellationRequested();
+                foreach (char a in letters)
+                foreach (char b in letters)
+                foreach (char c in letters)
+                foreach (char last in letters)
+                {
+                    code[0] = a;
+                    code[1] = b;
+                    code[2] = c;
+                    code[3] = last;
+                    foreach (var template in ordered)
+                    {
+                        if (template.Value < 2) break;
+                        engine.CheckNormalizedParts(template.Key.Prefix, code, template.Key.Suffix, HashGuessStrategy.BannerVariant, codes);
+                        count++;
+                        if (--remaining == 0 || engine.RemainingUnknownCount == 0) return count;
+                    }
+                }
+            }
+            return count;
+
+            void Add(string prefix, string suffix)
+            {
+                var key = (prefix, suffix);
+                templates[key] = templates.GetValueOrDefault(key) + 1;
+            }
+        }
+
         private int RunBannerBasenameAttack(
             HashGuessEngine engine,
             IReadOnlyList<string> paths,
@@ -458,6 +542,8 @@ namespace AssetsManager.Services.Hashes.Guessers.Game
             }
             checkedCandidates += GuessSponsorVariants(engine, paths, eventPrefixes, wordlist, yearTokens,
                 checkedCandidates, progress, cancellationToken);
+            if (engine.RemainingUnknownCount > 0)
+                checkedCandidates += GuessDatedBannerNames(engine, paths, yearTokens, checkedCandidates, progress, cancellationToken);
             int compoundBudget = EsportsBannerCompoundCandidateBudget;
             var passes = new[]
             {

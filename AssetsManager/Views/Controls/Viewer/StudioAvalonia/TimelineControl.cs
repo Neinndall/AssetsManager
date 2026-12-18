@@ -354,6 +354,7 @@ namespace AssetsManager.Views.Controls.Viewer
         /// </summary>
         private void SeekTimeline(double time)
         {
+            _championMaterialLoopOffset = 0d;
             _model.CurrentTime = time;
             SyncMapCharacterClipTime(time);
             _vfxRenderer?.Seek(time);

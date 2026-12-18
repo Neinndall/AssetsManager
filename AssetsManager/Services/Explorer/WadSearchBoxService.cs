@@ -439,7 +439,7 @@ namespace AssetsManager.Services.Explorer
             return nodes;
         }
 
-        private async Task<FileSystemNodeModel> FindPathAsync(string path, ObservableRangeCollection<FileSystemNodeModel> rootNodes, CancellationToken token)
+        internal async Task<FileSystemNodeModel> FindPathAsync(string path, ObservableRangeCollection<FileSystemNodeModel> rootNodes, CancellationToken token)
         {
             string[] components = path.Replace('\\', '/').Split('/', StringSplitOptions.RemoveEmptyEntries);
             if (components.Length == 0) return null;

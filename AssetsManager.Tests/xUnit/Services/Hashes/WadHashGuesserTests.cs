@@ -1577,6 +1577,25 @@ namespace AssetsManager.Tests.xUnit.Services.Hashes
         }
 
         [Fact]
+        public void GameUsesTextureTokensForObservedShaderFamiliesAndDatedBanners()
+        {
+            string year = DateTime.UtcNow.Year.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            const string shader = "assets/shaders/hlsl/fx/fx";
+            const string banner = "assets/esports/sponsoredbanners/secret/orbit_";
+            var game = new GameHashGuesser(new HashFile(HashGuessDomain.Game, new[]
+            {
+                shader + "glow.ps-dx11", shader + "glow.ps-dx11_0",
+                banner + year + "_logo.tex", "assets/ux/card_halftone.png", "assets/props/blue_trophy_large.tex"
+            }));
+            var shaders = CreateEngine(HashGuessDomain.Game, shader + "halftone.ps-dx11", shader + "halftone.ps-dx11_0");
+            Assert.Equal(game.GuessShaderVariants(shaders, CancellationToken.None), shaders.CheckedCandidates);
+            Assert.Empty(shaders.UnknownHashes);
+            var banners = CreateEngine(HashGuessDomain.Game, banner + year + "_trophy.tex");
+            Assert.Equal(game.GuessEsportsBanners(banners, null, CancellationToken.None), banners.CheckedCandidates);
+            Assert.Empty(banners.UnknownHashes);
+        }
+
+        [Fact]
         public void TestShaderStep500IsMatched()
         {
             const string expected = "assets/shaders/generated/shaders/skinnedmesh/hkg_outline.ps-dx11_500";
@@ -1902,6 +1921,22 @@ namespace AssetsManager.Tests.xUnit.Services.Hashes
                 Assert.Equal(HashGuessStrategy.BannerVariant, match.Strategy);
                 Assert.Equal("GAME Banner: sponsor suffixes", match.SourceWadPath);
             });
+        }
+
+        [Fact]
+        public void BannerGuessDerivesShortCodesOnEitherSideOfTheYear()
+        {
+            string year = DateTime.UtcNow.Year.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            const string root = "assets/esports/sponsoredbanners/future/orbit_";
+            var game = new GameHashGuesser(new HashFile(HashGuessDomain.Game, new[]
+            {
+                root + year + "_sun.tex", root + year + "_moon.tex",
+                root + "bqyyz.tex", root + "akjxx.tex"
+            }));
+            var engine = CreateEngine(HashGuessDomain.Game, root + year + "_bqyz.tex", root + "akjx_" + year + ".tex");
+            Assert.Equal(game.GuessEsportsBanners(engine, null, CancellationToken.None), engine.CheckedCandidates);
+            Assert.Empty(engine.UnknownHashes);
+            Assert.All(engine.Matches.Values, match => Assert.Equal("GAME Banner: short sponsor codes", match.SourceWadPath));
         }
 
         [Fact]

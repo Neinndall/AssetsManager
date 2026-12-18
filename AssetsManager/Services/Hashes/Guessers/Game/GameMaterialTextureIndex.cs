@@ -33,11 +33,15 @@ internal sealed class GameMaterialTextureIndex
     private readonly Dictionary<string, string[]> _names;
     private readonly string[] _sharedParticleNames;
     private readonly string[] _rootSkinTextureNames;
+    private readonly string[] _skinWords;
+    private readonly Dictionary<string, HashSet<string>> _skinParts = new(StringComparer.Ordinal);
     private readonly ConditionalWeakTable<HashGuessEngine, ConcurrentDictionary<Scope, byte>> _scanned = new();
     private readonly record struct Scope(ulong Target, string Directory, string Role);
 
     internal GameMaterialTextureIndex(IEnumerable<string> paths, CancellationToken cancellationToken)
     {
+        var counts = new Dictionary<string, int>(StringComparer.Ordinal);
+        var legacyWords = new HashSet<string>(StringComparer.Ordinal);
         var namesByRole = Roles.ToDictionary(role => role, _ => new HashSet<string>(StringComparer.Ordinal));
         var sharedParticleNames = new HashSet<string>(StringComparer.Ordinal);
         var rootSkinTextureNames = new HashSet<string>(StringComparer.Ordinal);
@@ -53,7 +57,26 @@ internal sealed class GameMaterialTextureIndex
             string[] roles = Roles.Where(role => name.Contains(role, StringComparison.Ordinal)).ToArray();
             Match character = CharacterTexture.Match(path);
             if (character.Success && path.LastIndexOf('/') == character.Length - 1)
+            {
                 rootSkinTextureNames.Add(name);
+                string owner = character.Groups[1].Value + "_" + character.Groups[2].Value + "_";
+                if (name.StartsWith(owner, StringComparison.Ordinal))
+                {
+                    if (!_skinParts.TryGetValue(owner, out var parts))
+                        _skinParts[owner] = parts = new HashSet<string>(StringComparer.Ordinal);
+                    foreach (string word in name[owner.Length..].Split('.')[0].Split('_'))
+                    {
+                        if (word.Length is 0 or > 32 || word is "tx" or "cm" || !word.Any(char.IsAsciiLetter)) continue;
+                        if (name.EndsWith(".dds", StringComparison.Ordinal))
+                        {
+                            if (word.Length > 1) legacyWords.Add(word);
+                            continue;
+                        }
+                        if (word.Length > 1) counts[word] = counts.GetValueOrDefault(word) + 1;
+                        parts.Add(word);
+                    }
+                }
+            }
             if (roles.Length == 0) continue;
 
             string relative = name;
@@ -69,6 +92,8 @@ internal sealed class GameMaterialTextureIndex
                 if (relative.Length > 4) namesByRole[role].Add(relative);
             }
         }
+        _skinWords = counts.OrderByDescending(pair => pair.Value).ThenBy(pair => pair.Key, StringComparer.Ordinal)
+            .Select(pair => pair.Key).Union(legacyWords.Order(StringComparer.Ordinal)).Take(8192).ToArray();
         _names = namesByRole.ToDictionary(pair => pair.Key,
             pair => pair.Value.OrderBy(value => value, StringComparer.Ordinal).ToArray(), StringComparer.Ordinal);
         _sharedParticleNames = sharedParticleNames.OrderBy(value => value, StringComparer.Ordinal).ToArray();
@@ -204,6 +229,80 @@ internal sealed class GameMaterialTextureIndex
                     engine.UnknownHashes.Contains(link.Value)) yield return link.Value;
             }
         }
+    }
+
+    // Combine parts across skins only for unresolved links in the owning material BIN.
+    internal long GuessSkinCompounds(HashGuessEngine engine, BinTree tree, string sourcePath, string wad, ulong chunk,
+        CancellationToken token, long budget)
+    {
+        token.ThrowIfCancellationRequested();
+        if (budget <= 0 || engine.RemainingUnknownCount == 0) return 0;
+        Match skin = SkinBin.Match(PathUtils.NormalizePath(sourcePath));
+        if (!skin.Success) return 0;
+        string owner = skin.Groups[1].Value + "_" + skin.Groups[3].Value + "_";
+        if (!_skinParts.TryGetValue(owner, out var parts)) return 0;
+        var pending = SamplerTargets(engine, tree, token).Concat(DynamicMaterialTargets(engine, tree, token)).ToHashSet();
+        if (pending.Count == 0) return 0;
+        string prefix = $"assets/characters/{skin.Groups[1].Value}/{skin.Groups[2].Value}/{skin.Groups[3].Value}/{owner}";
+        const string suffix = "_tx_cm.tex";
+        long count = 0;
+        bool Check(string left, string right, string ending = suffix)
+        {
+            count++;
+            if (engine.CheckNormalizedParts(left, right, ending, HashGuessStrategy.BinLinkSibling, wad, chunk,
+                    expectedHashes: pending))
+                pending.RemoveWhere(hash => !engine.UnknownHashes.Contains(hash));
+            return count >= budget || pending.Count == 0;
+        }
+
+        // A single-letter marker may precede a numbered effect or follow a body part.
+        var markers = parts.Where(word => word.Length == 1).Order(StringComparer.Ordinal).ToArray();
+        foreach (string marker in markers)
+        {
+            token.ThrowIfCancellationRequested();
+            string tagged = prefix + marker + "_";
+            string tail = "_" + marker + suffix;
+            foreach (string word in _skinWords)
+                if (Check(prefix, word, tail)) return count;
+            for (int i = 1; i <= 4; i++)
+            {
+                string numbered = "_" + i.ToString(System.Globalization.CultureInfo.InvariantCulture) + suffix;
+                foreach (string word in _skinWords.Take(384))
+                    if (Check(tagged, word, numbered)) return count;
+            }
+        }
+
+        // Local parts and frequent prefixes can pair with rare texture names.
+        var anchors = parts.Order(StringComparer.Ordinal).Take(64).Concat(_skinWords.Take(24)).ToHashSet(StringComparer.Ordinal);
+        foreach (string word in anchors.Order(StringComparer.Ordinal).Concat(_skinWords.Take(192)).Distinct())
+        {
+            token.ThrowIfCancellationRequested();
+            string left = prefix + word + "_";
+            int limit = anchors.Contains(word) ? _skinWords.Length : Math.Min(384, _skinWords.Length);
+            for (int i = 0; i < limit; i++)
+                if (Check(left, _skinWords[i])) return count;
+        }
+
+        // Sampler roles narrow the vocabulary for numbered and joined variants.
+        foreach (string role in Targets(engine, tree, token).Select(t => t.Role).Distinct())
+        {
+            var endings = _skinWords.Where(word => word.StartsWith(role, StringComparison.Ordinal) &&
+                word.AsSpan(role.Length).IndexOfAnyExceptInRange('0', '9') < 0)
+                .SelectMany(word => word.Length == role.Length ? new[] { word, "_" + word } :
+                    new[] { word, "_" + word, word[role.Length..] + "_" + role }).ToArray();
+            if (endings.Length == 0) continue;
+            var marked = endings.Where(ending => char.IsAsciiDigit(ending[0]))
+                .SelectMany(ending => markers.Select(marker => ending + "_" + marker)).ToArray();
+            if (marked.Length > 0) endings = endings.Concat(marked).ToArray();
+            foreach (string word in _skinWords.Take(1536))
+            {
+                token.ThrowIfCancellationRequested();
+                string left = prefix + word;
+                foreach (string ending in endings)
+                    if (Check(left, ending)) return count;
+            }
+        }
+        return count;
     }
 
     internal long Guess(HashGuessEngine engine, BinTree tree, string sourcePath, string wad, ulong chunk,

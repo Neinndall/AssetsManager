@@ -35,7 +35,7 @@ internal static class GameMethodCoverageDiagnostic
             "game-ext-skinnumbers", "game-ext-skingroups", "game-ext-chromas", "game-ext-suffixes", "game-ext-characters", "game-ext-wordaddition",
             "game-custom-shaders", "game-custom-animation-bin", "game-custom-animations", "game-custom-textures", "grep" };
         string[] selected = (Option("--methods") ?? string.Join(',', all)).Split(',', StringSplitOptions.RemoveEmptyEntries);
-        if (selected.Any(id => !all.Contains(id, StringComparer.Ordinal))) throw new ArgumentException("Unknown method ID.");
+        if (selected.Any(id => id != "game-material-textures" && !all.Contains(id, StringComparer.Ordinal))) throw new ArgumentException("Unknown method ID.");
         var paths = new HashFile(HashGuessDomain.Game, Path.Combine(state, "hashes", "hashes.game.txt"));
         var known = paths.Load();
         var pending = File.ReadLines(Path.Combine(state, "hash_lab", "unknowns.game.txt"))
@@ -71,6 +71,7 @@ internal static class GameMethodCoverageDiagnostic
                         scanStats["PendingAbsentFromWads"] = pending.Count(h => !inventory.Hashes.Contains(h));
                         visitedWads = inventory.WadPaths.Count;
                         break;
+                    case "game-material-textures": game.GuessMaterialTextureRoles(engine, root, cancellation.Token); break;
                     case "game-banner": game.GuessEsportsBanners(engine, null, cancellation.Token); break;
                     case "game-basic-crossdomain": game.GuessFromLcuHashes(engine, lcu, cancellation.Token); break;
                     case "game-basic-characters": game.GuessScriptFamilyAliases(engine, cancellation.Token); game.GuessCharactersFiles(engine, cancellation.Token); break;

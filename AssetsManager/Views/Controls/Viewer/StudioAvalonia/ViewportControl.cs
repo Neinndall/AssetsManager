@@ -24,6 +24,8 @@ namespace AssetsManager.Views.Controls.Viewer
         private readonly OpenGlSnapshotService _snapshotService = new();
         private OpenGlSnapshotService.SnapshotRequest _pendingSnapshot;
         private readonly Queue<Action> _glInitializationSteps = new();
+        private double _championMaterialLoopOffset;
+        private SceneModel _championMaterialClockOwner;
         private AssetsManager.Services.Viewer.Rendering.Core.GlSceneDepthPass _sceneDepthPass;
 
         [System.Runtime.InteropServices.DllImport("opengl32.dll", EntryPoint = "wglGetProcAddress", CharSet = System.Runtime.InteropServices.CharSet.Ansi)]
@@ -651,10 +653,13 @@ namespace AssetsManager.Views.Controls.Viewer
             _model.CurrentTime = _vfxRenderer.PlaybackTime;
             if (ShouldRestartPreview(_model.IsPreviewLoopEnabled, _model.CurrentTime, _model.ActiveLoopDuration))
             {
+                double wrappedFrom = _model.CurrentTime;
                 double loopStart = ResolvePreviewLoopRestart(
                     _model.ActiveLoopStart,
                     _model.ActiveLoopDuration,
                     _model.TotalDuration);
+                if (_activeSpellPlan == null && wrappedFrom > loopStart)
+                    _championMaterialLoopOffset += wrappedFrom - loopStart;
                 _vfxRenderer.Seek(loopStart);
                 _vfxRenderer.Play();
                 _model.CurrentTime = loopStart;
@@ -737,7 +742,16 @@ namespace AssetsManager.Views.Controls.Viewer
                 return;
             }
 
-            RenderCharacterMesh(_championModel, viewProjection, view, projection, eye, _model.CurrentTime);
+            if (!ReferenceEquals(_championMaterialClockOwner, _championModel))
+            {
+                _championMaterialClockOwner = _championModel;
+                _championMaterialLoopOffset = 0d;
+            }
+
+            double shaderTime = _activeSpellPlan != null
+                ? _model.CurrentTime
+                : _model.CurrentTime + _championMaterialLoopOffset;
+            RenderCharacterMesh(_championModel, viewProjection, view, projection, eye, shaderTime);
         }
 
         /// <summary>Draws one Studio Character with the reference lighting and the active preview modes.</summary>

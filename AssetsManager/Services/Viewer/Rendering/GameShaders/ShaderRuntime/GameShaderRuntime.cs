@@ -1,7 +1,7 @@
 using AssetsManager.Services.Viewer.Resources;
 using System;
 using System.Collections.Generic;
-using AssetsManager.Shaders;
+using RiftShade;
 using System.Numerics;
 using System.Runtime.InteropServices;
 using AssetsManager.Services.Viewer.Vfx.Resources;

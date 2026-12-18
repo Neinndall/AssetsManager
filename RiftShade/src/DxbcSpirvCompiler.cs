@@ -1,7 +1,7 @@
 using System;
 using System.Runtime.InteropServices;
 
-namespace AssetsManager.Shaders
+namespace RiftShade
 {
     /// <summary>
     /// Managed ABI for the dxbc-spirv SM5 compiler used by the game-shader preview path.

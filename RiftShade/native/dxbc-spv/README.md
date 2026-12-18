@@ -1,6 +1,6 @@
 # dxbc-spirv native backend
 
-AssetsManager.Shaders translates League DXBC programs through the same `dxbc-spirv` SM5 lowering used by the reference Hexshade pipeline before the managed SPIR-V/GLSL patching stage.
+RiftShade translates League DXBC programs through the same `dxbc-spirv` SM5 lowering used by the reference Hexshade pipeline before the managed SPIR-V/GLSL patching stage.
 
 Pinned inputs:
 

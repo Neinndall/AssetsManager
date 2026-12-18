@@ -35,20 +35,20 @@ namespace AssetsManager.Utils
         private static readonly IBrush StatusRenamedBg = new ImmutableSolidColorBrush(Color.Parse("#22FBBF24"));
         private static readonly IBrush StatusDependencyBg = new ImmutableSolidColorBrush(Color.Parse("#222DD4BF"));
 
-        public static (MaterialIconKind Kind, IBrush Color) Resolve(FileSystemNodeModel node)
+        public static (MaterialIconKind Kind, IBrush Color) Resolve(FileSystemNodeModel node, bool showExpanded = true)
         {
             if (node == null) return (MaterialIconKind.FileOutline, MutedSlate);
 
+            var folderKind = showExpanded && node.IsExpanded ? MaterialIconKind.FolderOpen : MaterialIconKind.Folder;
             if (node.IsGroupingFolder)
             {
-                var folderKind = node.IsExpanded ? MaterialIconKind.FolderOpen : MaterialIconKind.Folder;
                 return (folderKind, ResolveStatusForeground(node.Status, FolderGold));
             }
 
             return node.Type switch
             {
                 NodeType.RealDirectory or NodeType.VirtualDirectory =>
-                    (node.IsExpanded ? MaterialIconKind.FolderOpen : MaterialIconKind.Folder, FolderGold),
+                    (folderKind, FolderGold),
                 NodeType.WadFile => (MaterialIconKind.PackageVariantClosed, WadGold),
                 NodeType.SoundBank => (MaterialIconKind.MusicBoxMultipleOutline, AudioViolet),
                 NodeType.AudioEvent => (MaterialIconKind.VolumeHigh, AudioViolet),

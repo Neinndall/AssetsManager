@@ -1,5 +1,6 @@
 <Styles xmlns="https://github.com/avaloniaui"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:icons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia">
   <!-- Compact Inputs -->
   <Style Selector="TextBox">
     <Setter Property="Background" Value="{StaticResource BgInput}" />
@@ -127,35 +128,17 @@
     <Setter Property="Foreground" Value="#38BDF8" />
   </Style>
 
-  <!-- Preferred Locale Chip (amber accent, distinct from manual locales) -->
-  <Style Selector="ToggleButton.chip.preferred">
-    <Setter Property="Background" Value="#16130B" />
-    <Setter Property="BorderBrush" Value="#3D2F10" />
-    <Setter Property="Foreground" Value="#D9A044" />
-  </Style>
-  <Style Selector="ToggleButton.chip.preferred:pointerover /template/ ContentPresenter">
-    <Setter Property="Background" Value="#211A0D" />
-    <Setter Property="BorderBrush" Value="#785616" />
-    <Setter Property="Foreground" Value="#FBBF24" />
-  </Style>
-  <Style Selector="ToggleButton.chip.preferred:pressed /template/ ContentPresenter">
-    <Setter Property="Background" Value="#1B150A" />
-    <Setter Property="BorderBrush" Value="#B45309" />
+  <!-- Preferred Locale Chip (inherits blue chip palette; only the star carries the amber accent) -->
+  <Style Selector="ToggleButton.chip.preferred icons|MaterialIcon.preferred-star">
     <Setter Property="Foreground" Value="#F59E0B" />
+    <Setter Property="Opacity" Value="0.6" />
   </Style>
-  <Style Selector="ToggleButton.chip.preferred:checked /template/ ContentPresenter">
-    <Setter Property="Background" Value="#2A1F0B" />
-    <Setter Property="BorderBrush" Value="#D97706" />
+  <Style Selector="ToggleButton.chip.preferred:pointerover icons|MaterialIcon.preferred-star">
     <Setter Property="Foreground" Value="#FBBF24" />
+    <Setter Property="Opacity" Value="0.85" />
   </Style>
-  <Style Selector="ToggleButton.chip.preferred:checked:pointerover /template/ ContentPresenter">
-    <Setter Property="Background" Value="#36270E" />
-    <Setter Property="BorderBrush" Value="#F59E0B" />
-    <Setter Property="Foreground" Value="#FDE68A" />
-  </Style>
-  <Style Selector="ToggleButton.chip.preferred:checked:pressed /template/ ContentPresenter">
-    <Setter Property="Background" Value="#221909" />
-    <Setter Property="BorderBrush" Value="#D97706" />
+  <Style Selector="ToggleButton.chip.preferred:checked icons|MaterialIcon.preferred-star">
     <Setter Property="Foreground" Value="#FBBF24" />
+    <Setter Property="Opacity" Value="1" />
   </Style>
 </Styles>

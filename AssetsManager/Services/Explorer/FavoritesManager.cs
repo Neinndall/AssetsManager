@@ -35,7 +35,7 @@ namespace AssetsManager.Services.Explorer
             }
         }
 
-        public void AddFavorite(string path)
+        public void AddFavorite(string path, FileSystemNodeModel node = null)
         {
             if (string.IsNullOrWhiteSpace(path)) return;
 
@@ -43,7 +43,9 @@ namespace AssetsManager.Services.Explorer
             if (_appSettings.FavoritePaths.Contains(path)) return;
 
             _appSettings.FavoritePaths.Add(path);
-            Favorites.Add(CreateViewModel(path));
+            var favorite = CreateViewModel(path);
+            favorite.UpdateNodeIcon(node);
+            Favorites.Add(favorite);
             
             AppSettings.SaveSettings(_appSettings);
         }

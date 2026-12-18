@@ -75,6 +75,22 @@ public sealed class GameAnimationBuildListTests
     }
 
     [Fact]
+    public void NumberedTakesDoNotRequireAStandaloneParentClip()
+    {
+        const string prefix = "assets/characters/sample/skins/skin05/animations/sample_skin5_run";
+        string target = prefix + "04_02.anm";
+        string outside = target.Replace("/skin05/", "/skin06/");
+        var engine = new HashGuessEngine(HashGuessDomain.Game,
+            new HashSet<ulong> { XxHash64Ext.Hash(target), XxHash64Ext.Hash(outside) });
+        var guesser = new GameHashGuesser(new HashFile(HashGuessDomain.Game, new[] { prefix + "01.anm" }));
+        long count = guesser.SubstituteReferencedAnimationNames(engine,
+            new HashSet<(string, string)> { ("sample", "skin5") }, CancellationToken.None);
+        Assert.Equal(count, engine.CheckedCandidates);
+        Assert.Equal(target, Assert.Single(engine.Matches).Value.Path);
+        Assert.Contains(XxHash64Ext.Hash(outside), engine.UnknownHashes);
+    }
+
+    [Fact]
     public void BudgetAndCancellationApplyToDirectedCandidates()
     {
         var engine = new HashGuessEngine(HashGuessDomain.Game, new HashSet<ulong> { 42 });

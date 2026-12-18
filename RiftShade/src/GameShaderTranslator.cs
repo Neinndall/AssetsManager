@@ -7,7 +7,7 @@ using System.Text.RegularExpressions;
 using Vortice.SpirvCross;
 using static Vortice.SpirvCross.SpirvCrossApi;
 
-namespace AssetsManager.Shaders
+namespace RiftShade
 {
     /// <summary>
     /// Translates DXBC shader stages into OpenGL-compatible GLSL through the
@@ -209,7 +209,11 @@ namespace AssetsManager.Shaders
 
         private readonly record struct SpirvInstruction(int At, uint Op, int Count);
 
-        public static uint[] CompileSpirv(byte[] dxbc) => DxbcSpirvCompiler.Compile(dxbc);
+        public static uint[] CompileSpirv(byte[] dxbc) =>
+            DxbcSpirvCompiler.Compile(
+                dxbc != null && X3d1ShaderContainer.IsX3d1(dxbc)
+                    ? X3d1ShaderContainer.ExtractDxbc(dxbc)
+                    : dxbc);
 
         public static string Ident(string name)
         {

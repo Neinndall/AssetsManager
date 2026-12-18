@@ -3,7 +3,7 @@
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0-windows</TargetFramework>
     <ApplicationIcon>Resources\Img\logo.ico</ApplicationIcon>
-    <Version>4.2.0.10</Version>
+    <Version>4.2.0.11</Version>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
@@ -49,7 +49,7 @@
 		
 		<!-- Libraries -->
     <ProjectReference Include="..\..\LeagueToolkit-4.1.0-beta.53\src\LeagueToolkit\LeagueToolkit.csproj" />
-    <ProjectReference Include="..\AssetsManager.Shaders\AssetsManager.Shaders.csproj" />
+    <ProjectReference Include="..\RiftShade\RiftShade.csproj" />
   </ItemGroup>
 
   <ItemGroup>

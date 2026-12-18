@@ -280,6 +280,36 @@ public class GameMaterialTextureTests
         "assets/characters/donor/skins/skin7/donor_skin7_body_flowmap_tx_cm.tex"
     }, CancellationToken.None);
 
+    [Theory]
+    [InlineData("spark02_pattern")]
+    [InlineData("spark02_pattern_q")]
+    [InlineData("cloud_q")]
+    [InlineData("q_cloud_1")]
+    [InlineData("sparkpattern02")]
+    [InlineData("spark_pattern02")]
+    [InlineData("spark_cloud")]
+    [InlineData("spark_ripple1")]
+    public void SkinCompoundsRequireAnOwningLinkAndRespectTheBudget(string stem)
+    {
+        const string prefix = "assets/characters/target/skins/skin9/target_skin9_";
+        const string source = "data/characters/target/skins/skin9.bin";
+        string target = prefix + stem + "_tx_cm.tex";
+        string unrelated = prefix + "spark_spark_tx_cm.tex";
+        var index = new GameMaterialTextureIndex(new[]
+        {
+            prefix + "spark_q_tx_cm.tex",
+            "assets/characters/older/skins/skin3/older_skin3_ripple1.legacy.dds",
+            "assets/characters/donor/skins/skin7/donor_skin7_cloud_pattern02_tx_cm.tex"
+        }, CancellationToken.None);
+        var tree = new BinTree(new[] { Material("body", "Pattern_01", target) }, Array.Empty<string>());
+        var engine = Engine(target, unrelated);
+        Assert.Equal(1L, index.GuessSkinCompounds(engine, tree, source, "sample", 17, CancellationToken.None, 1));
+        long count = index.GuessSkinCompounds(engine, tree, source, "sample", 17, CancellationToken.None, long.MaxValue);
+        Assert.Equal(count + 1, engine.CheckedCandidates);
+        Assert.Equal(target, Assert.Single(engine.Matches).Value.Path);
+        Assert.Contains(XxHash64Ext.Hash(unrelated), engine.UnknownHashes);
+    }
+
     private static HashGuessEngine Engine(params string[] paths) => new(HashGuessDomain.Game, paths.Select(path => XxHash64Ext.Hash(path)).ToHashSet());
 
     private static BinTreeObject Material(string name, string role, string target, BinTreeProperty identity = null)

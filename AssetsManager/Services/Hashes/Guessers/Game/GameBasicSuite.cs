@@ -958,6 +958,7 @@ namespace AssetsManager.Services.Hashes.Guessers.Game
 
             var shaderPattern = new Regex(@"^.*\.(?:[pv]s(?:_[23]_0)?|cs)(?=$|[.-])", RegexOptions.IgnoreCase | RegexOptions.Compiled);
             var shaderPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var familyVariants = new HashSet<(string Prefix, string Suffix)>();
             var directoryShaders = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (string path in KnownPaths)
             {
@@ -978,6 +979,12 @@ namespace AssetsManager.Services.Hashes.Guessers.Game
                 if (extDot > separator)
                 {
                     string fileStem = match.Value[(separator + 1)..extDot];
+                    // Learn compact family prefixes and the compiled stages actually present.
+                    if (fileStem.Length > family.Length && fileStem.StartsWith(family, StringComparison.OrdinalIgnoreCase) &&
+                        char.IsAsciiLetter(fileStem[family.Length]) && path.Length > match.Length &&
+                        (path.EndsWith("-dx11", StringComparison.OrdinalIgnoreCase) ||
+                         path.EndsWith("-dx11_0", StringComparison.OrdinalIgnoreCase)))
+                        familyVariants.Add(($"{directory}/{family}".ToLowerInvariant(), path[extDot..].ToLowerInvariant()));
                     foreach (string stage in new[] { "ps", "vs", "cs" })
                     {
                         directoryShaders.Add($"{directory}/{fileStem}.{stage}");
@@ -1017,8 +1024,45 @@ namespace AssetsManager.Services.Hashes.Guessers.Game
                 progress?.Invoke(checkedCount);
             }
 
+            if (familyVariants.Count > 0 && checkedCount < candidateBudget && engine.RemainingUnknownCount > 0)
+            {
+                foreach (var (prefix, suffix) in familyVariants.OrderBy(v => v.Prefix, StringComparer.Ordinal)
+                             .ThenBy(v => v.Suffix, StringComparer.Ordinal))
+                {
+                    foreach (string word in TextureStemWords(cancellationToken))
+                    {
+                        cancellationToken.ThrowIfCancellationRequested();
+                        engine.CheckNormalizedParts(prefix, word, suffix, HashGuessStrategy.ShaderVariant, "GAME shader family names");
+                        checkedCount++;
+                        if (checkedCount >= candidateBudget || engine.RemainingUnknownCount == 0) break;
+                    }
+                    progress?.Invoke(checkedCount);
+                    if (checkedCount >= candidateBudget || engine.RemainingUnknownCount == 0) break;
+                }
+            }
             return checkedCount;
         }
+
+        private IReadOnlyList<string> TextureStemWords(CancellationToken token) =>
+            Corpus.GetOrCreate("game-texture-stem-words", paths =>
+            {
+                var words = new HashSet<string>(StringComparer.Ordinal);
+                foreach (string path in paths)
+                {
+                    token.ThrowIfCancellationRequested();
+                    if (!path.EndsWith(".tex", StringComparison.OrdinalIgnoreCase) &&
+                        !path.EndsWith(".png", StringComparison.OrdinalIgnoreCase)) continue;
+                    var name = path.AsSpan(path.LastIndexOf('/') + 1);
+                    var stem = name[..name.IndexOf('.')];
+                    foreach (Range range in stem.SplitAny("_-"))
+                    {
+                        var word = stem[range];
+                        if (word.Length is >= 3 and <= 24 && !word.ContainsAnyExcept("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"))
+                            words.Add(word.ToString().ToLowerInvariant());
+                    }
+                }
+                return words.Order(StringComparer.Ordinal).ToArray();
+            });
 
         private void AddExecutableShaderReferences(
             ISet<string> shaderPaths,
