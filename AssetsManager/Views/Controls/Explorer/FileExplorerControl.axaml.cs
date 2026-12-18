@@ -636,6 +636,38 @@ namespace AssetsManager.Views.Controls.Explorer
             }
         }
 
+        private async void FavoriteExportSmart_Click(object sender, RoutedEventArgs e)
+            => await ExportFavoriteAsync((sender as MenuItem)?.DataContext as FavoriteItemModel, smart: true);
+
+        private async void FavoriteExportRaw_Click(object sender, RoutedEventArgs e)
+            => await ExportFavoriteAsync((sender as MenuItem)?.DataContext as FavoriteItemModel, smart: false);
+
+        private async Task ExportFavoriteAsync(FavoriteItemModel favorite, bool smart)
+        {
+            if (string.IsNullOrWhiteSpace(favorite?.VirtualPath) || WadSearchBoxService == null) return;
+
+            var sourceToken = _loadCts?.Token ?? CancellationToken.None;
+            try
+            {
+                var node = await WadSearchBoxService.FindPathAsync(favorite.VirtualPath, RootNodes, sourceToken);
+                sourceToken.ThrowIfCancellationRequested();
+
+                if (node == null)
+                {
+                    var owner = TopLevel.GetTopLevel(this) as Window ?? App.MainWindowInstance;
+                    CustomMessageBoxService?.ShowWarning("Export Favorite", $"'{favorite.DisplayName}' is unavailable in the current Explorer source.", owner);
+                    return;
+                }
+
+                await ExportNodeAsync(node, smart);
+            }
+            catch (OperationCanceledException) when (sourceToken.IsCancellationRequested) { }
+            catch (Exception ex)
+            {
+                LogService?.LogError(ex, $"Failed to export favorite '{favorite.DisplayName}'.");
+            }
+        }
+
         private void RemoveFavorite_Click(object sender, RoutedEventArgs e)
         {
             if (sender is Button btn && btn.Tag is FavoriteItemModel fav)

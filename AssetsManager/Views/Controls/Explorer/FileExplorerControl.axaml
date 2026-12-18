@@ -215,6 +215,20 @@
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="models:FavoriteItemModel">
                 <Border Classes="fav-row" CornerRadius="4" Padding="6,4" Margin="0,1" PointerPressed="FavoriteItem_PointerPressed">
+                  <Border.ContextMenu>
+                    <ContextMenu>
+                      <MenuItem Header="Export (Smart)" Click="FavoriteExportSmart_Click">
+                        <MenuItem.Icon>
+                          <icons:MaterialIcon Kind="ContentSaveOutline" Width="14" Height="14" Foreground="#34D399" />
+                        </MenuItem.Icon>
+                      </MenuItem>
+                      <MenuItem Header="Export Original (RAW)" Click="FavoriteExportRaw_Click">
+                        <MenuItem.Icon>
+                          <icons:MaterialIcon Kind="PackageDown" Width="14" Height="14" Foreground="#818CF8" />
+                        </MenuItem.Icon>
+                      </MenuItem>
+                    </ContextMenu>
+                  </Border.ContextMenu>
                   <Grid ColumnDefinitions="Auto,*,Auto">
                     <icons:MaterialIcon Grid.Column="0" Kind="Star" Width="12" Height="12" Foreground="#F59E0B" Margin="0,0,7,0" VerticalAlignment="Center" />
                     <TextBlock Grid.Column="1" Text="{Binding DisplayName}" FontSize="11.5" Foreground="#E2E8F0" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding VirtualPath}" VerticalAlignment="Center" />
