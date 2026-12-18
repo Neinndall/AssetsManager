@@ -282,6 +282,7 @@
     <!-- ROW 5: BORDERLESS VIRTUAL TREE VIEW + LOADING OVERLAY -->
     <Grid Grid.Row="5">
       <TreeView x:Name="FileTreeView"
+                IsVisible="{Binding !#LoadingOverlay.IsVisible}"
                 Padding="4,2,4,8"
                 Background="Transparent"
                 BorderThickness="0"

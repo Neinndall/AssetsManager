@@ -10,7 +10,7 @@ Improvements
   - Manage Versions / Matched the preferred locale chip to the standard blue style while keeping the yellow star icon.
   - Interface / Disabled actions in Backups, Asset Tracker and API Center stay visible and dimmed while work is in progress.
   - Asset Explorer / Favorites, tree rows, and gallery items share the same right-click actions, including export and Add to Image Merger.
-  - Asset Explorer / Favorites appear once the tree is ready and use its file and folder icons.
+  - Asset Explorer / Favorites and the tree appear together after loading, with matching file and folder icons.
 
 Bug Fixes
   - 3D Studio / Restored game shaders for champions, maps and visual effects following League of Legends patch 17.1.
