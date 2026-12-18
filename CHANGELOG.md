@@ -1,5 +1,8 @@
 AssetsManager - League of Legends | v4.2.0.11
 
+HOTFIX UPDATE
+This hotfix restores 3D Studio’s game shaders for champions, maps, and visual effects after League of Legends patch 17.1. The viewport stays responsive when changing map VFX quality, and animated champion materials stay in sync during loops and timeline scrubbing. GAME Hash Guessing builds texture candidates faster and finds more skin textures, numbered animation takes, shaders, and esports banners. In Asset Explorer, favorites appear alongside the tree with matching icons and share the same right-click actions as the tree and gallery. Image Merger enables Export when the latest preview finishes. Unavailable actions stay visible and dimmed during operations, and the preferred game locale uses a blue chip with a yellow star.
+
 Improvements
   - GAME Hash Guessing / Texture Build-list reuses encoded prefixes and filters hash lookups on a single thread while preserving search limits and match order.
   - GAME Hash Guessing / BIN-referenced animations now cover numbered takes even when the parent clip is missing.
