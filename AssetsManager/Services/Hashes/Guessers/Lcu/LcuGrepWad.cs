@@ -425,7 +425,7 @@ namespace AssetsManager.Services.Hashes.Guessers.Lcu
                     AddSplashCandidates(root, candidates);
                     return true;
                 }
-                else if (sourcePath.Equals("plugins/rcp-be-lol-game-data/global/default/v1/champion-summary.json", StringComparison.OrdinalIgnoreCase))
+                else if (sourcePath.Equals(RiotCatalogDefinitions.ChampionSummaryJsonPath, StringComparison.OrdinalIgnoreCase))
                 {
                     foreach (JsonElement element in root.EnumerateArray())
                     {

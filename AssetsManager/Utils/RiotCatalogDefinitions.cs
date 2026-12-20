@@ -10,6 +10,7 @@ namespace AssetsManager.Utils
     public static class RiotCatalogDefinitions
     {
         // --- JSON Catalog Paths ---
+        public const string ChampionSummaryJsonPath = "plugins/rcp-be-lol-game-data/global/default/v1/champion-summary.json";
         public const string SkinsJsonPath = "plugins/rcp-be-lol-game-data/global/default/v1/skins.json";
         public const string EmotesJsonPath = "plugins/rcp-be-lol-game-data/global/default/v1/summoner-emotes.json";
         public const string WardsJsonPath = "plugins/rcp-be-lol-game-data/global/default/v1/ward-skins.json";
@@ -32,7 +33,7 @@ namespace AssetsManager.Utils
         }
 
         // Static definitions for each catalog
-        public static readonly CatalogInfo ChampionSummaryCatalog = new CatalogInfo { Path = "plugins/rcp-be-lol-game-data/global/default/v1/champion-summary.json", NameKey = "name", PathKey = "squarePortraitPath" };
+        public static readonly CatalogInfo ChampionSummaryCatalog = new CatalogInfo { Path = ChampionSummaryJsonPath, NameKey = "name", PathKey = "squarePortraitPath" };
         public static readonly CatalogInfo SkinCatalog = new CatalogInfo { Path = SkinsJsonPath, NameKey = "name", PathKey = "splashPath" };
         public static readonly CatalogInfo EmoteCatalog = new CatalogInfo { Path = EmotesJsonPath, NameKey = "name", PathKey = "inventoryIcon" };
         public static readonly CatalogInfo WardCatalog = new CatalogInfo { Path = WardsJsonPath, NameKey = "name", PathKey = "wardImagePath" };
