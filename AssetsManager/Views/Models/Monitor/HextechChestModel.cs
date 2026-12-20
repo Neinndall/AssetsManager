@@ -46,14 +46,7 @@ namespace AssetsManager.Views.Models.Monitor
     }
 
     internal sealed record HextechReward(
-        string LootName, string Name, string Kind, string Rarity, string ArtworkPath, string LocalizedName)
-    {
-        // Some loot catalogs omit the key, including in previously saved snapshots.
-        public string ArtworkPath { get; init; } = string.IsNullOrWhiteSpace(ArtworkPath) &&
-            string.Equals(LootName, "MATERIAL_key", StringComparison.OrdinalIgnoreCase)
-            ? "plugins/rcp-be-lol-game-data/global/default/assets/loot/hextechkey_490x490reward.png"
-            : ArtworkPath;
-    }
+        string LootName, string Name, string Kind, string Rarity, string ArtworkPath, string LocalizedName);
 
     internal sealed record HextechChestModel(
         string ClientTarget,

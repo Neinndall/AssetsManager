@@ -336,7 +336,7 @@ namespace AssetsManager.Services.Monitor
 
         internal Task<HextechChestModel> ReadHextechChestSnapshotAsync(
             string target, string directory, CancellationToken cancellationToken) =>
-            HextechChestLoader.ReadSnapshotAsync(_directoriesCreator.ApiCachePath, target, directory, cancellationToken);
+            _hextechChestLoader.LoadSnapshotAsync(_directoriesCreator.ApiCachePath, target, directory, cancellationToken);
 
         internal Task<IReadOnlyDictionary<string, byte[]>> ReadHextechArtworkAsync(
             string directory, IEnumerable<string> paths, CancellationToken cancellationToken) =>

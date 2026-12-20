@@ -32,6 +32,7 @@ namespace AssetsManager.Utils
         }
 
         // Static definitions for each catalog
+        public static readonly CatalogInfo ChampionSummaryCatalog = new CatalogInfo { Path = "plugins/rcp-be-lol-game-data/global/default/v1/champion-summary.json", NameKey = "name", PathKey = "squarePortraitPath" };
         public static readonly CatalogInfo SkinCatalog = new CatalogInfo { Path = SkinsJsonPath, NameKey = "name", PathKey = "splashPath" };
         public static readonly CatalogInfo EmoteCatalog = new CatalogInfo { Path = EmotesJsonPath, NameKey = "name", PathKey = "inventoryIcon" };
         public static readonly CatalogInfo WardCatalog = new CatalogInfo { Path = WardsJsonPath, NameKey = "name", PathKey = "wardImagePath" };

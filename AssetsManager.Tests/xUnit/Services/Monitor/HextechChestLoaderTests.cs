@@ -13,6 +13,7 @@ using AssetsManager.Tests.xUnit.Infrastructure;
 using AssetsManager.Utils;
 using AssetsManager.Views.Models.Monitor;
 using AssetsManager.Views.Models.Settings;
+using LeagueToolkit.Core.Wad;
 using Xunit;
 
 namespace AssetsManager.Tests.xUnit.Services.Monitor
@@ -20,14 +21,58 @@ namespace AssetsManager.Tests.xUnit.Services.Monitor
     public sealed class HextechChestLoaderTests
     {
         [Fact]
-        public void CachedKeyUsesRewardArtworkWhenTheCatalogOmitsIt()
+        public async Task SavedMaterialWithoutArtworkUsesTheLocalRecipe()
         {
-            var key = JsonSerializer.Deserialize<HextechReward>(
-                """{"LootName":"MATERIAL_key","ArtworkPath":null}""");
-            Assert.Equal("plugins/rcp-be-lol-game-data/global/default/assets/loot/hextechkey_490x490reward.png",
-                key.ArtworkPath);
-            Assert.Equal("catalog.png", new HextechReward("MATERIAL_key", "Key", "Material", null, "catalog.png", null).ArtworkPath);
-            Assert.Null(new HextechReward("MATERIAL_key_fragment", "Fragment", "Material", null, null, null).ArtworkPath);
+            using var bridge = new AssetsManagerTestBridge();
+            var wad = new WadContentProvider(bridge.LogService, null, bridge.Directories, null);
+            var loader = new HextechChestLoader(wad, bridge.LogService);
+            var cache = bridge.CreateDirectory("snapshot");
+            var install = bridge.CreateDirectory("LIVE");
+            var plugins = Directory.CreateDirectory(Path.Combine(install, "Plugins", "rcp-be-lol-game-data"));
+            const string loot = """
+                {"LootItems":[],"LootRecipes":[
+                  {"description":"1 Key","imagePath":"/lol-game-data/assets/key.png","outputs":[{"lootId":"MATERIAL_key"}]}
+                ]}
+                """;
+            WadBuilder.Bake(
+                [new WadBakeEntry(RiotCatalogDefinitions.LootJsonPath, () => new MemoryStream(Encoding.UTF8.GetBytes(loot)), WadChunkCompression.None)],
+                Path.Combine(plugins.FullName, "default-assets.wad"), new WadBakeSettings());
+
+            var key = new HextechReward("MATERIAL_key", "Hextech Key", "Material", null, null, null);
+            var snapshot = new HextechChestModel("LIVE", install, [new HextechDropBranch("Key", 1, "key", [])],
+                new Dictionary<string, HextechReward[]> { ["key"] = [key] }, 0, false);
+            await HextechChestLoader.WriteSnapshotAsync(cache, snapshot, default);
+            var result = await loader.LoadSnapshotAsync(cache, "LIVE", install, default);
+            Assert.Equal("plugins/rcp-be-lol-game-data/global/default/key.png", Assert.Single(result.GetRewards(null)).ArtworkPath);
+        }
+
+        [Fact]
+        public void SingleUnitRecipesFillMissingArtworkWithoutReplacingLootItems()
+        {
+            using var json = JsonDocument.Parse("""
+                {
+                  "LootItems": [
+                    {"id":"CHEST_generic","image":"/lol-game-data/assets/chest.png"},
+                    {"id":"MATERIAL_key_fragment","name":"Fragment","image":""}
+                  ],
+                  "LootRecipes": [
+                    {"description":"3 Keys","imagePath":"pack.png","outputs":[{"lootId":"MATERIAL_key"}]},
+                    {"description":"Camp Capsule","imagePath":"capsule.png","outputs":[{"lootId":"MATERIAL_key"}]},
+                    {"description":"1 Bundle","imagePath":"bundle.png","outputs":[{"lootId":"MATERIAL_key"},{"lootId":"CHEST_generic"}]},
+                    {"description":"1 Key Fragment","imagePath":"/lol-game-data/assets/fragment.png","outputs":[{"lootId":"MATERIAL_key_fragment"}]},
+                    {"description":"1 Key","imagePath":"/lol-game-data/assets/Key.png","outputs":[{"lootId":"MATERIAL_key"}]},
+                    {"description":"1 Chest","imagePath":"offer.png","outputs":[{"lootId":"CHEST_generic"}]}
+                  ]
+                }
+                """);
+            var artwork = new Dictionary<string, HextechChestLoader.RewardArtwork>(StringComparer.OrdinalIgnoreCase);
+            HextechChestLoader.IndexArtwork(json.RootElement, RiotCatalogDefinitions.LootCatalog, "", artwork);
+
+            const string root = "plugins/rcp-be-lol-game-data/global/default/";
+            Assert.Equal(root + "key.png", artwork["MATERIAL_key"].Path);
+            Assert.Equal(root + "chest.png", artwork["CHEST_generic"].Path);
+            Assert.Equal(root + "fragment.png", artwork["MATERIAL_key_fragment"].Path);
+            Assert.Equal("Fragment", artwork["MATERIAL_key_fragment"].Name);
         }
 
         [Theory]
