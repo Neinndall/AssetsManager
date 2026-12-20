@@ -11,6 +11,7 @@ using AssetsManager.Services.Explorer;
 using AssetsManager.Services.Monitor;
 using AssetsManager.Tests.xUnit.Infrastructure;
 using AssetsManager.Utils;
+using AssetsManager.Views.Models.Monitor;
 using AssetsManager.Views.Models.Settings;
 using Xunit;
 
@@ -18,6 +19,17 @@ namespace AssetsManager.Tests.xUnit.Services.Monitor
 {
     public sealed class HextechChestLoaderTests
     {
+        [Fact]
+        public void CachedKeyUsesRewardArtworkWhenTheCatalogOmitsIt()
+        {
+            var key = JsonSerializer.Deserialize<HextechReward>(
+                """{"LootName":"MATERIAL_key","ArtworkPath":null}""");
+            Assert.Equal("plugins/rcp-be-lol-game-data/global/default/assets/loot/hextechkey_490x490reward.png",
+                key.ArtworkPath);
+            Assert.Equal("catalog.png", new HextechReward("MATERIAL_key", "Key", "Material", null, "catalog.png", null).ArtworkPath);
+            Assert.Null(new HextechReward("MATERIAL_key_fragment", "Fragment", "Material", null, null, null).ArtworkPath);
+        }
+
         [Theory]
         [InlineData(false)]
         [InlineData(true)]

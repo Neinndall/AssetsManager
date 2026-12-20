@@ -9,6 +9,7 @@ Changes
   - API Center / Local LIVE and PBE connections no longer require a bundled Riot certificate.
 
 Bug Fixes
+  - API Center / The Hextech Key now shows its icon in the Hextech Chest + Key reward.
   - Image Comparison / Large SVG exports show the reduced resolution before saving to prevent excessive memory use.
   - API Center / Closing the panel while it loads no longer restarts client polling.
 
