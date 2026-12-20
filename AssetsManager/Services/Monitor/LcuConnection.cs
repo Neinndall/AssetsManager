@@ -3,7 +3,6 @@ using System.IO;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Net.Security;
-using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using System.Threading;
@@ -17,33 +16,29 @@ public sealed class LcuConnection : IDisposable
 {
     private readonly AppSettings _settings;
     private readonly HttpMessageInvoker _transport;
-    private readonly X509Certificate2 _root;
 
     public LcuConnection(AppSettings settings)
     {
         _settings = settings;
-        using var stream = typeof(LcuConnection).Assembly.GetManifestResourceStream("AssetsManager.riotgames.pem");
-        using var reader = new StreamReader(stream);
-        _root = X509Certificate2.CreateFromPem(reader.ReadToEnd());
         _transport = new HttpMessageInvoker(new HttpClientHandler
         {
             AllowAutoRedirect = false,
             UseProxy = false,
             UseCookies = false,
-            ServerCertificateCustomValidationCallback = (_, certificate, _, errors) =>
-            {
-                if (certificate == null || (errors & ~SslPolicyErrors.RemoteCertificateChainErrors) != 0)
-                    return false;
-
-                using var chain = new X509Chain();
-                chain.ChainPolicy.TrustMode = X509ChainTrustMode.CustomRootTrust;
-                chain.ChainPolicy.CustomTrustStore.Add(_root);
-                chain.ChainPolicy.ApplicationPolicy.Add(new Oid("1.3.6.1.5.5.7.3.1"));
-                chain.ChainPolicy.DisableCertificateDownloads = true;
-                chain.ChainPolicy.RevocationMode = X509RevocationMode.NoCheck;
-                return chain.Build(certificate);
-            }
+            ServerCertificateCustomValidationCallback = (request, certificate, chain, errors) =>
+                certificate != null && AcceptsLocalCertificate(request.RequestUri, errors, chain?.ChainStatus)
         });
+    }
+
+    internal static bool AcceptsLocalCertificate(Uri endpoint, SslPolicyErrors errors, X509ChainStatus[] status)
+    {
+        if (endpoint is not { Scheme: "https", Host: "127.0.0.1" }) return false;
+        if (errors == SslPolicyErrors.None) return true;
+
+        // The local client may omit its private CA from the chain.
+        const X509ChainStatusFlags allowed = X509ChainStatusFlags.UntrustedRoot | X509ChainStatusFlags.PartialChain;
+        return errors == SslPolicyErrors.RemoteCertificateChainErrors && status is { Length: > 0 }
+            && Array.TrueForAll(status, entry => (entry.Status & ~allowed) == 0);
     }
 
     internal LcuConnection(AppSettings settings, HttpMessageHandler handler)
@@ -96,9 +91,5 @@ public sealed class LcuConnection : IDisposable
         }
     }
 
-    public void Dispose()
-    {
-        _transport.Dispose();
-        _root?.Dispose();
-    }
+    public void Dispose() => _transport.Dispose();
 }

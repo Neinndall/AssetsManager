@@ -5,6 +5,9 @@ Improvements
   - API Center / All tabs follow the selected LIVE or PBE client after a restart without saving its local password.
   - Asset Explorer / SVG previews release memory when replaced or closed.
 
+Changes
+  - API Center / Local LIVE and PBE connections no longer require a bundled Riot certificate.
+
 Bug Fixes
   - Image Comparison / Large SVG exports show the reduced resolution before saving to prevent excessive memory use.
   - API Center / Closing the panel while it loads no longer restarts client polling.

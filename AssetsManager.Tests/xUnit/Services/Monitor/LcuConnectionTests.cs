@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.IO;
 using System.Net;
 using System.Net.Http;
+using System.Net.Security;
+using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
@@ -17,11 +19,26 @@ namespace AssetsManager.Tests.xUnit.Services.Monitor;
 public sealed class LcuConnectionTests
 {
     [Fact]
-    public async Task BundledRootLoadsWithoutAnOpenClient()
+    public async Task MissingInstallationReturnsNoSession()
     {
         using var lcu = new LcuConnection(new AppSettings { LolPbeDirectory = string.Empty });
         Assert.False(await lcu.IsAvailableAsync(lcu.Selected));
         Assert.Null(await lcu.OpenAsync(lcu.Selected));
+    }
+
+    [Theory]
+    [InlineData("https://127.0.0.1", X509ChainStatusFlags.UntrustedRoot, true)]
+    [InlineData("https://127.0.0.1", X509ChainStatusFlags.PartialChain, true)]
+    [InlineData("https://127.0.0.1", X509ChainStatusFlags.PartialChain | X509ChainStatusFlags.NotTimeValid, false)]
+    [InlineData("https://example.invalid", X509ChainStatusFlags.UntrustedRoot, false)]
+    [InlineData("http://127.0.0.1", X509ChainStatusFlags.UntrustedRoot, false)]
+    public void OnlyLocalHttpsAllowsAnUnknownAuthority(string url, X509ChainStatusFlags flags, bool expected)
+    {
+        var endpoint = new Uri(url);
+        var status = new[] { new X509ChainStatus { Status = flags } };
+        const SslPolicyErrors errors = SslPolicyErrors.RemoteCertificateChainErrors;
+        Assert.Equal(expected, LcuConnection.AcceptsLocalCertificate(endpoint, errors, status));
+        Assert.False(LcuConnection.AcceptsLocalCertificate(endpoint, errors | SslPolicyErrors.RemoteCertificateNameMismatch, status));
     }
 
     [Fact]

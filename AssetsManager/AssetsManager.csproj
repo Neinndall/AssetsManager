@@ -69,7 +69,6 @@
     <EmbeddedResource Include="..\CHANGELOG.md" LogicalName="AssetsManager.CHANGELOG.md" />
     <EmbeddedResource Include="Resources\Shaders\Smaa\*" />
     <EmbeddedResource Include="Resources\AudioPlayer.html" />
-    <EmbeddedResource Include="Resources\riotgames.pem" LogicalName="AssetsManager.riotgames.pem" />
     <EmbeddedResource Include="Resources\JsonSyntaxHighlighting.xshd" />
     <EmbeddedResource Include="Resources\Vgmstream\**" />
     <EmbeddedResource Include="Resources\Libsndfile\**" />
