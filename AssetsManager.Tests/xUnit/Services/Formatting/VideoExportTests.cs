@@ -36,6 +36,20 @@ namespace AssetsManager.Tests.xUnit.Services.Formatting
         public void UniversalConverterRoutesDroppedFilesToTheirMediaEngine(string path, ConverterFileType expected)
             => Assert.Equal(expected, ConverterModel.GetFileType(path));
 
+        [Theory]
+        [InlineData(16384, 8192, 0, true, 0, 4096, 2048, true)]
+        [InlineData(8192, 8192, 0, true, 128, 1024, 1024, true)]
+        [InlineData(8192, 4096, 0, false, 0, 8192, 4096, false)]
+        [InlineData(200, 101, 0, true, 0, 200, 102, false)]
+        [InlineData(8192, 4096, 1024, true, 0, 1024, 512, false)]
+        [InlineData(int.MaxValue, 2, 0, true, 0, 4096, 2, true)]
+        public void ExportDimensionsRespectSvgLimitsAndEvenFrameSizes(
+            int width, int height, int requested, bool svg, int frames, int expectedWidth, int expectedHeight, bool limited)
+        {
+            Assert.Equal((expectedWidth, expectedHeight, limited),
+                ImageDiffWindow.GetExportDimensions(width, height, requested, false, svg, frames));
+        }
+
         [Fact]
         public void UniversalConverterVideoOptionsFollowTheQueue()
         {

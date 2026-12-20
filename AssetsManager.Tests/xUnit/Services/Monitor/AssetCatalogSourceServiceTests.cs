@@ -23,7 +23,7 @@ public sealed class AssetCatalogSourceServiceTests
         using var bridge = new AssetsManagerTestBridge();
         string directory = bridge.CreateDirectory("LIVE");
         File.WriteAllText(Path.Combine(directory, "lockfile"), "LeagueClient:123:44321:fixture:https");
-        using var http = AssetCatalogServiceTests.Client(request =>
+        var handler = new AssetCatalogServiceTests.Handler(request =>
         {
             string path = request.RequestUri.AbsolutePath;
             if (path == "/lol-store/v1/catalog")
@@ -49,7 +49,8 @@ public sealed class AssetCatalogSourceServiceTests
             });
         });
         var query = new AssetCatalogQuery { CategoryId = "9", KnownItems = new() { ("SKIN_AUGMENT", 5), ("SKIN_AUGMENT", 6), ("SKIN_AUGMENT", 60007), ("SKIN_AUGMENT", 60008) } };
-        var batch = await new AssetCatalogSourceService(Settings(directory), http, bridge.LogService).ReadAsync(default, query);
+        using var lcu = new LcuConnection(Settings(directory), handler);
+        var batch = await new AssetCatalogSourceService(lcu, bridge.LogService).ReadAsync(default, query);
         Assert.True(batch.ApiReadSucceeded);
         Assert.All(batch.Articles, article => Assert.Equal("9", article.CategoryId));
         Assert.Equal(5, batch.Articles.Count);
@@ -67,8 +68,9 @@ public sealed class AssetCatalogSourceServiceTests
         bridge.BakeWad(plugins, "default-assets.wad",
             ("plugins/rcp-be-lol-game-data/global/default/v1/skinaugments.json",
              "[{\"itemId\":60007,\"capType\":\"kChampionSkinAugment\"}]"));
-        using var http = AssetCatalogServiceTests.Client(_ => throw new InvalidOperationException("Closed client must not issue requests."));
-        var batch = await new AssetCatalogSourceService(Settings(directory), http, bridge.LogService).ReadAsync(default);
+        var handler = new AssetCatalogServiceTests.Handler(_ => throw new InvalidOperationException("Closed client must not issue requests."));
+        using var lcu = new LcuConnection(Settings(directory), handler);
+        var batch = await new AssetCatalogSourceService(lcu, bridge.LogService).ReadAsync(default);
         Assert.False(batch.ApiReadSucceeded);
         Assert.False(batch.ClientReadSucceeded);
         Assert.Empty(batch.Articles);
@@ -83,7 +85,7 @@ public sealed class AssetCatalogSourceServiceTests
         File.WriteAllText(Path.Combine(directory, "lockfile"), "LeagueClient:123:44321:fixture:https\n");
         var paths = new List<string>();
         bool requestedFeaturedKey = false;
-        using var http = AssetCatalogServiceTests.Client(request =>
+        var handler = new AssetCatalogServiceTests.Handler(request =>
         {
             Assert.Equal(HttpMethod.Get, request.Method);
             Assert.Equal("127.0.0.1", request.RequestUri.Host);
@@ -113,7 +115,8 @@ public sealed class AssetCatalogSourceServiceTests
         });
         var settings = Settings(directory);
         string before = JsonSerializer.Serialize(settings.ApiSettings);
-        var batch = await new AssetCatalogSourceService(settings, http, bridge.LogService).ReadAsync(default);
+        using var lcu = new LcuConnection(settings, handler);
+        var batch = await new AssetCatalogSourceService(lcu, bridge.LogService).ReadAsync(default);
         Assert.True(batch.ApiReadSucceeded);
         Assert.True(requestedFeaturedKey);
         Assert.Equal(123456, batch.SummonerId);
@@ -133,7 +136,7 @@ public sealed class AssetCatalogSourceServiceTests
         string directory = bridge.CreateDirectory("LIVE");
         File.WriteAllText(Path.Combine(directory, "lockfile"), "LeagueClient:123:44321:fixture:https");
         int requests = 0;
-        using var http = AssetCatalogServiceTests.Client(request =>
+        var handler = new AssetCatalogServiceTests.Handler(request =>
         {
             requests++;
             Assert.Equal(HttpMethod.Get, request.Method);
@@ -144,7 +147,8 @@ public sealed class AssetCatalogSourceServiceTests
                 _ => throw new InvalidOperationException("The store must not be requested before a valid session.")
             });
         });
-        var batch = await new AssetCatalogSourceService(Settings(directory), http, bridge.LogService).ReadAsync(default);
+        using var lcu = new LcuConnection(Settings(directory), handler);
+        var batch = await new AssetCatalogSourceService(lcu, bridge.LogService).ReadAsync(default);
         Assert.Equal(count, requests);
         Assert.False(batch.ApiReadSucceeded);
     }
@@ -155,7 +159,7 @@ public sealed class AssetCatalogSourceServiceTests
         using var bridge = new AssetsManagerTestBridge();
         string directory = bridge.CreateDirectory("LIVE");
         File.WriteAllText(Path.Combine(directory, "lockfile"), "LeagueClient:123:44321:fixture:https");
-        using var http = AssetCatalogServiceTests.Client(request => Json(request.RequestUri.AbsolutePath switch
+        var handler = new AssetCatalogServiceTests.Handler(request => Json(request.RequestUri.AbsolutePath switch
         {
             "/riotclient/region-locale" => "{\"region\":\"EUW\"}",
             "/lol-login/v1/session" => "{\"state\":\"SUCCEEDED\"}",
@@ -164,7 +168,8 @@ public sealed class AssetCatalogSourceServiceTests
             "/lol-store/v1/catalog" => "[{\"inventoryType\":\"SKIN_AUGMENT\",\"itemId\":60008}]",
             _ => throw new HttpRequestException("Fixture disconnected")
         }));
-        var batch = await new AssetCatalogSourceService(Settings(directory), http, bridge.LogService).ReadAsync(default);
+        using var lcu = new LcuConnection(Settings(directory), handler);
+        var batch = await new AssetCatalogSourceService(lcu, bridge.LogService).ReadAsync(default);
         Assert.True(batch.ApiReadSucceeded);
         Assert.Equal(60008, Assert.Single(batch.Articles).ItemId);
     }

@@ -290,6 +290,7 @@ namespace AssetsManager.Views.Controls.Explorer
 
             try
             {
+                using var lease = (source as SvgPreviewImage)?.Retain();
                 string baseName = System.IO.Path.GetFileNameWithoutExtension(node.Name);
 
                 var file = await top.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions

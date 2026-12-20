@@ -7,7 +7,11 @@ using System.Text;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
+using AssetsManager.Services.Explorer;
 using AssetsManager.Services.Monitor;
+using AssetsManager.Tests.xUnit.Infrastructure;
+using AssetsManager.Utils;
+using AssetsManager.Views.Models.Settings;
 using Xunit;
 
 namespace AssetsManager.Tests.xUnit.Services.Monitor
@@ -73,6 +77,35 @@ namespace AssetsManager.Tests.xUnit.Services.Monitor
             {
                 if (Directory.Exists(directory)) Directory.Delete(directory, recursive: true);
             }
+        }
+
+        [Fact]
+        public async Task RiotApiFetchesChestLocallyAndKeepsTheSnapshotWhenClientCloses()
+        {
+            using var bridge = new AssetsManagerTestBridge();
+            var settings = new AppSettings { LolLiveDirectory = bridge.CreateDirectory("LIVE") };
+            settings.ApiSettings.ClientTarget = ApiClientTarget.LIVE;
+            string lockfile = Path.Combine(settings.LolLiveDirectory, "lockfile");
+            File.WriteAllText(lockfile, "LeagueClient:123:41001:fixture:https");
+            var handler = new LootHandler(false);
+            using var lcu = new LcuConnection(settings, handler);
+            using var remote = new HttpClient(new AssetCatalogServiceTests.Handler(
+                _ => throw new InvalidOperationException("Chest requests must stay local.")));
+            var wad = new WadContentProvider(bridge.LogService, null, bridge.Directories, null);
+            var api = new RiotApiService(settings, remote, bridge.LogService, bridge.Directories, wad, lcu);
+
+            Assert.True(await api.ReadLockfileAsync());
+            var chest = await api.GetHextechChestAsync(default);
+            Assert.Equal("LIVE", chest.ClientTarget);
+            Assert.Equal(3, chest.GetRewards(null).Length);
+            Assert.Equal(2, handler.Requests.Count);
+
+            File.Delete(lockfile);
+            Assert.False(await api.ReadLockfileAsync(false));
+            await Assert.ThrowsAsync<InvalidOperationException>(() => api.GetHextechChestAsync(default));
+            var saved = await api.ReadHextechChestSnapshotAsync("LIVE", settings.LolLiveDirectory, default);
+            Assert.Equal(chest.GetRewards(null), saved.GetRewards(null));
+            Assert.Equal(2, handler.Requests.Count);
         }
 
         private sealed class LootHandler(bool useRecipeFallback) : HttpMessageHandler

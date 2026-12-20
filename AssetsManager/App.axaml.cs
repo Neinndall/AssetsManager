@@ -102,21 +102,7 @@ namespace AssetsManager
 
             services.AddSingleton<HttpClient>(_ =>
             {
-                var handler = new HttpClientHandler
-                {
-                    ServerCertificateCustomValidationCallback = (message, _, _, errors) =>
-                    {
-                        if (message?.RequestUri != null)
-                        {
-                            var host = message.RequestUri.Host;
-                            if (host == "127.0.0.1" || host == "localhost" || message.RequestUri.IsLoopback)
-                                return true;
-                        }
-                        return errors == System.Net.Security.SslPolicyErrors.None;
-                    }
-                };
-
-                var client = new HttpClient(handler) { Timeout = TimeSpan.FromMinutes(5) };
+                var client = new HttpClient { Timeout = TimeSpan.FromMinutes(5) };
                 client.DefaultRequestHeaders.UserAgent.ParseAdd("AssetsManager");
                 return client;
             });
@@ -178,6 +164,7 @@ namespace AssetsManager
             services.AddSingleton<AssetWatcherService>();
             services.AddSingleton<MonitoredFilesService>();
             services.AddSingleton<ComparisonHistoryService>();
+            services.AddSingleton<LcuConnection>();
             services.AddSingleton<RiotApiService>();
             services.AddSingleton<IAssetCatalogSource, AssetCatalogSourceService>();
             services.AddSingleton<AssetTrackerScannerService>();

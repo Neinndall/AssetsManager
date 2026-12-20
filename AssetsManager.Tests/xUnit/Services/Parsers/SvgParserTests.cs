@@ -53,6 +53,18 @@ namespace AssetsManager.Tests.xUnit.Services.Parsers
             Assert.Contains(bitmap.ReadBgra32Pixels(), channel => channel > 0);
         }
 
+        [Fact]
+        public void ExportCanFinishAfterPreviewIsReplaced()
+        {
+            using var image = new SvgParser().LoadSvgPreview(Encoding.UTF8.GetBytes(
+                """<svg xmlns="http://www.w3.org/2000/svg" width="32" height="16"><rect width="32" height="16"/></svg>"""));
+            using var lease = image.Retain();
+            image.Dispose();
+            using var bitmap = image.ToBitmap();
+            Assert.Equal(new PixelSize(32, 16), bitmap.PixelSize);
+            Assert.Throws<System.ObjectDisposedException>(() => image.Retain());
+        }
+
         [Theory]
         [InlineData(160)]
         [InlineData(640)]
@@ -63,7 +75,7 @@ namespace AssetsManager.Tests.xUnit.Services.Parsers
                   <rect x="7.25" width="8.75" height="16" fill="red"/>
                 </svg>
                 """;
-            var image = new SvgParser().LoadSvgPreview(Encoding.UTF8.GetBytes(markup));
+            using var image = new SvgParser().LoadSvgPreview(Encoding.UTF8.GetBytes(markup));
             Assert.NotNull(image);
 
             using var target = new RenderTargetBitmap(new PixelSize(size, size), new Vector(96, 96));

@@ -14,7 +14,6 @@ using AssetsManager.Utils;
 using AssetsManager.Services.Core;
 using AssetsManager.Services.Explorer;
 using AssetsManager.Views.Models.Monitor;
-using AssetsManager.Views.Models.Settings;
 
 namespace AssetsManager.Services.Monitor
 {
@@ -22,6 +21,7 @@ namespace AssetsManager.Services.Monitor
     {
         private readonly AppSettings _appSettings;
         private readonly HttpClient _httpClient;
+        private readonly LcuConnection _lcu;
         private readonly LogService _logService;
         private readonly DirectoriesCreator _directoriesCreator;
         private readonly WadContentProvider _wadContentProvider;
@@ -37,17 +37,8 @@ namespace AssetsManager.Services.Monitor
 
         private Task _metadataLoadTask;
 
-        public string GetEffectiveGameDirectory()
-        {
-            return _appSettings.ApiSettings.ClientTarget == ApiClientTarget.PBE
-                ? _appSettings.LolPbeDirectory
-                : _appSettings.LolLiveDirectory;
-        }
-
-        public string GetEffectiveClientType()
-        {
-            return _appSettings.ApiSettings.ClientTarget == ApiClientTarget.PBE ? "PBE" : "LIVE";
-        }
+        public string GetEffectiveGameDirectory() => _lcu.Selected.Directory;
+        public string GetEffectiveClientType() => _lcu.Selected.Name;
 
         public void InvalidateMetadata()
         {
@@ -306,14 +297,16 @@ namespace AssetsManager.Services.Monitor
             HttpClient httpClient, 
             LogService logService, 
             DirectoriesCreator directoriesCreator,
-            WadContentProvider wadContentProvider)
+            WadContentProvider wadContentProvider,
+            LcuConnection lcu)
         {
+            _lcu = lcu;
             _appSettings = appSettings;
             _httpClient = httpClient;
             _logService = logService;
             _directoriesCreator = directoriesCreator;
             _wadContentProvider = wadContentProvider;
-            _hextechChestLoader = new HextechChestLoader(httpClient, wadContentProvider, logService);
+            _hextechChestLoader = new HextechChestLoader(wadContentProvider, logService);
 
             _localEndpoints = Endpoints.GetLocalEndpoints();
             _remoteEndpoints = Endpoints.GetRemoteEndpoints();
@@ -321,9 +314,12 @@ namespace AssetsManager.Services.Monitor
 
         internal async Task<HextechChestModel> GetHextechChestAsync(CancellationToken cancellationToken)
         {
-            bool isPbe = _appSettings.ApiSettings.ClientTarget == ApiClientTarget.PBE;
-            string directory = isPbe ? _appSettings.LolPbeDirectory : _appSettings.LolLiveDirectory;
-            var chest = await _hextechChestLoader.LoadAsync(directory, isPbe ? "PBE" : "LIVE", cancellationToken);
+            var target = _lcu.Selected;
+            if (string.IsNullOrWhiteSpace(target.Directory))
+                throw new InvalidOperationException($"Configure the {target.Name} installation in Settings.");
+            using var client = await _lcu.OpenAsync(target, cancellationToken)
+                ?? throw new InvalidOperationException($"Open the {target.Name} client and sign in first.");
+            var chest = await _hextechChestLoader.LoadAsync(client, target.Directory, target.Name, cancellationToken);
             try
             {
                 await HextechChestLoader.WriteSnapshotAsync(_directoriesCreator.ApiCachePath, chest, cancellationToken);
@@ -348,85 +344,19 @@ namespace AssetsManager.Services.Monitor
 
         public async Task<bool> ReadLockfileAsync(bool logErrorOnFailure = true)
         {
-            string lolDirectory = GetEffectiveGameDirectory();
-            string clientType = GetEffectiveClientType();
-
-            if (string.IsNullOrEmpty(lolDirectory) || !Directory.Exists(lolDirectory))
-            {
-                if (logErrorOnFailure)
-                {
-                    _logService.LogWarning($"LoL {clientType} Directory is not configured or does not exist.");
-                }
-                return false;
-            }
-            var lockfilePath = Path.Combine(lolDirectory, "lockfile");
-
-            if (!File.Exists(lockfilePath))
-            {
-                if (logErrorOnFailure)
-                {
-                    _logService.LogWarning($"Lockfile not found. Make sure the {clientType} client is running.");
-                }
-                return false;
-            }
-
+            var target = _lcu.Selected;
             try
             {
-                string lockfileContent;
-                using (var fileStream = new FileStream(lockfilePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
-                using (var reader = new StreamReader(fileStream))
-                {
-                    lockfileContent = await reader.ReadToEndAsync();
-                }
-
-                var parts = lockfileContent.Split(':');
-                if (parts.Length >= 4)
-                {
-                    int newPort = int.Parse(parts[2]);
-                    string newPassword = parts[3];
-                    string newLocalUrl = $"https://127.0.0.1:{newPort}";
-
-                    if (_appSettings.ApiSettings.Connection.Port != newPort ||
-                        _appSettings.ApiSettings.Connection.Password != newPassword ||
-                        _appSettings.ApiSettings.Connection.LocalApiUrl != newLocalUrl)
-                    {
-                        _appSettings.ApiSettings.Connection.Port = newPort;
-                        _appSettings.ApiSettings.Connection.Password = newPassword;
-                        _appSettings.ApiSettings.Connection.LocalApiUrl = newLocalUrl;
-
-                        AppSettings.SaveSettings(_appSettings);
-                    }
-                    return true;
-                }
+                if (await _lcu.IsAvailableAsync(target)) return true;
                 if (logErrorOnFailure)
-                {
-                    _logService.LogError("The lockfile format is incorrect. Could not extract necessary data.");
-                }
+                    _logService.LogWarning($"Check the {target.Name} installation and make sure the client is running.");
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
                 if (logErrorOnFailure)
-                {
-                    _logService.LogError(ex, "Error reading or processing lockfile.");
-                }
-                return false;
+                    _logService.LogError(ex, "Error reading the client lockfile.");
             }
-
             return false;
-        }
-
-        public string GetLocalAuthHeader()
-        {
-            if (string.IsNullOrEmpty(_appSettings.ApiSettings.Connection.Password))
-            {
-                return string.Empty;
-            }
-
-            var authString = $"riot:{_appSettings.ApiSettings.Connection.Password}";
-            var authBytes = System.Text.Encoding.UTF8.GetBytes(authString);
-            var base64String = System.Convert.ToBase64String(authBytes);
-
-            return $"Basic {base64String}";
         }
 
         private TokenInfo EnsureToken()
@@ -437,7 +367,8 @@ namespace AssetsManager.Services.Monitor
 
         public async Task<bool> AuthenticateForUiDisplayAsync()
         {
-            string token = await GetTokenFromEndpoint("entitlementsToken");
+            using var client = await OpenLocalClientAsync();
+            string token = await GetTokenFromEndpoint(client, "entitlementsToken");
             if (!string.IsNullOrEmpty(token))
             {
                 // This token's parsed info will be the one displayed in the UI.
@@ -451,16 +382,16 @@ namespace AssetsManager.Services.Monitor
             return false;
         }
 
-        private async Task<string> GetTokenFromEndpoint(string endpointKey)
+        private async Task<string> GetTokenFromEndpoint(HttpClient client, string endpointKey)
         {
-            if (!_localEndpoints.TryGetValue(endpointKey, out var tokenEndpointPath))
+            if (client == null || !_localEndpoints.TryGetValue(endpointKey, out var tokenEndpointPath))
             {
                 return null;
             }
 
             try
             {
-                var response = await MakeLocalRequestAsync(tokenEndpointPath);
+                using var response = await client.GetAsync(tokenEndpointPath);
                 if (response != null && response.IsSuccessStatusCode)
                 {
                     var rawResponse = await response.Content.ReadAsStringAsync();
@@ -847,27 +778,30 @@ namespace AssetsManager.Services.Monitor
             finally { _extractionSemaphore.Release(); }
         }
 
-        private async Task<HttpResponseMessage> MakeLocalRequestAsync(string endpointPath)
+        private async Task<HttpClient> OpenLocalClientAsync()
         {
-            if (string.IsNullOrEmpty(_appSettings.ApiSettings.Connection.LocalApiUrl)) return null;
-            var requestUri = $"{_appSettings.ApiSettings.Connection.LocalApiUrl}{endpointPath}";
-            var authHeader = GetLocalAuthHeader();
-            if (string.IsNullOrEmpty(authHeader)) return null;
-
-            var request = new HttpRequestMessage(HttpMethod.Get, requestUri);
-            request.Headers.Add("Authorization", authHeader);
-            if (Uri.TryCreate(requestUri, UriKind.Absolute, out var uri)) request.Headers.Host = uri.Authority;
-            return await _httpClient.SendAsync(request);
+            try
+            {
+                return await _lcu.OpenAsync(_lcu.Selected);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                _logService.LogError(ex, "Could not read the selected client connection.");
+                return null;
+            }
         }
 
-        internal async Task<string> ResolveRemoteBaseUrlAsync(string endpointKey, string region)
+        internal async Task<string> ResolveRemoteBaseUrlAsync(string endpointKey, string region, HttpClient localClient = null)
         {
             if (endpointKey != "progression")
                 return Endpoints.GetRemoteBaseUrl(endpointKey, region);
 
             try
             {
-                using var response = await MakeLocalRequestAsync(_localEndpoints["playerPlatformUrl"]);
+                using var ownedClient = localClient == null ? await OpenLocalClientAsync() : null;
+                var client = localClient ?? ownedClient;
+                if (client == null) return null;
+                using var response = await client.GetAsync(_localEndpoints["playerPlatformUrl"]);
                 if (response?.IsSuccessStatusCode == true)
                 {
                     using var config = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
@@ -901,7 +835,8 @@ namespace AssetsManager.Services.Monitor
             if (tempPath.Contains("{locales}")) tempPath = tempPath.Replace("{locales}", "en_US");
 
             string tokenKey = (endpointKey == "sales") ? "entitlementsToken" : "leagueSessionToken";
-            string jwt = await GetTokenFromEndpoint(tokenKey);
+            using var localClient = await OpenLocalClientAsync();
+            string jwt = await GetTokenFromEndpoint(localClient, tokenKey);
 
             if (string.IsNullOrEmpty(jwt))
             {
@@ -921,11 +856,11 @@ namespace AssetsManager.Services.Monitor
             }
 
             var regionKey = Regex.Replace(currentRegion, @"\d+$", "");
-            var baseUrl = await ResolveRemoteBaseUrlAsync(endpointKey, regionKey);
+            var baseUrl = await ResolveRemoteBaseUrlAsync(endpointKey, regionKey, localClient);
             if (string.IsNullOrEmpty(baseUrl)) return null;
             var requestUri = $"{baseUrl}{tempPath}";
 
-            var request = CreateRemoteRequest(requestUri, jwt);
+            using var request = CreateRemoteRequest(requestUri, jwt);
 
             try
             {
@@ -934,11 +869,12 @@ namespace AssetsManager.Services.Monitor
                 if ((response.StatusCode == System.Net.HttpStatusCode.Unauthorized || response.StatusCode == System.Net.HttpStatusCode.Forbidden) && retryCount > 0)
                 {
                     _logService.LogWarning($"Unauthorized/Forbidden. Attempting refresh for {tokenKey}...");
-                    string refreshedJwt = await GetTokenFromEndpoint(tokenKey);
+                    string refreshedJwt = await GetTokenFromEndpoint(localClient, tokenKey);
 
                     if (!string.IsNullOrEmpty(refreshedJwt) && refreshedJwt != jwt)
                     {
-                        var retryRequest = CreateRemoteRequest(requestUri, refreshedJwt);
+                        response.Dispose();
+                        using var retryRequest = CreateRemoteRequest(requestUri, refreshedJwt);
                         return await _httpClient.SendAsync(retryRequest);
                     }
                 }

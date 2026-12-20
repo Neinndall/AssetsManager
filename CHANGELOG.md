@@ -1,3 +1,16 @@
+AssetsManager - League of Legends | v4.2.0.13
+
+Improvements
+  - API Center / Search Hextech Chest rewards faster.
+  - API Center / All tabs follow the selected LIVE or PBE client after a restart without saving its local password.
+  - Asset Explorer / SVG previews release memory when replaced or closed.
+
+Bug Fixes
+  - Image Comparison / Large SVG exports show the reduced resolution before saving to prevent excessive memory use.
+  - API Center / Closing the panel while it loads no longer restarts client polling.
+
+>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
+
 AssetsManager - League of Legends | v4.2.0.12
 
 HOTFIX UPDATE

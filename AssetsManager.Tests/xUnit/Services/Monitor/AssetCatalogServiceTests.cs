@@ -396,7 +396,7 @@ public sealed class AssetCatalogServiceTests
         result.Content.Headers.ContentType = new("image/png");
         return result;
     }
-    private sealed class Handler(Func<HttpRequestMessage, Task<HttpResponseMessage>> response) : HttpMessageHandler
+    internal sealed class Handler(Func<HttpRequestMessage, Task<HttpResponseMessage>> response) : HttpMessageHandler
     {
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token) => response(request);
     }

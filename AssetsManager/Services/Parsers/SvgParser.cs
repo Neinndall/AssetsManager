@@ -12,7 +12,7 @@ namespace AssetsManager.Services.Parsers
 {
     public class SvgParser
     {
-        private const int MaxBitmapDimension = 4096;
+        internal const int MaxBitmapDimension = 4096;
 
         static SvgParser()
         {

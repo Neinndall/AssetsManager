@@ -24,6 +24,8 @@ namespace AssetsManager.Views.Controls.Monitor
         private const string InitialStatus = "Fetch the chest to browse its rewards and drop odds.";
         private readonly PaginationModel<HextechReward> _pagination = new() { PageSize = 18 };
         private HextechChestModel _chest;
+        private HextechReward[] _allRewards = Array.Empty<HextechReward>();
+        private HextechReward[] _selectedRewards = Array.Empty<HextechReward>();
         private CancellationTokenSource _fetchCancellation;
         private CancellationTokenSource _artworkCancellation;
         private CancellationTokenSource _snapshotCancellation;
@@ -73,6 +75,7 @@ namespace AssetsManager.Views.Controls.Monitor
         {
             _artworkCancellation?.Cancel();
             _chest = null;
+            _selectedRewards = _allRewards = Array.Empty<HextechReward>();
             _chestFromSnapshot = false;
             _pagination.SetFullList(Array.Empty<HextechReward>());
             MainRolls.ItemsSource = null;
@@ -183,6 +186,7 @@ namespace AssetsManager.Views.Controls.Monitor
         private void PresentChest(HextechChestModel result, bool fromSnapshot)
         {
             _chest = result;
+            _allRewards = result.GetRewards(null);
             _chestFromSnapshot = fromSnapshot;
             _updatingFilters = true;
             try
@@ -202,7 +206,7 @@ namespace AssetsManager.Views.Controls.Monitor
                 MainRolls.SelectedItem = null;
                 BonusRolls.SelectedItem = null;
                 RewardSearch.Text = string.Empty;
-                RewardKind.ItemsSource = result.GetRewards(null).Select(reward => reward.Kind)
+                RewardKind.ItemsSource = _allRewards.Select(reward => reward.Kind)
                     .Distinct(StringComparer.Ordinal).OrderBy(kind => kind).Prepend(AllTypes).ToArray();
                 RewardKind.SelectedIndex = 0;
             }
@@ -220,12 +224,12 @@ namespace AssetsManager.Views.Controls.Monitor
             ApplyFilters();
         }
 
-        private static string StatusFor(HextechChestModel chest, bool fromSnapshot)
+        private string StatusFor(HextechChestModel chest, bool fromSnapshot)
         {
             if (fromSnapshot)
-                return $"Saved snapshot · {chest.FetchedAt.ToLocalTime():g} · {chest.GetRewards(null).Length:N0} possible rewards";
+                return $"Saved snapshot · {chest.FetchedAt.ToLocalTime():g} · {_allRewards.Length:N0} possible rewards";
             return chest.UnavailableQueries == 0
-                ? $"{chest.GetRewards(null).Length:N0} possible rewards across the main and bonus rolls."
+                ? $"{_allRewards.Length:N0} possible rewards across the main and bonus rolls."
                 : $"{chest.UnavailableQueries} reward lists were unavailable. The drop odds are available.";
         }
 
@@ -272,6 +276,7 @@ namespace AssetsManager.Views.Controls.Monitor
         private void UpdateRollSelection()
         {
             var branch = SelectedRoll?.Branch;
+            _selectedRewards = branch == null ? _allRewards : _chest.GetRewards(branch);
             AllRewardsButton.Classes.Set("active", branch == null);
             RollDetails.IsExpanded = false;
             RollDetails.IsVisible = branch?.Children is { Length: > 0 };
@@ -296,7 +301,7 @@ namespace AssetsManager.Views.Controls.Monitor
             var branch = SelectedRoll?.Branch;
             string search = RewardSearch.Text?.Trim() ?? string.Empty;
             string kind = RewardKind.SelectedItem as string ?? AllTypes;
-            var rewards = _chest.GetRewards(branch).Where(reward =>
+            var rewards = _selectedRewards.Where(reward =>
                 (kind == AllTypes || kind == reward.Kind) &&
                 (search.Length == 0 || Matches(reward.Name, search) || Matches(reward.LocalizedName, search) || Matches(reward.LootName, search) ||
                  Matches(reward.Rarity, search) || Matches(reward.Kind, search)));

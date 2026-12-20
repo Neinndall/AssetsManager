@@ -380,7 +380,6 @@ namespace AssetsManager.Utils
                 }
                 else
                 {
-                    settings.ApiSettings.Connection ??= new ConnectionInfo();
                     settings.ApiSettings.Token ??= new TokenInfo();
                 }
 
@@ -471,7 +470,6 @@ namespace AssetsManager.Utils
                 DiscoveredManifestLocales = new SafeList<string>(),
                 ApiSettings = new ApiSettings
                 {
-                    Connection = new ConnectionInfo(),
                     Token = new TokenInfo(),
                     ClientTarget = ApiClientTarget.PBE,
                     OfflineCachePersistence = true
