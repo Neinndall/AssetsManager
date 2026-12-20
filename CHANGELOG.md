@@ -3,6 +3,9 @@ AssetsManager - League of Legends | v4.2.0.12
 Changes
   - Asset Explorer / Favorites are direct links to their files and folders again. Right-click actions are available from the tree and gallery.
 
+Bug Fixes
+  - Restored SVG previews, thumbnails, and visual comparisons.
+
 >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
 
 AssetsManager - League of Legends | v4.2.0.11
