@@ -19,7 +19,6 @@ using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
-using Material.Icons;
 using AssetsManager.Services.Core;
 using AssetsManager.Services.Downloads;
 using AssetsManager.Services.Monitor;
@@ -1169,30 +1168,17 @@ namespace AssetsManager.Views.Controls.Monitor
 
         private async void FetchHextech_Click(object sender, RoutedEventArgs e)
         {
-            if (HextechChests.IsFetching)
-            {
-                HextechChests.CancelFetch();
-                return;
-            }
+            if (RiotApiService == null || ViewModel.IsBusy) return;
 
-            var fetch = HextechChests.FetchAsync();
-            UpdateHextechFetchAction();
+            ViewModel.IsBusy = true;
             try
             {
-                await fetch;
+                await HextechChests.FetchAsync();
             }
             finally
             {
-                UpdateHextechFetchAction();
+                ViewModel.IsBusy = false;
             }
-        }
-
-        private void UpdateHextechFetchAction()
-        {
-            bool fetching = HextechChests.IsFetching;
-            HextechFetchIcon.Kind = fetching ? MaterialIconKind.Close : MaterialIconKind.Refresh;
-            HextechFetchTitle.Text = fetching ? "Cancel Fetch" : "Fetch Chest";
-            HextechFetchSubtitle.Text = fetching ? "Loading chest data" : "Get drop odds";
         }
 
         private void UpdateHextechPaginationVisibility() =>

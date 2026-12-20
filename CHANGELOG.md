@@ -8,6 +8,7 @@ Improvements
 
 Changes
   - Asset Explorer / Favorites are direct links to their files and folders again. Right-click actions are available from the tree and gallery.
+  - API Center / Fetch Chest keeps its label and is disabled while loading, like the other fetch buttons.
 
 Bug Fixes
   - Restored SVG previews, thumbnails, and visual comparisons with sharp rendering when enlarged.

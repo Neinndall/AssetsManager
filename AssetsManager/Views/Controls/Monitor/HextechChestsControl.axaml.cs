@@ -36,7 +36,7 @@ namespace AssetsManager.Views.Controls.Monitor
 
         internal RiotApiService RiotApiService { get; set; }
         internal LogService LogService { get; set; }
-        internal bool IsFetching => _fetchCancellation != null;
+        private bool IsFetching => _fetchCancellation != null;
         public IPaginationModel Pagination => _pagination;
 
         public HextechChestsControl()
@@ -229,7 +229,6 @@ namespace AssetsManager.Views.Controls.Monitor
                 : $"{chest.UnavailableQueries} reward lists were unavailable. The drop odds are available.";
         }
 
-        internal void CancelFetch() => _fetchCancellation?.Cancel();
         private void Roll_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
             if (_updatingFilters || _chest == null) return;
