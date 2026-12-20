@@ -25,6 +25,7 @@ namespace AssetsManager.Services.Monitor
         private readonly LogService _logService;
         private readonly DirectoriesCreator _directoriesCreator;
         private readonly WadContentProvider _wadContentProvider;
+        private readonly HextechChestLoader _hextechChestLoader;
         private readonly SemaphoreSlim _extractionSemaphore = new(1, 1);
 
         private Dictionary<string, string> _assetPathMap;
@@ -312,10 +313,38 @@ namespace AssetsManager.Services.Monitor
             _logService = logService;
             _directoriesCreator = directoriesCreator;
             _wadContentProvider = wadContentProvider;
+            _hextechChestLoader = new HextechChestLoader(httpClient, wadContentProvider, logService);
 
             _localEndpoints = Endpoints.GetLocalEndpoints();
             _remoteEndpoints = Endpoints.GetRemoteEndpoints();
         }
+
+        internal async Task<HextechChestModel> GetHextechChestAsync(CancellationToken cancellationToken)
+        {
+            bool isPbe = _appSettings.ApiSettings.ClientTarget == ApiClientTarget.PBE;
+            string directory = isPbe ? _appSettings.LolPbeDirectory : _appSettings.LolLiveDirectory;
+            var chest = await _hextechChestLoader.LoadAsync(directory, isPbe ? "PBE" : "LIVE", cancellationToken);
+            try
+            {
+                await HextechChestLoader.WriteSnapshotAsync(_directoriesCreator.ApiCachePath, chest, cancellationToken);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                _logService.LogError(ex, "Failed to save the Hextech Chest snapshot.");
+            }
+            return chest;
+        }
+
+        internal bool HasHextechChestSnapshot(string target) =>
+            File.Exists(HextechChestLoader.GetSnapshotPath(_directoriesCreator.ApiCachePath, target));
+
+        internal Task<HextechChestModel> ReadHextechChestSnapshotAsync(
+            string target, string directory, CancellationToken cancellationToken) =>
+            HextechChestLoader.ReadSnapshotAsync(_directoriesCreator.ApiCachePath, target, directory, cancellationToken);
+
+        internal Task<IReadOnlyDictionary<string, byte[]>> ReadHextechArtworkAsync(
+            string directory, IEnumerable<string> paths, CancellationToken cancellationToken) =>
+            _hextechChestLoader.ReadArtworkAsync(directory, paths, cancellationToken);
 
         public async Task<bool> ReadLockfileAsync(bool logErrorOnFailure = true)
         {

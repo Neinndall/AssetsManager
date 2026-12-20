@@ -38,10 +38,22 @@ namespace AssetsManager.Views.Models.Monitor
         public IBrush AuthenticationStatusColor { get => _authenticationStatusColor; set => SetProperty(ref _authenticationStatusColor, value); }
 
         private bool _isAuthenticated;
-        public bool IsAuthenticated { get => _isAuthenticated; set { if (SetProperty(ref _isAuthenticated, value)) OnPropertyChanged(nameof(HasClientProfile)); } }
+        public bool IsAuthenticated
+        {
+            get => _isAuthenticated;
+            set
+            {
+                if (!SetProperty(ref _isAuthenticated, value)) return;
+                OnPropertyChanged(nameof(HasClientProfile));
+                OnPropertyChanged(nameof(HasAuthenticatedRegion));
+            }
+        }
         private long? _clientSummonerId;
         private string _clientRegion;
         public bool HasClientProfile => IsAuthenticated || _clientSummonerId > 0;
+        public bool HasAuthenticatedRegion => IsAuthenticated &&
+            !string.IsNullOrWhiteSpace(_clientRegion ?? _apiSettings?.Token?.Region) &&
+            !string.Equals(_clientRegion ?? _apiSettings?.Token?.Region, "Unknown", StringComparison.OrdinalIgnoreCase);
 
         private string _authButtonContent;
         public string AuthButtonContent { get => _authButtonContent; set => SetProperty(ref _authButtonContent, value); }
@@ -123,6 +135,7 @@ namespace AssetsManager.Views.Models.Monitor
             OnPropertyChanged(nameof(IssuedAtText));
             OnPropertyChanged(nameof(ExpirationText));
             OnPropertyChanged(nameof(HasClientProfile));
+            OnPropertyChanged(nameof(HasAuthenticatedRegion));
         }
 
         public void SetClientProfile(long? summonerId, string region)
@@ -134,6 +147,7 @@ namespace AssetsManager.Views.Models.Monitor
             OnPropertyChanged(nameof(SummonerIdText));
             OnPropertyChanged(nameof(RegionText));
             OnPropertyChanged(nameof(HasClientProfile));
+            OnPropertyChanged(nameof(HasAuthenticatedRegion));
         }
 
         public event PropertyChangedEventHandler PropertyChanged;

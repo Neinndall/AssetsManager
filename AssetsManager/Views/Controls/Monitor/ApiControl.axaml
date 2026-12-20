@@ -176,10 +176,10 @@
     </Border>
 
     <!-- 2. MAIN CONTROL ROW: LCU STATUS CARD + COHESIVE DYNAMIC ACTION CARDS -->
-    <Grid Grid.Row="1" ColumnDefinitions="*,Auto,Auto" Margin="0,0,0,12">
+    <Grid Grid.Row="1" ColumnDefinitions="*,Auto,Auto,Auto" Margin="0,0,0,12">
       <!-- LEFT: LCU Service + Riot Session Token Card -->
       <Border Grid.Column="0" Classes="panel" Height="74" Padding="14,10" Margin="0,0,10,0">
-        <Grid ColumnDefinitions="Auto,*,Auto">
+        <Grid ColumnDefinitions="Auto,*">
           <Border Grid.Column="0" Background="#0D1929" BorderBrush="#1C3454" BorderThickness="1" CornerRadius="9" Width="40" Height="40" Margin="0,0,12,0" VerticalAlignment="Center">
             <icons:MaterialIcon Kind="LanConnect" Width="20" Height="20" Foreground="{Binding StatusColor}" HorizontalAlignment="Center" VerticalAlignment="Center" />
           </Border>
@@ -192,16 +192,23 @@
             </StackPanel>
             <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
               <Ellipse Width="6" Height="6" Fill="{Binding AuthenticationStatusColor}" VerticalAlignment="Center" />
-              <TextBlock Text="{Binding AuthenticationStatusText}" FontSize="10.5" Foreground="#94A3B8" VerticalAlignment="Center" />
+              <TextBlock Text="{Binding AuthenticationStatusText}" FontSize="10.5" Foreground="#94A3B8" VerticalAlignment="Center">
+                <ToolTip.Tip>
+                  <StackPanel Spacing="3">
+                    <TextBlock Text="{Binding AuthenticationStatusText}" />
+                    <StackPanel IsVisible="{Binding IsAuthenticated}" Spacing="3">
+                      <TextBlock Text="{Binding PlatformText}" />
+                      <TextBlock Text="{Binding ExpirationText}" />
+                    </StackPanel>
+                  </StackPanel>
+                </ToolTip.Tip>
+              </TextBlock>
+              <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding HasAuthenticatedRegion}">
+                <TextBlock Text="·" Foreground="#64748B" VerticalAlignment="Center" />
+                <TextBlock Text="{Binding RegionText}" FontSize="10.5" Foreground="#94A3B8" VerticalAlignment="Center" />
+              </StackPanel>
             </StackPanel>
           </StackPanel>
-
-          <Button Grid.Column="2" Classes="subtle" Padding="10,6" IsEnabled="{Binding !IsBusy}" Click="Authenticate_Click" VerticalAlignment="Center" ToolTip.Tip="Authenticate Riot Session Token">
-            <StackPanel Orientation="Horizontal" Spacing="5">
-              <icons:MaterialIcon Kind="ShieldKeyOutline" Width="14" Height="14" Foreground="#A78BFA" />
-              <TextBlock Text="{Binding AuthButtonContent}" FontSize="11" VerticalAlignment="Center" />
-            </StackPanel>
-          </Button>
         </Grid>
       </Border>
 
@@ -216,8 +223,18 @@
         </StackPanel>
       </Button>
 
+      <Button Grid.Column="2" Classes="util-card" Width="134" Height="74" Padding="10,8" Margin="0,0,10,0"
+              HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+              IsEnabled="{Binding !IsBusy}" Click="Authenticate_Click">
+        <StackPanel VerticalAlignment="Center" Spacing="3">
+          <icons:MaterialIcon Kind="ShieldKeyOutline" Width="19" Height="19" Foreground="#A78BFA" HorizontalAlignment="Center" />
+          <TextBlock Text="{Binding AuthButtonContent}" FontSize="12" FontWeight="SemiBold" Foreground="#F1F5F9" HorizontalAlignment="Center" />
+          <TextBlock Text="Riot session" FontSize="10" Foreground="#64748B" HorizontalAlignment="Center" />
+        </StackPanel>
+      </Button>
+
       <!-- RIGHT: Dynamic Per-Tab Action Cards -->
-      <Grid Grid.Column="2">
+      <Grid Grid.Column="3">
         <!-- Sales Actions -->
         <StackPanel x:Name="ActionsSales" Orientation="Horizontal" Spacing="10" IsVisible="True">
           <Button Classes="util-card" Width="134" Height="74" Padding="10,8"
@@ -284,6 +301,21 @@
           </Button>
         </StackPanel>
 
+        <StackPanel x:Name="ActionsHextech" Orientation="Horizontal" Spacing="10" IsVisible="False">
+          <Button Classes="util-card" Width="134" Height="74" Padding="10,8"
+                  HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                  IsEnabled="{Binding !IsBusy}" Click="FetchHextech_Click">
+            <StackPanel VerticalAlignment="Center" Spacing="3">
+              <icons:MaterialIcon Kind="Refresh" Width="19" Height="19"
+                                  Foreground="#38BDF8" HorizontalAlignment="Center" />
+              <TextBlock Text="Fetch Chest" FontSize="12" FontWeight="SemiBold"
+                         Foreground="#F1F5F9" HorizontalAlignment="Center" />
+              <TextBlock Text="Get drop odds" FontSize="10"
+                         Foreground="#64748B" HorizontalAlignment="Center" />
+            </StackPanel>
+          </Button>
+        </StackPanel>
+
         <!-- CDN Catalog Actions -->
         <StackPanel x:Name="ActionsCdn" Orientation="Horizontal" Spacing="10" IsVisible="False">
           <Button Classes="util-card" Width="130" Height="74" Padding="8,8"
@@ -339,6 +371,12 @@
               <TextBlock Text="Event Passes" FontSize="11.5" VerticalAlignment="Center" />
             </StackPanel>
           </Button>
+          <Button x:Name="BtnTabHextech" Classes="pill" Padding="13,6" CornerRadius="6" Click="TabHextech_Click">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <icons:MaterialIcon Kind="TreasureChest" Width="14" Height="14" />
+              <TextBlock Text="Hextech Chests" FontSize="11.5" VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
           <Button x:Name="BtnTabCdn" Classes="pill" Padding="13,6" CornerRadius="6" Click="TabCdn_Click">
             <StackPanel Orientation="Horizontal" Spacing="6">
               <icons:MaterialIcon Kind="CloudDownloadOutline" Width="14" Height="14" />
@@ -354,6 +392,18 @@
         </Button>
         <TextBlock x:Name="TxtSalesPageInfo" FontSize="11.5" Foreground="#94A3B8" VerticalAlignment="Center" Margin="4,0" />
         <Button x:Name="BtnSalesNext" Classes="subtle" Padding="8,5" Click="SalesNextPage_Click">
+          <icons:MaterialIcon Kind="ChevronRight" Width="15" Height="15" />
+        </Button>
+      </StackPanel>
+      <StackPanel x:Name="HextechPaginationBar" Grid.Column="2" Orientation="Horizontal" Spacing="6"
+                  VerticalAlignment="Center" IsVisible="False" DataContext="{Binding Pagination, ElementName=HextechChests}">
+        <Button Classes="subtle" Padding="8,5" IsEnabled="{Binding CanGoToPreviousPage}" Click="HextechPrevPage_Click"
+                ToolTip.Tip="Previous page">
+          <icons:MaterialIcon Kind="ChevronLeft" Width="15" Height="15" />
+        </Button>
+        <TextBlock Text="{Binding PageInfo}" FontSize="11.5" Foreground="#94A3B8" VerticalAlignment="Center" Margin="4,0" />
+        <Button Classes="subtle" Padding="8,5" IsEnabled="{Binding CanGoToNextPage}" Click="HextechNextPage_Click"
+                ToolTip.Tip="Next page">
           <icons:MaterialIcon Kind="ChevronRight" Width="15" Height="15" />
         </Button>
       </StackPanel>
@@ -599,6 +649,7 @@
       <Grid x:Name="PanelCdn" IsVisible="False">
         <monitor:CdnTrackerCatalogControl x:Name="CdnCatalogControl" />
       </Grid>
+      <monitor:HextechChestsControl x:Name="HextechChests" IsVisible="False" />
     </Grid>
   </Grid>
 </UserControl>

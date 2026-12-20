@@ -101,7 +101,7 @@
         <Grid ColumnDefinitions="*,Auto">
           <StackPanel VerticalAlignment="Center" Spacing="2">
             <TextBlock Text="Offline Cache Persistence" FontWeight="SemiBold" FontSize="13" Foreground="#F1F5F9" />
-            <TextBlock Text="Display cached store and pass data when client is offline" FontSize="11.5" Foreground="#64748B" />
+            <TextBlock Text="Load saved store, pass and chest data automatically" FontSize="11.5" Foreground="#64748B" />
           </StackPanel>
           <ToggleSwitch Grid.Column="1" OnContent="" OffContent="" IsChecked="{Binding Settings.ApiSettings.OfflineCachePersistence, Mode=TwoWay}" />
         </Grid>

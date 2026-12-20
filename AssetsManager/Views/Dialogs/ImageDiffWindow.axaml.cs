@@ -20,6 +20,7 @@ using SixLabors.ImageSharp.PixelFormats;
 using SixLabors.ImageSharp.Processing;
 using AssetsManager.Services.Core;
 using AssetsManager.Services.Formatting;
+using AssetsManager.Services.Parsers;
 using Color = Avalonia.Media.Color;
 using Point = Avalonia.Point;
 using Rect = Avalonia.Rect;
@@ -47,11 +48,11 @@ namespace AssetsManager.Views.Dialogs
         private bool _isWipeDragging;
         private Point _lastPointerPos;
 
-        private Bitmap _oldBitmap;
-        private Bitmap _newBitmap;
+        private IImage _oldImage;
+        private IImage _newImage;
         private string _currentTitle = "Image Comparison";
 
-        private List<(string title, Bitmap oldBmp, Bitmap newBmp)> _batchItems;
+        private List<(string title, IImage oldImage, IImage newImage)> _batchItems;
         private int _batchIndex;
 
         // Timeline playback state
@@ -84,14 +85,14 @@ namespace AssetsManager.Views.Dialogs
             };
         }
 
-        public void Initialize(string title, Bitmap oldBitmap, Bitmap newBitmap)
+        public void Initialize(string title, IImage oldImage, IImage newImage)
         {
             _batchItems = null;
             BatchFilesPanel.IsVisible = false;
-            LoadPair(title, oldBitmap, newBitmap);
+            LoadPair(title, oldImage, newImage);
         }
 
-        public void LoadBatch(List<(string title, Bitmap oldBmp, Bitmap newBmp)> items, int startIndex = 0)
+        public void LoadBatch(List<(string title, IImage oldImage, IImage newImage)> items, int startIndex = 0)
         {
             if (items == null || items.Count == 0) return;
             _batchItems = items;
@@ -105,35 +106,37 @@ namespace AssetsManager.Views.Dialogs
             if (_batchItems == null || _batchItems.Count == 0) return;
             TxtBatchCounter.Text = $"{_batchIndex + 1} / {_batchItems.Count}";
             var item = _batchItems[_batchIndex];
-            LoadPair(item.title, item.oldBmp, item.newBmp);
+            LoadPair(item.title, item.oldImage, item.newImage);
         }
 
-        private void LoadPair(string title, Bitmap oldBitmap, Bitmap newBitmap)
+        private void LoadPair(string title, IImage oldImage, IImage newImage)
         {
             _currentTitle = string.IsNullOrWhiteSpace(title) ? "Image Comparison" : title;
-            _oldBitmap = oldBitmap;
-            _newBitmap = newBitmap;
+            _oldImage = oldImage;
+            _newImage = newImage;
 
             Title = "Image Comparison";
             OldFileNameLabel.Text = _currentTitle;
             NewFileNameLabel.Text = _currentTitle;
             OverlayFileNameLabel.Text = _currentTitle;
 
-            ImgOld.Source = oldBitmap;
-            ImgNew.Source = newBitmap;
-            ImgOld.IsVisible = oldBitmap != null;
-            ImgNew.IsVisible = newBitmap != null;
+            ImgOld.Source = oldImage;
+            ImgNew.Source = newImage;
+            ImgOld.IsVisible = oldImage != null;
+            ImgNew.IsVisible = newImage != null;
 
-            OldImageOverlay.Source = oldBitmap;
-            NewImageOverlay.Source = newBitmap;
+            OldImageOverlay.Source = oldImage;
+            NewImageOverlay.Source = newImage;
 
-            string oldDim = oldBitmap != null ? $"{oldBitmap.PixelSize.Width} × {oldBitmap.PixelSize.Height}" : "None";
-            string newDim = newBitmap != null ? $"{newBitmap.PixelSize.Width} × {newBitmap.PixelSize.Height}" : "None";
+            var oldSize = GetImageDimensions(oldImage);
+            var newSize = GetImageDimensions(newImage);
+            string oldDim = oldImage != null ? $"{oldSize.Width} × {oldSize.Height}" : "None";
+            string newDim = newImage != null ? $"{newSize.Width} × {newSize.Height}" : "None";
             TxtOldDim.Text = oldDim;
             TxtNewDim.Text = newDim;
             TxtStatusDims.Text = $"OLD: {oldDim}  ·  NEW: {newDim}";
 
-            bool mismatch = oldBitmap != null && newBitmap != null && oldBitmap.PixelSize != newBitmap.PixelSize;
+            bool mismatch = oldImage != null && newImage != null && oldSize != newSize;
             OverlaySizeBadge.IsVisible = mismatch;
             if (mismatch) OverlaySizeBadgeText.Text = $"{oldDim} → {newDim}";
 
@@ -480,7 +483,7 @@ namespace AssetsManager.Views.Dialogs
 
         private async void ExportMp4_Click(object sender, RoutedEventArgs e)
         {
-            if (_oldBitmap == null && _newBitmap == null) return;
+            if (_oldImage == null && _newImage == null) return;
 
             bool asGif = _exportAsGif;
             var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
@@ -503,10 +506,10 @@ namespace AssetsManager.Views.Dialogs
             double totalSec = GetTotalDurationSeconds();
             int frameCount = Math.Max(1, (int)Math.Round(totalSec * fps));
 
-            using var oldImg = ToBgraImage(_oldBitmap);
-            using var newImg = ToBgraImage(_newBitmap);
-            int srcW = Math.Max(oldImg?.Width ?? 0, newImg?.Width ?? 0);
-            int srcH = Math.Max(oldImg?.Height ?? 0, newImg?.Height ?? 0);
+            var oldSize = GetImageDimensions(_oldImage);
+            var newSize = GetImageDimensions(_newImage);
+            int srcW = Math.Max(oldSize.Width, newSize.Width);
+            int srcH = Math.Max(oldSize.Height, newSize.Height);
             if (srcW < 2 || srcH < 2) return;
 
             int targetW = srcW;
@@ -525,6 +528,9 @@ namespace AssetsManager.Views.Dialogs
             targetH = (targetH + 1) & ~1;
 
             bool useNearest = crispUpscale && (targetW > srcW || targetH > srcH);
+            int renderDimension = Math.Max(targetW, targetH);
+            using var oldImg = ToBgraImage(_oldImage, renderDimension);
+            using var newImg = ToBgraImage(_newImage, renderDimension);
             byte[] oldPixels = ExtractScaledBgra(oldImg, targetW, targetH, useNearest);
             byte[] newPixels = ExtractScaledBgra(newImg, targetW, targetH, useNearest);
 
@@ -631,11 +637,19 @@ namespace AssetsManager.Views.Dialogs
 
         private void CancelExport_Click(object sender, RoutedEventArgs e) => _exportCts?.Cancel();
 
-        private static SixLabors.ImageSharp.Image<Bgra32> ToBgraImage(Bitmap bmp)
+        private static PixelSize GetImageDimensions(IImage image) => image switch
         {
-            if (bmp == null) return null;
+            Bitmap bitmap => bitmap.PixelSize,
+            null => default,
+            _ => PixelSize.FromSize(image.Size, 1)
+        };
+
+        private static SixLabors.ImageSharp.Image<Bgra32> ToBgraImage(IImage image, int renderDimension)
+        {
+            if (image == null) return null;
+            using var rasterizedSvg = (image as SvgPreviewImage)?.ToBitmap(renderDimension);
             using var ms = new MemoryStream();
-            bmp.Save(ms);
+            (rasterizedSvg ?? (Bitmap)image).Save(ms);
             ms.Position = 0;
             return SixLabors.ImageSharp.Image.Load<Bgra32>(ms);
         }

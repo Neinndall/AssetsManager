@@ -415,7 +415,7 @@ namespace AssetsManager.Services.Explorer
             string ext = Path.GetExtension(diff.Path).ToLowerInvariant();
             if (SupportedFileTypes.VectorImages.Contains(ext))
             {
-                return await Task.Run(() => _svgParser.LoadSvg(data), cancellationToken);
+                return await Task.Run(() => _svgParser.LoadSvg(data, maxWidth), cancellationToken);
             }
 
             return await Task.Run(() =>

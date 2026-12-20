@@ -1,3 +1,23 @@
+AssetsManager - League of Legends | v4.2.0.12
+
+HOTFIX UPDATE
+This hotfix adds Hextech Chests to API Center. Browse drop odds, filter possible rewards, and revisit saved results offline. Authenticate from the action bar and see your region alongside the token status. In Asset Explorer, favorites open their files and folders directly again, and SVG previews and comparisons stay sharp when enlarged.
+
+New Features
+  - API Center / Browse Hextech Chest drop odds and rewards with local artwork and offline snapshots.
+
+Improvements
+  - API Center / Authenticate from the action bar and see your region alongside the token status.
+
+Changes
+  - Asset Explorer / Favorites are direct links to their files and folders again. Right-click actions are available from the tree and gallery.
+  - API Center / Fetch Chest keeps its label and is disabled while loading, like the other fetch buttons.
+
+Bug Fixes
+  - Restored SVG previews, thumbnails, and visual comparisons with sharp rendering when enlarged.
+
+>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
+
 AssetsManager - League of Legends | v4.2.0.11
 
 HOTFIX UPDATE

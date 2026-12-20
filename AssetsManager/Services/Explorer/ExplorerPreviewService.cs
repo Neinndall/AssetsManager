@@ -553,18 +553,18 @@ namespace AssetsManager.Services.Explorer
         {
             try
             {
-                var drawingImage = await Task.Run(() =>
+                var image = await Task.Run(() =>
                 {
                     previewRequest.CancellationToken.ThrowIfCancellationRequested();
-                    return _svgParser.LoadSvg(data);
+                    return _svgParser.LoadSvgPreview(data);
                 }, previewRequest.CancellationToken);
-                if (drawingImage != null)
+                if (image != null)
                 {
-                    await SetPreviewerAsync(Previewer.Image, drawingImage, false, previewRequest);
+                    await SetPreviewerAsync(Previewer.Image, image, false, previewRequest);
                 }
                 else
                 {
-                    await ShowUnsupportedPreviewAsync(".svg", previewRequest);
+                    await ShowUnsupportedPreviewAsync(extension, previewRequest);
                 }
             }
             catch (OperationCanceledException)
@@ -575,7 +575,7 @@ namespace AssetsManager.Services.Explorer
                 _logService.LogError(ex, "Failed to show SVG preview.");
                 if (IsCurrentPreview(previewRequest))
                 {
-                    await ShowPreviewErrorAsync(".svg", previewRequest);
+                    await ShowPreviewErrorAsync(extension, previewRequest);
                 }
             }
         }
@@ -693,7 +693,7 @@ namespace AssetsManager.Services.Explorer
                     image = await Task.Run(() =>
                     {
                         cancellationToken.ThrowIfCancellationRequested();
-                        return _svgParser.LoadSvg(data);
+                        return _svgParser.LoadSvg(data, maxWidth);
                     }, cancellationToken);
                 }
 

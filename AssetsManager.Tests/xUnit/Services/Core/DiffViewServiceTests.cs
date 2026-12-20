@@ -41,7 +41,8 @@ namespace AssetsManager.Tests.xUnit.Services.Core
                 contentFormatterService: null,
                 customMessageBoxService: messages,
                 logService: null,
-                audioBankLinkerService: null);
+                audioBankLinkerService: null,
+                svgParser: null);
             return (service, messages);
         }
 
