@@ -1,0 +1,167 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:icons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+             x:Class="AssetsManager.Views.Controls.Monitor.HextechChestsControl">
+  <UserControl.Resources>
+    <DataTemplate x:Key="RollTemplate">
+      <Grid ColumnDefinitions="22,*,Auto" MinHeight="29" Margin="4,0">
+        <icons:MaterialIcon Kind="{Binding Icon}" Width="15" Height="15" Foreground="#A5B4FC"
+                            HorizontalAlignment="Left" VerticalAlignment="Center" />
+        <TextBlock Grid.Column="1" Text="{Binding Name}" FontSize="11.5" TextWrapping="Wrap" VerticalAlignment="Center" />
+        <TextBlock Grid.Column="2" Text="{Binding Odds}" Margin="9,0,0,0" FontSize="12"
+                   FontWeight="SemiBold" Foreground="#DBEAFE" VerticalAlignment="Center" />
+      </Grid>
+    </DataTemplate>
+  </UserControl.Resources>
+  <UserControl.Styles>
+    <Style Selector="ListBox.odds">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Disabled" />
+      <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
+    </Style>
+    <Style Selector="ListBox.odds ListBoxItem">
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="Padding" Value="6,3" />
+      <Setter Property="Margin" Value="0,1" />
+      <Setter Property="CornerRadius" Value="7" />
+    </Style>
+    <Style Selector="ListBox.odds ListBoxItem:selected /template/ ContentPresenter">
+      <Setter Property="Background" Value="#172944" />
+      <Setter Property="Foreground" Value="#E0F2FE" />
+    </Style>
+  </UserControl.Styles>
+
+  <Grid RowDefinitions="Auto,*">
+    <Border Classes="panel" Padding="16,12" Margin="0,0,0,12">
+      <Grid ColumnDefinitions="Auto,*,Auto">
+        <Border Background="#1E2136" BorderBrush="#3C3455" BorderThickness="1" CornerRadius="10"
+                Width="44" Height="44" Margin="0,0,12,0" VerticalAlignment="Center">
+          <icons:MaterialIcon Kind="TreasureChest" Foreground="#C4B5FD" Width="24" Height="24"
+                              HorizontalAlignment="Center" VerticalAlignment="Center" />
+        </Border>
+        <StackPanel Grid.Column="1" Spacing="3" VerticalAlignment="Center">
+          <TextBlock Text="Hextech Chest" FontSize="16" FontWeight="SemiBold" Foreground="#F1F5F9" />
+          <TextBlock x:Name="FetchStatus" Text="Fetch the chest to browse its rewards and drop odds."
+                     FontSize="11.5" Foreground="#94A3B8" TextWrapping="Wrap" />
+        </StackPanel>
+        <StackPanel Grid.Column="2" Margin="12,0,0,0" VerticalAlignment="Center">
+          <Button x:Name="LoadSavedChest" Classes="subtle" IsVisible="False" Click="LoadSavedChest_Click"
+                  Content="Load Saved Chest" />
+          <Border x:Name="ClientBadge" IsVisible="False" Background="#12243B"
+                  BorderBrush="#254366" BorderThickness="1" Padding="8,4" CornerRadius="6">
+            <TextBlock x:Name="ClientBadgeText" Foreground="#93C5FD" FontSize="10" FontWeight="SemiBold" />
+          </Border>
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <Grid Grid.Row="1" x:Name="ChestResults" ColumnDefinitions="284,*" IsVisible="False">
+      <Border Classes="panel" Margin="0,0,12,0" Padding="12">
+        <Grid RowDefinitions="Auto,*">
+          <Grid ColumnDefinitions="*,Auto" Margin="1,0,1,9">
+            <TextBlock Text="Drop odds" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
+            <Button x:Name="AllRewardsButton" Grid.Column="1" Classes="pill active" Padding="8,4"
+                    Content="All rewards" Click="ShowAll_Click" />
+          </Grid>
+          <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="6">
+              <TextBlock x:Name="MainRollHeading" Text="Main roll" FontSize="11" Foreground="#94A3B8" FontWeight="SemiBold" Margin="4,1,0,0" />
+              <ListBox x:Name="MainRolls" Classes="odds" ItemTemplate="{StaticResource RollTemplate}"
+                       SelectionChanged="Roll_SelectionChanged" />
+              <Border x:Name="RollGroupDivider" Height="1" Background="#253044" Margin="3,3" />
+              <TextBlock x:Name="BonusRollHeading" Text="Bonus rolls" FontSize="11" Foreground="#94A3B8" FontWeight="SemiBold" Margin="4,1,0,0" />
+              <ListBox x:Name="BonusRolls" Classes="odds" ItemTemplate="{StaticResource RollTemplate}"
+                       SelectionChanged="Roll_SelectionChanged" />
+              <Expander x:Name="RollDetails" IsVisible="False" Header="Selected roll details" Margin="0,4,0,0"
+                        HorizontalAlignment="Stretch">
+                <StackPanel Spacing="7">
+                  <TextBlock Text="Each row shows its chance within the indicated group." FontSize="10.5"
+                             Foreground="#94A3B8" TextWrapping="Wrap" />
+                  <ItemsControl x:Name="RollDetailRows">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate>
+                        <Grid ColumnDefinitions="*,Auto" Margin="0,3">
+                          <StackPanel Spacing="2">
+                            <TextBlock Text="{Binding Name}" FontSize="11" TextWrapping="Wrap" />
+                            <TextBlock Text="{Binding Parent}" FontSize="10" Foreground="#94A3B8" TextWrapping="Wrap" />
+                          </StackPanel>
+                          <TextBlock Grid.Column="1" Text="{Binding Odds}" Margin="7,0,0,0" FontSize="11"
+                                     Foreground="#A5B4FC" />
+                        </Grid>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </StackPanel>
+              </Expander>
+              <TextBlock x:Name="OddsNote" IsVisible="False" FontSize="10.5" Foreground="#94A3B8" TextWrapping="Wrap"
+                         Margin="4,5,4,0" Text="Bad-luck protection can affect actual drops." />
+            </StackPanel>
+          </ScrollViewer>
+        </Grid>
+      </Border>
+
+      <Border Grid.Column="1" Classes="panel" Padding="14">
+        <Grid RowDefinitions="Auto,Auto,*">
+          <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,10">
+            <TextBlock x:Name="RewardHeading" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center"
+                       TextTrimming="CharacterEllipsis" />
+            <TextBlock Grid.Column="1" x:Name="RewardSummary" Margin="12,0,0,0" FontSize="11" Foreground="#94A3B8"
+                       VerticalAlignment="Center" />
+          </Grid>
+          <Grid Grid.Row="1" ColumnDefinitions="*,Auto" Margin="0,0,0,12">
+            <TextBox x:Name="RewardSearch" Watermark="Search rewards by name or ID" TextChanged="RewardSearch_TextChanged">
+              <TextBox.InnerLeftContent>
+                <icons:MaterialIcon Kind="Magnify" Width="16" Height="16" Margin="9,0,2,0"
+                                    Foreground="#94A3B8" VerticalAlignment="Center" />
+              </TextBox.InnerLeftContent>
+            </TextBox>
+            <ComboBox Grid.Column="1" x:Name="RewardKind" Margin="8,0,0,0" MinWidth="130" MaxWidth="190"
+                      SelectionChanged="RewardKind_SelectionChanged" />
+          </Grid>
+          <Grid Grid.Row="2">
+            <ScrollViewer x:Name="RewardScroll" HorizontalScrollBarVisibility="Disabled">
+              <ItemsControl x:Name="RewardCards">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate><WrapPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <Grid Width="172" Margin="0,0,10,10">
+                      <Border Background="#111824" CornerRadius="9" />
+                      <Grid RowDefinitions="102,Auto" Margin="1">
+                        <Border Background="#0C121E" CornerRadius="8,8,0,0" ClipToBounds="True">
+                          <Panel>
+                            <icons:MaterialIcon Kind="{Binding Icon}" Width="28" Height="28" Foreground="#64748B"
+                                                HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                IsVisible="{Binding !HasArtwork}" />
+                            <Image Source="{Binding Artwork}" IsVisible="{Binding IsPortraitArtwork}" Stretch="UniformToFill"
+                                   RenderOptions.BitmapInterpolationMode="HighQuality" />
+                            <Image Source="{Binding Artwork}" IsVisible="{Binding IsIconArtwork}" Stretch="Uniform"
+                                   Width="68" Height="68" RenderOptions.BitmapInterpolationMode="HighQuality" />
+                          </Panel>
+                        </Border>
+                        <StackPanel Grid.Row="1" Margin="9,8" Spacing="4">
+                          <TextBlock Text="{Binding Name}" FontSize="12" FontWeight="SemiBold" Foreground="#F1F5F9"
+                                     TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Name}" />
+                          <TextBlock Text="{Binding Details}" FontSize="10.5" Foreground="#A5B4FC"
+                                     TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                      </Grid>
+                      <Border BorderBrush="#253044" BorderThickness="1" CornerRadius="9" IsHitTestVisible="False" />
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </ScrollViewer>
+            <StackPanel x:Name="NoRewards" IsVisible="False" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="6">
+              <icons:MaterialIcon Kind="Magnify" Foreground="#64748B" Width="24" Height="24" HorizontalAlignment="Center" />
+              <TextBlock Text="No matching rewards" Foreground="#CBD5E1" FontSize="13" FontWeight="SemiBold" />
+              <Button x:Name="ClearRewardFilters" Classes="subtle" Content="Clear filters" Click="ClearRewardFilters_Click"
+                      IsVisible="False" HorizontalAlignment="Center" />
+            </StackPanel>
+          </Grid>
+        </Grid>
+      </Border>
+    </Grid>
+  </Grid>
+</UserControl>

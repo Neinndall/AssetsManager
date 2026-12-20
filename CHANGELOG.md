@@ -1,10 +1,16 @@
 AssetsManager - League of Legends | v4.2.0.12
 
+New Features
+  - API Center / Browse Hextech Chest drop odds and rewards with local artwork and offline snapshots.
+
+Improvements
+  - API Center / Authenticate from the action bar and see your region alongside the token status.
+
 Changes
   - Asset Explorer / Favorites are direct links to their files and folders again. Right-click actions are available from the tree and gallery.
 
 Bug Fixes
-  - Restored SVG previews, thumbnails, and visual comparisons.
+  - Restored SVG previews, thumbnails, and visual comparisons with sharp rendering when enlarged.
 
 >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
 

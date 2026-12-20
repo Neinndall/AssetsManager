@@ -11,6 +11,7 @@ namespace AssetsManager.Tests.xUnit.Services.Parsers
         [Theory]
         [InlineData(0, 40, 20)]
         [InlineData(10, 10, 5)]
+        [InlineData(80, 80, 40)]
         public async Task LoadSvgRendersViewBoxAndPreservesTransparency(int maxDimension, int width, int height)
         {
             const string markup = """
@@ -50,6 +51,30 @@ namespace AssetsManager.Tests.xUnit.Services.Parsers
 
             Assert.NotNull(bitmap);
             Assert.Contains(bitmap.ReadBgra32Pixels(), channel => channel > 0);
+        }
+
+        [Theory]
+        [InlineData(160)]
+        [InlineData(640)]
+        public void SvgPreviewDrawsSharpEdgesWhenEnlargingSmallIcons(int size)
+        {
+            const string markup = """
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16">
+                  <rect x="7.25" width="8.75" height="16" fill="red"/>
+                </svg>
+                """;
+            var image = new SvgParser().LoadSvgPreview(Encoding.UTF8.GetBytes(markup));
+            Assert.NotNull(image);
+
+            using var target = new RenderTargetBitmap(new PixelSize(size, size), new Vector(96, 96));
+            using (var context = target.CreateDrawingContext())
+                image.Draw(context, new Rect(image.Size), new Rect(0, 0, size, size));
+
+            byte[] pixels = target.ReadBgra32Pixels();
+            int row = size / 2 * size * 4;
+            int edge = (int)(7.25 * size / 16);
+            Assert.Equal((byte)0, pixels[row + (edge - 2) * 4 + 3]);
+            Assert.Equal(new byte[] { 0, 0, 255, 255 }, pixels[(row + (edge + 1) * 4)..][..4]);
         }
     }
 }

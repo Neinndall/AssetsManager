@@ -553,14 +553,14 @@ namespace AssetsManager.Services.Explorer
         {
             try
             {
-                var bitmap = await Task.Run(() =>
+                var image = await Task.Run(() =>
                 {
                     previewRequest.CancellationToken.ThrowIfCancellationRequested();
-                    return _svgParser.LoadSvg(data);
+                    return _svgParser.LoadSvgPreview(data);
                 }, previewRequest.CancellationToken);
-                if (bitmap != null)
+                if (image != null)
                 {
-                    await SetPreviewerAsync(Previewer.Image, bitmap, false, previewRequest);
+                    await SetPreviewerAsync(Previewer.Image, image, false, previewRequest);
                 }
                 else
                 {

@@ -19,6 +19,7 @@ using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using Material.Icons;
 using AssetsManager.Services.Core;
 using AssetsManager.Services.Downloads;
 using AssetsManager.Services.Monitor;
@@ -53,6 +54,11 @@ namespace AssetsManager.Views.Controls.Monitor
         {
             InitializeComponent();
             DataContext = _viewModel;
+            HextechChests.Pagination.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(HextechChests.Pagination.TotalPages))
+                    UpdateHextechPaginationVisibility();
+            };
 
             Loaded += ApiControl_Loaded;
             Unloaded += ApiControl_Unloaded;
@@ -63,6 +69,9 @@ namespace AssetsManager.Views.Controls.Monitor
 
         private async void ApiControl_Loaded(object sender, RoutedEventArgs e)
         {
+            HextechChests.RiotApiService = RiotApiService;
+            HextechChests.LogService = LogService;
+            await RefreshHextechCacheAsync();
             CdnCatalogControl.CatalogService = CatalogService;
             CdnCatalogControl.AssetDownloader = AssetDownloader;
             CdnCatalogControl.AppSettings = AppSettings;
@@ -129,6 +138,7 @@ namespace AssetsManager.Views.Controls.Monitor
         {
             await Dispatcher.UIThread.InvokeAsync(async () =>
             {
+                await RefreshHextechCacheAsync();
                 UpdateAuthenticationStatus();
 
                 if (RiotApiService != null)
@@ -1139,19 +1149,60 @@ namespace AssetsManager.Views.Controls.Monitor
             SetPillActive(BtnTabMythic, index == 1);
             SetPillActive(BtnTabPasses, index == 2);
             SetPillActive(BtnTabCdn, index == 3);
+            SetPillActive(BtnTabHextech, index == 4);
 
             PassConfigCard.IsVisible = index == 2;
             ActionsSales.IsVisible = index == 0;
             ActionsMythic.IsVisible = index == 1;
             ActionsPasses.IsVisible = index == 2;
             ActionsCdn.IsVisible = index == 3;
+            ActionsHextech.IsVisible = index == 4;
 
             PanelSales.IsVisible = index == 0;
             PanelMythic.IsVisible = index == 1;
             PanelPasses.IsVisible = index == 2;
             PanelCdn.IsVisible = index == 3;
+            HextechChests.IsVisible = index == 4;
+            UpdateHextechPaginationVisibility();
             UpdateApiStates();
         }
+
+        private async void FetchHextech_Click(object sender, RoutedEventArgs e)
+        {
+            if (HextechChests.IsFetching)
+            {
+                HextechChests.CancelFetch();
+                return;
+            }
+
+            var fetch = HextechChests.FetchAsync();
+            UpdateHextechFetchAction();
+            try
+            {
+                await fetch;
+            }
+            finally
+            {
+                UpdateHextechFetchAction();
+            }
+        }
+
+        private void UpdateHextechFetchAction()
+        {
+            bool fetching = HextechChests.IsFetching;
+            HextechFetchIcon.Kind = fetching ? MaterialIconKind.Close : MaterialIconKind.Refresh;
+            HextechFetchTitle.Text = fetching ? "Cancel Fetch" : "Fetch Chest";
+            HextechFetchSubtitle.Text = fetching ? "Loading chest data" : "Get drop odds";
+        }
+
+        private void UpdateHextechPaginationVisibility() =>
+            HextechPaginationBar.IsVisible = _activeApiTab == 4 && HextechChests.Pagination.TotalPages > 1;
+
+        private Task RefreshHextechCacheAsync() =>
+            HextechChests.RefreshCacheAsync(AppSettings?.ApiSettings?.OfflineCachePersistence != false, _activeApiTab == 4);
+
+        private void HextechPrevPage_Click(object sender, RoutedEventArgs e) => HextechChests.ChangePage(next: false);
+        private void HextechNextPage_Click(object sender, RoutedEventArgs e) => HextechChests.ChangePage(next: true);
 
         private async void CdnSync_Click(object sender, RoutedEventArgs e)
         {
@@ -1341,6 +1392,11 @@ namespace AssetsManager.Views.Controls.Monitor
         private void TabMythic_Click(object sender, RoutedEventArgs e) => SelectApiTab(1);
         private void TabPasses_Click(object sender, RoutedEventArgs e) => SelectApiTab(2);
         private void TabCdn_Click(object sender, RoutedEventArgs e) => SelectApiTab(3);
+        private async void TabHextech_Click(object sender, RoutedEventArgs e)
+        {
+            SelectApiTab(4);
+            await RefreshHextechCacheAsync();
+        }
 
         private async void LoadCachedSales_Click(object sender, RoutedEventArgs e)
         {

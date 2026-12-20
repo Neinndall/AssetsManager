@@ -14,6 +14,7 @@ using Avalonia.VisualTree;
 using AssetsManager.Services.Core;
 using AssetsManager.Services.Explorer;
 using AssetsManager.Services.Explorer.Tree;
+using AssetsManager.Services.Parsers;
 using AssetsManager.Utils;
 using AssetsManager.Views.Models.Explorer;
 
@@ -282,7 +283,8 @@ namespace AssetsManager.Views.Controls.Explorer
 
         private async void ExportPreviewImage_Click(object sender, RoutedEventArgs e)
         {
-            if (PreviewImage.Source is not Bitmap bmp || ExplorerPreviewService?.VisibleImageNode is not { } node) return;
+            var source = PreviewImage.Source;
+            if (source is not (Bitmap or SvgPreviewImage) || ExplorerPreviewService?.VisibleImageNode is not { } node) return;
             var top = TopLevel.GetTopLevel(this);
             if (top?.StorageProvider == null) return;
 
@@ -299,7 +301,8 @@ namespace AssetsManager.Views.Controls.Explorer
 
                 if (file != null)
                 {
-                    await ImageExportUtils.SaveBitmapAsPngAsync(bmp, file.Path.LocalPath);
+                    using var rasterizedSvg = source is SvgPreviewImage svg ? await Task.Run(() => svg.ToBitmap()) : null;
+                    await ImageExportUtils.SaveBitmapAsPngAsync(rasterizedSvg ?? (Bitmap)source, file.Path.LocalPath);
                     LogService?.LogInteractiveSuccess($"Saved preview image: {System.IO.Path.GetFileName(file.Path.LocalPath)}", file.Path.LocalPath, System.IO.Path.GetFileName(file.Path.LocalPath));
                 }
             }

@@ -1,0 +1,120 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Net;
+using System.Net.Http;
+using System.Text;
+using System.Text.Json;
+using System.Threading;
+using System.Threading.Tasks;
+using AssetsManager.Services.Monitor;
+using Xunit;
+
+namespace AssetsManager.Tests.xUnit.Services.Monitor
+{
+    public sealed class HextechChestLoaderTests
+    {
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public async Task FetchReusesQueriesAndKeepsNamedRewardsAndBranchOdds(bool useRecipeFallback)
+        {
+            using var handler = new LootHandler(useRecipeFallback);
+            using var client = new HttpClient(handler) { BaseAddress = new Uri("https://127.0.0.1:2999") };
+            var artwork = new Dictionary<string, HextechChestLoader.RewardArtwork>
+            {
+                ["CHAMPION_SKIN_202005"] = new("kLegendary", "splash.jpg", "Dark Cosmic Jhin"),
+                ["WARD_SKIN_32"] = new("kNoRarity", "ward.png", "Ward")
+            };
+
+            var chest = await HextechChestLoader.FetchHextechChestAsync(client, "LIVE", "live", artwork, CancellationToken.None);
+
+            Assert.Equal(useRecipeFallback ? 4 : 2, handler.Requests.Count);
+            Assert.Equal(0, chest.UnavailableQueries);
+            Assert.True(chest.HasPityRules);
+            Assert.Equal(0.0004m, chest.Groups[1].Children[0].DropRate);
+            Assert.Equal("Skin shards & Ultimate skins", chest.Groups[0].Children[0].DisplayName);
+            var main = chest.GetRewards(chest.Groups[0]);
+            Assert.Contains(main, reward => reward is
+                { Kind: "Skin shard", Rarity: "Legendary", ArtworkPath: "splash.jpg", Name: "Dark Cosmic Jhin", LocalizedName: "Jhin oscuridad cósmica" });
+            Assert.Contains(main, reward => reward is { Kind: "Ward skin shard", Rarity: null, ArtworkPath: "ward.png" });
+            Assert.Equal("Orange Essence", Assert.Single(chest.GetRewards(chest.Groups[1])).Name);
+            Assert.Equal(3, chest.GetRewards(null).Length);
+        }
+
+        [Fact]
+        public async Task SnapshotKeepsTheLastCompleteResultForTheMatchingInstallation()
+        {
+            string directory = Path.Combine(Path.GetTempPath(), $"assetsmanager-hextech-{Guid.NewGuid():N}");
+            using var handler = new LootHandler(useRecipeFallback: false);
+            using var client = new HttpClient(handler) { BaseAddress = new Uri("https://127.0.0.1:2999") };
+            var chest = await HextechChestLoader.FetchHextechChestAsync(client, "LIVE", "live", new Dictionary<string, HextechChestLoader.RewardArtwork>(), CancellationToken.None);
+            try
+            {
+                await HextechChestLoader.WriteSnapshotAsync(directory, chest, CancellationToken.None);
+                await HextechChestLoader.WriteSnapshotAsync(directory, chest with
+                {
+                    UnavailableQueries = 1,
+                    FetchedAt = chest.FetchedAt.AddHours(1)
+                }, CancellationToken.None);
+                await HextechChestLoader.WriteSnapshotAsync(directory, chest with { ClientTarget = "PBE", InstallDirectory = "pbe" }, CancellationToken.None);
+
+                var live = await HextechChestLoader.ReadSnapshotAsync(directory, "LIVE", "live", CancellationToken.None);
+                var pbe = await HextechChestLoader.ReadSnapshotAsync(directory, "PBE", "pbe", CancellationToken.None);
+                Assert.NotNull(live);
+                Assert.NotNull(pbe);
+                Assert.Equal(chest.FetchedAt, live.FetchedAt);
+                Assert.Equal(chest.GetRewards(null), live.GetRewards(null));
+                Assert.Equal("PBE", pbe.ClientTarget);
+                Assert.Null(await HextechChestLoader.ReadSnapshotAsync(directory, "LIVE", "other", CancellationToken.None));
+                Assert.Equal(2, Directory.GetFiles(directory).Length);
+            }
+            finally
+            {
+                if (Directory.Exists(directory)) Directory.Delete(directory, recursive: true);
+            }
+        }
+
+        private sealed class LootHandler(bool useRecipeFallback) : HttpMessageHandler
+        {
+            public List<string> Requests { get; } = new();
+
+            protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+            {
+                string path = request.RequestUri.AbsolutePath;
+                Requests.Add(path);
+                switch (path)
+                {
+                    case "/lol-loot/v1/loot-odds/CHEST_generic_OPEN" when useRecipeFallback:
+                        return new HttpResponseMessage(HttpStatusCode.NotFound);
+                    case "/lol-loot/v1/recipes/initial-item/CHEST_generic":
+                        return Json(HttpStatusCode.OK, """[{"recipeName":"CHEST_new_OPEN"}]""");
+                    case "/lol-loot/v1/loot-odds/CHEST_generic_OPEN":
+                    case "/lol-loot/v1/loot-odds/CHEST_new_OPEN":
+                        return Json(HttpStatusCode.OK, """
+                            {"guaranteedToContain":[
+                                {"label":"Fragmento de aspecto","dropRate":0.5,"query":"type == SKIN","lootId":"LOOTTABLE_chest_generic_1"},
+                                {"label":"Repeated query","dropRate":0.25,"query":"type == SKIN"}],
+                             "chanceToContain":[{"label":"Essence","dropRate":0.0004,"query":"lootName == 'CURRENCY_cosmetic'"}],
+                             "hasPityRules":true}
+                            """);
+                    case "/lol-loot/v1/loot-odds/evaluateQuery":
+                        Assert.Equal(HttpMethod.Put, request.Method);
+                        using (var payload = JsonDocument.Parse(await request.Content.ReadAsStringAsync(cancellationToken)))
+                            Assert.Equal("type == SKIN", payload.RootElement.GetProperty("query").GetString());
+                        return Json(HttpStatusCode.Created, """
+                            [{"lootName":"CHAMPION_SKIN_RENTAL_202005","localizedName":"Jhin oscuridad cósmica"},
+                             {"lootName":"WARD_SKIN_RENTAL_32","localizedName":"Ward"}]
+                            """);
+                    default:
+                        throw new InvalidOperationException(path);
+                }
+            }
+
+            private static HttpResponseMessage Json(HttpStatusCode status, string body) => new(status)
+            {
+                Content = new StringContent(body, Encoding.UTF8, "application/json")
+            };
+        }
+    }
+}

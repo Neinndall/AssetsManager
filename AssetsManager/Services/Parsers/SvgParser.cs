@@ -24,10 +24,23 @@ namespace AssetsManager.Services.Parsers
 
         public Bitmap LoadSvg(byte[] data, int maxDimension = 0)
         {
+            using var svg = new SKSvg();
+            var picture = ReadPicture(svg, data);
+            return picture == null ? null : Rasterize(picture, maxDimension);
+        }
+
+        internal SvgPreviewImage LoadSvgPreview(byte[] data)
+        {
+            using var svg = new SKSvg();
+            var picture = ReadPicture(svg, data);
+            return picture == null ? null : new SvgPreviewImage(picture);
+        }
+
+        private static SKPicture ReadPicture(SKSvg svg, byte[] data)
+        {
             if (data == null || data.Length == 0) return null;
 
             using var stream = new MemoryStream(data, writable: false);
-            using var svg = new SKSvg();
             SKPicture picture;
             try
             {
@@ -45,8 +58,15 @@ namespace AssetsManager.Services.Parsers
                 bounds.Width <= 0 || bounds.Height <= 0)
                 return null;
 
+            return picture;
+        }
+
+        internal static Bitmap Rasterize(SKPicture picture, int maxDimension = 0)
+        {
+            var bounds = picture.CullRect;
             int limit = maxDimension > 0 ? Math.Min(maxDimension, MaxBitmapDimension) : MaxBitmapDimension;
-            float scale = Math.Min(1f, limit / Math.Max(bounds.Width, bounds.Height));
+            float scale = limit / Math.Max(bounds.Width, bounds.Height);
+            if (maxDimension <= 0) scale = Math.Min(1f, scale);
             int width = Math.Clamp((int)MathF.Ceiling(bounds.Width * scale), 1, limit);
             int height = Math.Clamp((int)MathF.Ceiling(bounds.Height * scale), 1, limit);
             var info = new SKImageInfo(width, height, SKColorType.Bgra8888, SKAlphaType.Premul);

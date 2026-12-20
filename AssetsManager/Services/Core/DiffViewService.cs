@@ -7,7 +7,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Threading.Tasks;
 using Avalonia.Controls;
-using Avalonia.Media.Imaging;
+using Avalonia.Media;
 using Avalonia.Threading;
 using Microsoft.Extensions.DependencyInjection;
 using AssetsManager.Services.Audio;
@@ -196,8 +196,8 @@ namespace AssetsManager.Services.Core
                         _logService.LogWarning($"'{fileName}' is an encrypted Riot .tex texture and cannot be decoded.");
                     }
 
-                    Bitmap oldBmp = await DecodeDiffImageAsync(oldBytes, ext, $"OLD:{diff.Path}");
-                    Bitmap newBmp = await DecodeDiffImageAsync(newBytes, ext, $"NEW:{diff.Path}");
+                    IImage oldImage = await DecodeDiffImageAsync(oldBytes, ext, $"OLD:{diff.Path}");
+                    IImage newImage = await DecodeDiffImageAsync(newBytes, ext, $"NEW:{diff.Path}");
 
                     if (oldBytes == null && diff.Type != ChunkDiffType.New)
                         _logService.LogWarning($"Image diff OLD bytes unavailable for '{diff.Path}' (WAD: {diff.SourceWadFile}).");
@@ -208,7 +208,7 @@ namespace AssetsManager.Services.Core
                     var imgWin = await Dispatcher.UIThread.InvokeAsync(() =>
                     {
                         var win = _serviceProvider.GetRequiredService<ImageDiffWindow>();
-                        win.Initialize(fileName, oldBmp, newBmp);
+                        win.Initialize(fileName, oldImage, newImage);
                         return win;
                     });
                     await loading.CompleteAndCloseAsync();
@@ -300,7 +300,7 @@ namespace AssetsManager.Services.Core
 
                 if (isImageBatch)
                 {
-                    var preparedImages = new List<(string title, Bitmap oldBmp, Bitmap newBmp)>(diffs.Count);
+                    var preparedImages = new List<(string title, IImage oldImage, IImage newImage)>(diffs.Count);
                     for (int i = 0; i < diffs.Count; i++)
                     {
                         var diff = diffs[i];
@@ -317,10 +317,10 @@ namespace AssetsManager.Services.Core
                             ? await _wadContentProvider.GetDiffSideBytesAsync(diff, newPbePath, isOld: false)
                             : null;
 
-                        Bitmap oldBmp = await DecodeDiffImageAsync(oldBytes, ext, $"OLD:{diff.Path}");
-                        Bitmap newBmp = await DecodeDiffImageAsync(newBytes, ext, $"NEW:{diff.Path}");
+                        IImage oldImage = await DecodeDiffImageAsync(oldBytes, ext, $"OLD:{diff.Path}");
+                        IImage newImage = await DecodeDiffImageAsync(newBytes, ext, $"NEW:{diff.Path}");
 
-                        preparedImages.Add((title, oldBmp, newBmp));
+                        preparedImages.Add((title, oldImage, newImage));
                     }
 
                     var imgWin = await Dispatcher.UIThread.InvokeAsync(() =>
@@ -422,14 +422,14 @@ namespace AssetsManager.Services.Core
                 if (SupportedFileTypes.IsImage(target))
                 {
                     loading.Update("Decoding textures...", 55);
-                    Bitmap oldBmp = await LoadLocalDiffImageAsync(oldFilePath);
-                    Bitmap newBmp = await LoadLocalDiffImageAsync(newFilePath);
+                    IImage oldImage = await LoadLocalDiffImageAsync(oldFilePath);
+                    IImage newImage = await LoadLocalDiffImageAsync(newFilePath);
 
                     loading.Update("Preparing image comparison...", 85);
                     var imgWin = await Dispatcher.UIThread.InvokeAsync(() =>
                     {
                         var win = _serviceProvider.GetRequiredService<ImageDiffWindow>();
-                        win.Initialize(fileName, oldBmp, newBmp);
+                        win.Initialize(fileName, oldImage, newImage);
                         return win;
                     });
                     await loading.CompleteAndCloseAsync();
@@ -470,26 +470,26 @@ namespace AssetsManager.Services.Core
             }
         }
 
-        private async Task<Bitmap> DecodeDiffImageAsync(byte[] data, string extension, string source)
+        private async Task<IImage> DecodeDiffImageAsync(byte[] data, string extension, string source)
         {
             if (data == null) return null;
 
-            return await Task.Run(() =>
+            return await Task.Run<IImage>(() =>
             {
                 if (SupportedFileTypes.VectorImages.Contains(extension))
-                    return _svgParser.LoadSvg(data);
+                    return _svgParser.LoadSvgPreview(data);
 
                 using var stream = new MemoryStream(data);
                 return TextureUtils.LoadViewerTexture(stream, extension, _logService, source);
             });
         }
 
-        private async Task<Bitmap> LoadLocalDiffImageAsync(string path)
+        private async Task<IImage> LoadLocalDiffImageAsync(string path)
         {
             if (!File.Exists(path)) return null;
 
-            return await Task.Run(() => SupportedFileTypes.VectorImages.Contains(Path.GetExtension(path))
-                ? _svgParser.LoadSvg(File.ReadAllBytes(path))
+            return await Task.Run<IImage>(() => SupportedFileTypes.VectorImages.Contains(Path.GetExtension(path))
+                ? _svgParser.LoadSvgPreview(File.ReadAllBytes(path))
                 : TextureUtils.LoadTextureFromFile(path));
         }
 
