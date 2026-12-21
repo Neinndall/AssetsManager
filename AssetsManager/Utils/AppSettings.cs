@@ -437,6 +437,7 @@ namespace AssetsManager.Utils
                 NewsUpdateFrequency = 30,
                 LolPbeDirectory = null,
                 LolLiveDirectory = null,
+                TftPbeDirectory = null,
                 DefaultExtractedSelectDirectory = null,
                 CustomGroundLogoPath = null,
                 GroundLogoScale = 1.0,
@@ -502,6 +503,7 @@ namespace AssetsManager.Utils
             ReportGeneration = defaultSettings.ReportGeneration;
             LolPbeDirectory = defaultSettings.LolPbeDirectory;
             LolLiveDirectory = defaultSettings.LolLiveDirectory;
+            TftPbeDirectory = defaultSettings.TftPbeDirectory;
             DefaultExtractedSelectDirectory = defaultSettings.DefaultExtractedSelectDirectory;
             CustomGroundLogoPath = defaultSettings.CustomGroundLogoPath;
             GroundLogoScale = defaultSettings.GroundLogoScale;
