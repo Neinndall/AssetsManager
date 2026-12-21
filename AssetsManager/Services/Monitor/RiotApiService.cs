@@ -10,6 +10,7 @@ using System.Threading.Tasks;
 using System.IO.Compression;
 using System.Text.RegularExpressions;
 using LeagueToolkit.Core.Wad;
+using LeagueToolkit.Hashing;
 using AssetsManager.Utils;
 using AssetsManager.Services.Core;
 using AssetsManager.Services.Explorer;
@@ -289,7 +290,10 @@ namespace AssetsManager.Services.Monitor
                 _ => Path.Combine(_directoriesCreator.ApiCachePath, subFolder ?? "mythic")
             };
 
-            return await ExtractFromWadsAsync(GetIconWadPath(iconPath), targetDir, Path.GetFileName(iconPath));
+            // Different chromas reuse the same preview filename in separate skin folders.
+            string virtualPath = PathUtils.NormalizePath(GetIconWadPath(iconPath));
+            string cacheName = $"{XxHash64Ext.Hash(virtualPath):x16}{Path.GetExtension(virtualPath)}";
+            return await ExtractFromWadsAsync(virtualPath, targetDir, cacheName);
         }
 
         public RiotApiService(

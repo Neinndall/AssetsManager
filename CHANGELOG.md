@@ -21,6 +21,7 @@ Changes
   - Smart Export / Audio, video, textures, SVG and data now default to Original. Existing format choices are preserved.
 
 Bug Fixes
+  - API Center / Mythic Shop and Sales Catalog now show the correct artwork when different chromas share an image filename.
   - API Center / Hextech rewards now show missing icons such as the Hextech Key, including in saved results.
   - Image Comparison / Large SVG exports show the reduced resolution before saving to prevent excessive memory use.
   - API Center / Closing the panel while it loads no longer restarts client polling.

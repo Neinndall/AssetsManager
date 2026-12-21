@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 using AssetsManager.Tests.xUnit.Infrastructure;
 using AssetsManager.Utils;
 using AssetsManager.Services.Monitor;
+using AssetsManager.Services.Explorer;
 using AssetsManager.Views.Models.Monitor;
 using Xunit;
 
@@ -133,6 +134,38 @@ public sealed class RiotApiServiceTests
         Assert.Equal(expectedPath, service.ResolveMetadataAssetPath("Arcana Karthus "));
         Assert.Equal(expectedPath, service.ResolveMetadataAssetPath("Unmatched Store Name", skinId: 30035));
         Assert.Equal("Arcana Karthus", PathUtils.CleanRiotName(" Arcana Karthus "));
+    }
+
+    [Theory]
+    [InlineData("mythic")]
+    [InlineData("sales")]
+    public async Task CachedPreviewsDistinguishSkinFoldersWithTheSameFilename(string folder)
+    {
+        using var bridge = new AssetsManagerTestBridge();
+        string plugin = bridge.CreateDirectory(Path.Combine("Plugins", "rcp-be-lol-game-data"));
+        const string filename = "ChromaPreview.ChromaAssetMigration.png";
+        const string first = "/lol-game-data/assets/ASSETS/Characters/Mordekaiser/Skins/Skin41/" + filename;
+        const string second = "/lol-game-data/assets/ASSETS/Characters/Sivir/Skins/Skin26/" + filename;
+        string wad = bridge.BakeWad(plugin, "global.wad",
+            (PathUtils.NormalizeRiotIconPath(first), "Nomad"),
+            (PathUtils.NormalizeRiotIconPath(second), "Merc"));
+        string cache = Directory.CreateDirectory(Path.Combine(bridge.Directories.ApiCachePath, folder)).FullName;
+        File.WriteAllText(Path.Combine(cache, filename), "stale preview");
+
+        var settings = new AppSettings { LolLiveDirectory = bridge.RootPath, LolPbeDirectory = bridge.RootPath };
+        using var lcu = new LcuConnection(settings);
+        var provider = new WadContentProvider(bridge.LogService, null, bridge.Directories, null);
+        var service = new RiotApiService(settings, null, bridge.LogService, bridge.Directories, provider, lcu);
+        string a = await service.ExtractMythicIconAsync(first, folder);
+        string b = await service.ExtractMythicIconAsync(second, folder);
+        Assert.NotEqual(a, b);
+        Assert.Equal(".png", Path.GetExtension(a));
+        Assert.Equal("Nomad", File.ReadAllText(a));
+        Assert.Equal("Merc", File.ReadAllText(b));
+
+        File.Delete(wad);
+        Assert.Equal(a, await service.ExtractMythicIconAsync(first.ToUpperInvariant(), folder));
+        Assert.Equal(b, await service.ExtractMythicIconAsync(second, folder));
     }
 
     [Fact]
