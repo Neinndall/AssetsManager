@@ -52,12 +52,7 @@ namespace AssetsManager.Services.Downloads
 
         #region Public Interface (Save, Extract, Extract New Assets)
 
-        /// <summary>
-        /// Auto-extract after a comparison. The only flow driven by the user Settings:
-        /// textures use ImageExportFormat, data uses DataExportFormat. Audio is always
-        /// exported raw (banks .bnk/.wpk and standalone .wem), because AudioExportFormat
-        /// only applies to the Explorer Save flow.
-        /// </summary>
+        /// <summary>Only standalone WEM files are eligible for automatic audio conversion.</summary>
         public async Task<List<ExtractResultItem>> ExtractNewFilesFromComparisonAsync(
             List<SerializableChunkDiff> allDiffs,
             string newLolPath,
@@ -72,15 +67,10 @@ namespace AssetsManager.Services.Downloads
                 return new List<ExtractResultItem>();
             }
 
-            var settingsFormats = new ExportFormats(
-                WadExportMode.Original,
-                _appSettings.AudioExportFormat,
-                _appSettings.ImageExportFormat,
-                _appSettings.DataExportFormat);
-
+            var settingsFormats = ExportFormats.AutoExtract(_appSettings);
             return await ExtractDiffsCoreAsync(
                 newDiffs, null, newLolPath, cancellationToken,
-                diff => GetModeFromSettings(diff),
+                diff => GetComparisonMode(diff, settingsFormats, automatic: true),
                 settingsFormats);
         }
 
@@ -103,10 +93,7 @@ namespace AssetsManager.Services.Downloads
                 RawFormats);
         }
 
-        /// <summary>
-        /// Manual "Save (Smart)" action: converts to PNG/JSON/audio (same as Explorer Save).
-        /// Audio banks (.bnk/.wpk) are always exported raw, exactly like in the Explorer flow.
-        /// </summary>
+        /// <summary>Manual exports share Explorer preferences and keep comparison banks intact.</summary>
         public async Task<List<ExtractResultItem>> ExtractSmartAsync(
             List<SerializableChunkDiff> diffs,
             string oldLolPath,
@@ -119,32 +106,29 @@ namespace AssetsManager.Services.Downloads
                 return new List<ExtractResultItem>();
             }
 
+            var formats = ExportFormats.ExplorerSmart(_appSettings);
             return await ExtractDiffsCoreAsync(
                 diffs, oldLolPath, newLolPath, cancellationToken,
-                diff => GetModeForSmartExport(diff),
-                ExportFormats.ExplorerSmart(_appSettings.AudioExportFormat, _appSettings.VideoExportFormat));
+                diff => GetComparisonMode(diff, formats, automatic: false), formats);
         }
 
-        public WadExportMode GetModeFromSettings(SerializableChunkDiff diff)
+        public WadExportMode GetModeFromSettings(SerializableChunkDiff diff) =>
+            GetComparisonMode(diff, ExportFormats.AutoExtract(_appSettings), automatic: true);
+
+        private static WadExportMode GetComparisonMode(SerializableChunkDiff diff, ExportFormats formats, bool automatic)
         {
-            if (SupportedFileTypes.IsAudioBank(diff.FileName))
-                return WadExportMode.Original;
-
-            if (SupportedFileTypes.IsImage(diff.FileName))
-                return _appSettings.ImageExportFormat == ImageExportFormat.Original ? WadExportMode.Original : WadExportMode.Smart;
-
-            if (SupportedFileTypes.IsText(diff.FileName))
-                return _appSettings.DataExportFormat == DataExportFormat.Original ? WadExportMode.Original : WadExportMode.Smart;
-
-            return WadExportMode.Original;
-        }
-
-        private WadExportMode GetModeForSmartExport(SerializableChunkDiff diff)
-        {
-            if (SupportedFileTypes.IsAudioBank(diff.FileName))
-                return WadExportMode.Original;
-
-            return WadExportMode.Smart;
+            bool convert = PathUtils.GetNormalizedExtension(diff.FileName) switch
+            {
+                ".wem" => formats.AudioMode == WadExportMode.Smart,
+                ".ogg" or ".mp3" or ".wav" or ".flac" => !automatic && formats.AudioMode == WadExportMode.Smart,
+                ".webm" => formats.Video == VideoExportFormat.Mp4,
+                ".svg" => formats.Svg == SvgExportFormat.Png,
+                ".tex" or ".dds" => formats.Image != ImageExportFormat.Original,
+                ".bin" or ".stringtable" or ".css" or ".troybin" or ".inibin" or ".preload"
+                    or ".luabin64" or ".js" => formats.Data != DataExportFormat.Original,
+                _ => false
+            };
+            return convert ? WadExportMode.Smart : WadExportMode.Original;
         }
 
         /// <summary>
@@ -335,7 +319,8 @@ namespace AssetsManager.Services.Downloads
                 return;
             }
 
-            int totalFiles = await _assetExportService.CalculateTotalSmartAsync(nodes, rootNodes, currentRootPath, cancellationToken);
+            var formats = ExportFormats.ExplorerSmart(_appSettings);
+            int totalFiles = await _assetExportService.CalculateTotalSmartAsync(nodes, rootNodes, currentRootPath, cancellationToken, formats.AudioMode);
             SavingStarted?.Invoke(totalFiles);
 
             _logService.Log($"Starting save of {nodes.Count} selected items.");
@@ -353,7 +338,7 @@ namespace AssetsManager.Services.Downloads
                         SavingProgressChanged?.Invoke(processed, total, currentFile);
                     },
                     onFileSavedCallback,
-                    ExportFormats.ExplorerSmart(_appSettings.AudioExportFormat, _appSettings.VideoExportFormat),
+                    formats,
                     preserveFolderStructure);
             }
             catch (OperationCanceledException)

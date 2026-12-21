@@ -1,17 +1,15 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:icons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+             xmlns:settings="clr-namespace:AssetsManager.Views.Settings"
              x:Class="AssetsManager.Views.Settings.AdvancedSettingsView">
 
   <StackPanel Spacing="16" HorizontalAlignment="Stretch">
 
     <!-- ASSET DISCOVERY -->
     <Border Classes="panel" Padding="20,16">
-      <StackPanel Spacing="12">
-        <StackPanel Orientation="Horizontal" Spacing="8">
-          <icons:MaterialIcon Kind="Radar" Width="16" Height="16" Foreground="#38BDF8" />
-          <TextBlock Text="ASSET DISCOVERY" Classes="section-title" VerticalAlignment="Center" />
-        </StackPanel>
+      <StackPanel Spacing="14">
+        <settings:SettingsSectionHeader Title="ASSET DISCOVERY" Icon="Radar" Accent="#38BDF8"
+                                        Description="Choose how often to look for new assets on Riot's CDN." />
 
         <Grid ColumnDefinitions="*,Auto">
           <StackPanel VerticalAlignment="Center" Spacing="2">
@@ -32,11 +30,9 @@
 
     <!-- PBE STATUS -->
     <Border Classes="panel" Padding="20,16">
-      <StackPanel Spacing="12">
-        <StackPanel Orientation="Horizontal" Spacing="8">
-          <icons:MaterialIcon Kind="LanPending" Width="16" Height="16" Foreground="#F59E0B" />
-          <TextBlock Text="PBE STATUS" Classes="section-title" VerticalAlignment="Center" />
-        </StackPanel>
+      <StackPanel Spacing="14">
+        <settings:SettingsSectionHeader Title="PBE STATUS" Icon="LanPending" Accent="#F59E0B"
+                                        Description="Choose how often to check the PBE servers for maintenance and downtime." />
 
         <Grid ColumnDefinitions="*,Auto">
           <StackPanel VerticalAlignment="Center" Spacing="2">
@@ -57,11 +53,9 @@
 
     <!-- RIOT NEWS -->
     <Border Classes="panel" Padding="20,16">
-      <StackPanel Spacing="12">
-        <StackPanel Orientation="Horizontal" Spacing="8">
-          <icons:MaterialIcon Kind="NewspaperVariantOutline" Width="16" Height="16" Foreground="#F43F5E" />
-          <TextBlock Text="RIOT NEWS" Classes="section-title" VerticalAlignment="Center" />
-        </StackPanel>
+      <StackPanel Spacing="14">
+        <settings:SettingsSectionHeader Title="RIOT NEWS" Icon="NewspaperVariantOutline" Accent="#F43F5E"
+                                        Description="Choose how often to check for new articles from Riot." />
 
         <Grid ColumnDefinitions="*,Auto">
           <StackPanel VerticalAlignment="Center" Spacing="2">
@@ -83,10 +77,8 @@
     <!-- API INTEGRATION -->
     <Border Classes="panel" Padding="20,16">
       <StackPanel Spacing="14">
-        <StackPanel Orientation="Horizontal" Spacing="8">
-          <icons:MaterialIcon Kind="Api" Width="16" Height="16" Foreground="#34D399" />
-          <TextBlock Text="API INTEGRATION" Classes="section-title" VerticalAlignment="Center" />
-        </StackPanel>
+        <settings:SettingsSectionHeader Title="API INTEGRATION" Icon="Api" Accent="#34D399"
+                                        Description="Select the game client and choose whether to load saved data offline." />
 
         <Grid ColumnDefinitions="*,Auto">
           <StackPanel VerticalAlignment="Center" Spacing="2">
@@ -110,11 +102,9 @@
 
     <!-- SYSTEM ARCHITECTURE -->
     <Border Classes="panel" Padding="20,16">
-      <StackPanel Spacing="12">
-        <StackPanel Orientation="Horizontal" Spacing="8">
-          <icons:MaterialIcon Kind="ApplicationCogOutline" Width="16" Height="16" Foreground="#818CF8" />
-          <TextBlock Text="SYSTEM ARCHITECTURE" Classes="section-title" VerticalAlignment="Center" />
-        </StackPanel>
+      <StackPanel Spacing="14">
+        <settings:SettingsSectionHeader Title="SYSTEM ARCHITECTURE" Icon="ApplicationCogOutline" Accent="#818CF8"
+                                        Description="Control how the app behaves when you minimize the window." />
 
         <Grid ColumnDefinitions="*,Auto">
           <StackPanel VerticalAlignment="Center" Spacing="2">

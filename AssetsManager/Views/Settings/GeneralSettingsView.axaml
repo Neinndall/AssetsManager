@@ -1,17 +1,15 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:icons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+             xmlns:settings="clr-namespace:AssetsManager.Views.Settings"
              x:Class="AssetsManager.Views.Settings.GeneralSettingsView">
 
   <StackPanel Spacing="16" HorizontalAlignment="Stretch">
 
     <!-- DATA SYNCHRONIZATION -->
     <Border Classes="panel" Padding="20,16">
-      <StackPanel Spacing="16">
-        <StackPanel Orientation="Horizontal" Spacing="8">
-          <icons:MaterialIcon Kind="DatabaseOutline" Width="16" Height="16" Foreground="#38BDF8" />
-          <TextBlock Text="DATA SYNCHRONIZATION" Classes="section-title" VerticalAlignment="Center" />
-        </StackPanel>
+      <StackPanel Spacing="14">
+        <settings:SettingsSectionHeader Title="DATA SYNCHRONIZATION" Icon="DatabaseOutline" Accent="#38BDF8"
+                                        Description="Choose how to update hashes and which asset changes to keep in history." />
 
         <Grid ColumnDefinitions="*,Auto">
           <StackPanel Grid.Column="0" VerticalAlignment="Center" Spacing="2">
@@ -45,11 +43,9 @@
 
     <!-- AUTOMATED MONITORING -->
     <Border Classes="panel" Padding="20,16">
-      <StackPanel Spacing="16">
-        <StackPanel Orientation="Horizontal" Spacing="8">
-          <icons:MaterialIcon Kind="Sync" Width="16" Height="16" Foreground="#38BDF8" />
-          <TextBlock Text="AUTOMATED MONITORING" Classes="section-title" VerticalAlignment="Center" />
-        </StackPanel>
+      <StackPanel Spacing="14">
+        <settings:SettingsSectionHeader Title="AUTOMATED MONITORING" Icon="Sync" Accent="#34D399"
+                                        Description="Check for app updates and track changes to local game files in the background." />
 
         <StackPanel Spacing="10">
           <Grid ColumnDefinitions="*,Auto">
@@ -82,11 +78,9 @@
 
     <!-- POST-COMPARISON ACTIONS -->
     <Border Classes="panel" Padding="20,16">
-      <StackPanel Spacing="16">
-        <StackPanel Orientation="Horizontal" Spacing="8">
-          <icons:MaterialIcon Kind="FlashOutline" Width="16" Height="16" Foreground="#38BDF8" />
-          <TextBlock Text="POST-COMPARISON ACTIONS" Classes="section-title" VerticalAlignment="Center" />
-        </StackPanel>
+      <StackPanel Spacing="14">
+        <settings:SettingsSectionHeader Title="POST-COMPARISON ACTIONS" Icon="FlashOutline" Accent="#F59E0B"
+                                        Description="After a comparison, extract new assets, generate a report or leave both actions off." />
 
         <StackPanel Spacing="10">
           <Grid ColumnDefinitions="*,Auto">
@@ -132,45 +126,98 @@
       </StackPanel>
     </Border>
 
-    <!-- PREFERRED PROTOCOLS -->
     <Border Classes="panel" Padding="20,16">
       <StackPanel Spacing="14">
-        <StackPanel Orientation="Horizontal" Spacing="8">
-          <icons:MaterialIcon Kind="FileExportOutline" Width="16" Height="16" Foreground="#38BDF8" />
-          <TextBlock Text="PREFERRED PROTOCOLS" Classes="section-title" VerticalAlignment="Center" />
-        </StackPanel>
+        <settings:SettingsSectionHeader Title="EXPLORER / SMART EXPORT" Icon="FileExportOutline" Accent="#38BDF8"
+                                        Description="Choose formats for manual Smart exports in Explorer and Comparator." />
 
         <Grid ColumnDefinitions="*,Auto">
-          <StackPanel VerticalAlignment="Center" Spacing="2">
+          <StackPanel VerticalAlignment="Center" Spacing="2" Margin="0,0,12,0">
             <TextBlock Text="Audio encoding target" FontWeight="SemiBold" FontSize="13" Foreground="#F1F5F9" />
-            <TextBlock Text="Format for audio in Explorer Save (Smart)" FontSize="11.5" Foreground="#64748B" />
+            <TextBlock Text="Original keeps audio files and sound banks intact." FontSize="11.5" Foreground="#64748B" TextWrapping="Wrap" />
           </StackPanel>
           <ComboBox Grid.Column="1" Width="130" ItemsSource="{Binding AudioFormatOptions}" SelectedItem="{Binding SelectedAudioFormat, Mode=TwoWay}" DisplayMemberBinding="{Binding Name}" />
         </Grid>
 
         <Grid ColumnDefinitions="*,Auto">
-          <StackPanel VerticalAlignment="Center" Spacing="2">
+          <StackPanel VerticalAlignment="Center" Spacing="2" Margin="0,0,12,0">
             <TextBlock Text="Video encoding target" FontWeight="SemiBold" FontSize="13" Foreground="#F1F5F9" />
-            <TextBlock Text="Format for video in Explorer Save (Smart) — MP4 does not preserve transparency" FontSize="11.5" Foreground="#64748B" />
+            <TextBlock Text="WebM videos. MP4 discards transparency." FontSize="11.5" Foreground="#64748B" TextWrapping="Wrap" />
           </StackPanel>
           <ComboBox Grid.Column="1" Width="130" ItemsSource="{Binding VideoFormatOptions}" SelectedItem="{Binding SelectedVideoFormat, Mode=TwoWay}" DisplayMemberBinding="{Binding Name}" />
         </Grid>
 
         <Grid ColumnDefinitions="*,Auto">
-          <StackPanel VerticalAlignment="Center" Spacing="2">
+          <StackPanel VerticalAlignment="Center" Spacing="2" Margin="0,0,12,0">
             <TextBlock Text="Texture export target" FontWeight="SemiBold" FontSize="13" Foreground="#F1F5F9" />
-            <TextBlock Text="Format for textures when auto-extracting new assets" FontSize="11.5" Foreground="#64748B" />
+            <TextBlock Text="TEX and DDS textures. JPEG discards transparency." FontSize="11.5" Foreground="#64748B" TextWrapping="Wrap" />
+          </StackPanel>
+          <ComboBox Grid.Column="1" Width="130" ItemsSource="{Binding ImageFormatOptions}" SelectedItem="{Binding SelectedSmartImageFormat, Mode=TwoWay}" DisplayMemberBinding="{Binding Name}" />
+        </Grid>
+
+        <Grid ColumnDefinitions="*,Auto">
+          <StackPanel VerticalAlignment="Center" Spacing="2" Margin="0,0,12,0">
+            <TextBlock Text="SVG export target" FontWeight="SemiBold" FontSize="13" Foreground="#F1F5F9" />
+            <TextBlock Text="Keep the vector or render a PNG up to 4096 px on the longest side." FontSize="11.5" Foreground="#64748B" TextWrapping="Wrap" />
+          </StackPanel>
+          <ComboBox Grid.Column="1" Width="130" ItemsSource="{Binding SvgFormatOptions}" SelectedItem="{Binding SelectedSmartSvgFormat, Mode=TwoWay}" DisplayMemberBinding="{Binding Name}" />
+        </Grid>
+
+        <Grid ColumnDefinitions="*,Auto">
+          <StackPanel VerticalAlignment="Center" Spacing="2" Margin="0,0,12,0">
+            <TextBlock Text="Data export target" FontWeight="SemiBold" FontSize="13" Foreground="#F1F5F9" />
+            <TextBlock Text="Convert supported game data to JSON and format JavaScript." FontSize="11.5" Foreground="#64748B" TextWrapping="Wrap" />
+          </StackPanel>
+          <ComboBox Grid.Column="1" Width="130" ItemsSource="{Binding DataFormatOptions}" SelectedItem="{Binding SelectedSmartDataFormat, Mode=TwoWay}" DisplayMemberBinding="{Binding Name}" />
+        </Grid>
+
+      </StackPanel>
+    </Border>
+
+    <Border Classes="panel" Padding="20,16">
+      <StackPanel Spacing="14">
+        <settings:SettingsSectionHeader Title="COMPARATOR / AUTO-EXTRACTION" Icon="DownloadOutline" Accent="#34D399"
+                                        Description="These formats apply only when Auto-extract new assets is enabled." />
+
+        <Grid ColumnDefinitions="*,Auto">
+          <StackPanel VerticalAlignment="Center" Spacing="2" Margin="0,0,12,0">
+            <TextBlock Text="Standalone WEM target" FontWeight="SemiBold" FontSize="13" Foreground="#F1F5F9" />
+            <TextBlock Text="BNK and WPK banks always stay in their original format." FontSize="11.5" Foreground="#64748B" TextWrapping="Wrap" />
+          </StackPanel>
+          <ComboBox Grid.Column="1" Width="130" ItemsSource="{Binding AudioFormatOptions}" SelectedItem="{Binding SelectedAutoWemFormat, Mode=TwoWay}" DisplayMemberBinding="{Binding Name}" />
+        </Grid>
+
+        <Grid ColumnDefinitions="*,Auto">
+          <StackPanel VerticalAlignment="Center" Spacing="2" Margin="0,0,12,0">
+            <TextBlock Text="Texture export target" FontWeight="SemiBold" FontSize="13" Foreground="#F1F5F9" />
+            <TextBlock Text="TEX and DDS textures. JPEG discards transparency." FontSize="11.5" Foreground="#64748B" TextWrapping="Wrap" />
           </StackPanel>
           <ComboBox Grid.Column="1" Width="130" ItemsSource="{Binding ImageFormatOptions}" SelectedItem="{Binding SelectedImageFormat, Mode=TwoWay}" DisplayMemberBinding="{Binding Name}" />
         </Grid>
 
         <Grid ColumnDefinitions="*,Auto">
-          <StackPanel VerticalAlignment="Center" Spacing="2">
+          <StackPanel VerticalAlignment="Center" Spacing="2" Margin="0,0,12,0">
+            <TextBlock Text="SVG export target" FontWeight="SemiBold" FontSize="13" Foreground="#F1F5F9" />
+            <TextBlock Text="Keep the vector or render a PNG up to 4096 px on the longest side." FontSize="11.5" Foreground="#64748B" TextWrapping="Wrap" />
+          </StackPanel>
+          <ComboBox Grid.Column="1" Width="130" ItemsSource="{Binding SvgFormatOptions}" SelectedItem="{Binding SelectedAutoSvgFormat, Mode=TwoWay}" DisplayMemberBinding="{Binding Name}" />
+        </Grid>
+
+        <Grid ColumnDefinitions="*,Auto">
+          <StackPanel VerticalAlignment="Center" Spacing="2" Margin="0,0,12,0">
             <TextBlock Text="Data export target" FontWeight="SemiBold" FontSize="13" Foreground="#F1F5F9" />
-            <TextBlock Text="Format for data when auto-extracting new assets" FontSize="11.5" Foreground="#64748B" />
+            <TextBlock Text="Convert supported game data to JSON and format JavaScript." FontSize="11.5" Foreground="#64748B" TextWrapping="Wrap" />
           </StackPanel>
           <ComboBox Grid.Column="1" Width="130" ItemsSource="{Binding DataFormatOptions}" SelectedItem="{Binding SelectedDataFormat, Mode=TwoWay}" DisplayMemberBinding="{Binding Name}" />
         </Grid>
+
+      </StackPanel>
+    </Border>
+
+    <Border Classes="panel" Padding="20,16">
+      <StackPanel Spacing="14">
+        <settings:SettingsSectionHeader Title="PREFERRED PROTOCOLS" Icon="FolderCogOutline" Accent="#A78BFA"
+                                        Description="Set the default client, folder, language and export layout." />
 
         <Grid ColumnDefinitions="*,Auto">
           <StackPanel VerticalAlignment="Center" Spacing="2">
@@ -199,7 +246,7 @@
         <Grid ColumnDefinitions="*,Auto">
           <StackPanel VerticalAlignment="Center" Spacing="2">
             <TextBlock Text="Preserve folder structure on export" FontWeight="SemiBold" FontSize="13" Foreground="#F1F5F9" />
-            <TextBlock Text="Keep original directory structure in Explorer and Comparator exports (disable for flat export)" FontSize="11.5" Foreground="#64748B" />
+            <TextBlock Text="Keep the folder hierarchy in Explorer and Comparator exports" FontSize="11.5" Foreground="#64748B" />
           </StackPanel>
           <ToggleSwitch Grid.Column="1" OnContent="" OffContent="" IsChecked="{Binding Settings.OrganizeExtractedAssets, Mode=TwoWay}" />
         </Grid>
@@ -209,10 +256,8 @@
     <!-- VIEWER / 3D STUDIO SETTINGS -->
     <Border Classes="panel" Padding="20,16">
       <StackPanel Spacing="14">
-        <StackPanel Orientation="Horizontal" Spacing="8">
-          <icons:MaterialIcon Kind="CubeOutline" Width="16" Height="16" Foreground="#818CF8" />
-          <TextBlock Text="3D STUDIO VIEWER SETTINGS" Classes="section-title" VerticalAlignment="Center" />
-        </StackPanel>
+        <settings:SettingsSectionHeader Title="3D STUDIO VIEWER SETTINGS" Icon="CubeOutline" Accent="#818CF8"
+                                        Description="Customize the scene, rendering quality and ground logo for 3D previews." />
 
         <Grid ColumnDefinitions="*,Auto">
           <StackPanel VerticalAlignment="Center" Spacing="2">

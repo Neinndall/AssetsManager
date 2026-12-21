@@ -1,6 +1,16 @@
 AssetsManager - League of Legends | v4.2.0.13
 
+New Features
+  - Settings / Explorer and Comparison Results share Smart Export preferences, separate from Comparator's Auto-extract new assets settings.
+  - Smart Export / Keep TEX and DDS textures or convert them to PNG or JPEG. Keep supported game data or convert it to JSON.
+  - SVG / Keep vector files or export transparent PNGs up to 4096 px on the longest side in Smart Export and Auto-extract.
+  - Comparator / Auto-extract can convert standalone WEM files to OGG, WAV, MP3 or FLAC while keeping BNK and WPK banks intact.
+
 Improvements
+  - Settings / All 14 sections in General, Default Paths and Advanced now have matching headers with icons and descriptions.
+  - Asset Explorer / Choose Original for audio to keep sound banks intact and count each bank once in export progress.
+  - Asset Explorer / Smart Export frees memory after each texture conversion.
+  - Comparison Results / Files kept in their source format now show Original even when exported with Smart.
   - API Center / Search Hextech Chest rewards faster.
   - API Center / All tabs follow the selected LIVE or PBE client after a restart without saving its local password.
   - Asset Explorer / SVG previews release memory when replaced or closed.
@@ -8,6 +18,7 @@ Improvements
 Changes
   - API Center / Local LIVE and PBE connections no longer require a bundled Riot certificate.
   - Asset Explorer / The Favorites panel is now hidden by default.
+  - Smart Export / Audio, video, textures, SVG and data now default to Original. Existing format choices are preserved.
 
 Bug Fixes
   - API Center / Hextech rewards now show missing icons such as the Hextech Key, including in saved results.

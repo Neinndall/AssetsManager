@@ -1,17 +1,16 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:icons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+             xmlns:settings="clr-namespace:AssetsManager.Views.Settings"
              x:Class="AssetsManager.Views.Settings.DefaultPathsSettingsView">
 
   <StackPanel Spacing="16" HorizontalAlignment="Stretch">
 
     <!-- GAME INSTALLATIONS -->
     <Border Classes="panel" Padding="20,16">
-      <StackPanel Spacing="18">
-        <StackPanel Orientation="Horizontal" Spacing="8">
-          <icons:MaterialIcon Kind="MonitorDashboard" Width="16" Height="16" Foreground="#38BDF8" />
-          <TextBlock Text="GAME INSTALLATIONS" Classes="section-title" VerticalAlignment="Center" />
-        </StackPanel>
+      <StackPanel Spacing="14">
+        <settings:SettingsSectionHeader Title="GAME INSTALLATIONS" Icon="MonitorDashboard" Accent="#38BDF8"
+                                        Description="Locate the League of Legends and Teamfight Tactics clients on this computer." />
 
         <!-- PBE -->
         <StackPanel Spacing="6">
@@ -57,11 +56,9 @@
 
     <!-- RESOURCES & OUTPUT -->
     <Border Classes="panel" Padding="20,16">
-      <StackPanel Spacing="18">
-        <StackPanel Orientation="Horizontal" Spacing="8">
-          <icons:MaterialIcon Kind="PaletteSwatchOutline" Width="16" Height="16" Foreground="#818CF8" />
-          <TextBlock Text="RESOURCES &amp; OUTPUT" Classes="section-title" VerticalAlignment="Center" />
-        </StackPanel>
+      <StackPanel Spacing="14">
+        <settings:SettingsSectionHeader Title="RESOURCES &amp; OUTPUT" Icon="PaletteSwatchOutline" Accent="#818CF8"
+                                        Description="Choose a ground logo for 3D Studio and a destination for manual exports." />
 
         <!-- Ground Logo -->
         <StackPanel Spacing="6">
