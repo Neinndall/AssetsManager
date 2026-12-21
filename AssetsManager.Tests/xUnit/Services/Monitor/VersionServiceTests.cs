@@ -1,3 +1,5 @@
+using System;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -10,6 +12,39 @@ namespace AssetsManager.Tests.xUnit.Services.Monitor
 {
     public sealed class VersionServiceTests
     {
+        [Theory]
+        [InlineData("tr-TR")]
+        [InlineData("es-ES")]
+        public async Task ManifestsSortNewestFirstRegardlessOfDateSeparator(string culture)
+        {
+            using var bridge = new AssetsManagerTestBridge();
+            var previous = CultureInfo.CurrentCulture;
+            try
+            {
+                CultureInfo.CurrentCulture = new CultureInfo(culture);
+                foreach (string category in new[] { "league-client", "lol-game-client", "tft-pbe" })
+                {
+                    Directory.CreateDirectory(Path.Combine(bridge.Directories.VersionsPath, category));
+                    foreach (int day in new[] { 8, 15 })
+                    {
+                        string path = Path.Combine(bridge.Directories.VersionsPath, category, $"17.1.{day:D2}.txt");
+                        File.WriteAllText(path, "manifest");
+                        File.SetCreationTime(path, new DateTime(2026, 12, day, 12, 0, 0));
+                    }
+                }
+
+                var service = new VersionService(bridge.LogService, null, bridge.Directories, null, null, null);
+                var model = new ManageVersions(service, bridge.LogService);
+                await model.LoadVersionFilesAsync();
+                foreach (var page in new[] { model.LeagueClientPaginator, model.LoLGameClientPaginator, model.TftPbePaginator })
+                    Assert.Equal("17.1.15.txt", page.PagedItems.First().FileName);
+            }
+            finally
+            {
+                CultureInfo.CurrentCulture = previous;
+            }
+        }
+
         [Fact]
         public async Task DeleteVersionFilesDeletesOnlyMatchingCategoryWhenFilenamesCollide()
         {

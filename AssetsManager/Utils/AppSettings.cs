@@ -138,8 +138,13 @@ namespace AssetsManager.Utils
             set => _hashesSizes = WrapDictionary(value);
         }
 
-        public AudioExportFormat AudioExportFormat { get; set; } = AudioExportFormat.Ogg;
+        public AudioExportFormat? AudioExportFormat { get; set; }
         public VideoExportFormat VideoExportFormat { get; set; } = VideoExportFormat.Original;
+        public ImageExportFormat SmartImageExportFormat { get; set; } = ImageExportFormat.Original;
+        public SvgExportFormat SmartSvgExportFormat { get; set; } = SvgExportFormat.Original;
+        public DataExportFormat SmartDataExportFormat { get; set; } = DataExportFormat.Original;
+        public SvgExportFormat AutoSvgExportFormat { get; set; } = SvgExportFormat.Original;
+        public AudioExportFormat? AutoWemExportFormat { get; set; }
         public ImageExportFormat ImageExportFormat { get; set; } = ImageExportFormat.Original;
         public DataExportFormat DataExportFormat { get; set; } = DataExportFormat.Original;
 
@@ -380,7 +385,6 @@ namespace AssetsManager.Utils
                 }
                 else
                 {
-                    settings.ApiSettings.Connection ??= new ConnectionInfo();
                     settings.ApiSettings.Token ??= new TokenInfo();
                 }
 
@@ -433,6 +437,7 @@ namespace AssetsManager.Utils
                 NewsUpdateFrequency = 30,
                 LolPbeDirectory = null,
                 LolLiveDirectory = null,
+                TftPbeDirectory = null,
                 DefaultExtractedSelectDirectory = null,
                 CustomGroundLogoPath = null,
                 GroundLogoScale = 1.0,
@@ -452,7 +457,7 @@ namespace AssetsManager.Utils
                     ViewMode = "Lit",
                     WireOverlay = false
                 },
-                AudioExportFormat = AudioExportFormat.Ogg,
+                AudioExportFormat = null,
                 VideoExportFormat = VideoExportFormat.Original,
                 ImageExportFormat = ImageExportFormat.Original,
                 DataExportFormat = DataExportFormat.Original,
@@ -471,7 +476,6 @@ namespace AssetsManager.Utils
                 DiscoveredManifestLocales = new SafeList<string>(),
                 ApiSettings = new ApiSettings
                 {
-                    Connection = new ConnectionInfo(),
                     Token = new TokenInfo(),
                     ClientTarget = ApiClientTarget.PBE,
                     OfflineCachePersistence = true
@@ -499,6 +503,7 @@ namespace AssetsManager.Utils
             ReportGeneration = defaultSettings.ReportGeneration;
             LolPbeDirectory = defaultSettings.LolPbeDirectory;
             LolLiveDirectory = defaultSettings.LolLiveDirectory;
+            TftPbeDirectory = defaultSettings.TftPbeDirectory;
             DefaultExtractedSelectDirectory = defaultSettings.DefaultExtractedSelectDirectory;
             CustomGroundLogoPath = defaultSettings.CustomGroundLogoPath;
             GroundLogoScale = defaultSettings.GroundLogoScale;
@@ -507,6 +512,11 @@ namespace AssetsManager.Utils
             Studio = defaultSettings.Studio;
             AudioExportFormat = defaultSettings.AudioExportFormat;
             VideoExportFormat = defaultSettings.VideoExportFormat;
+            SmartImageExportFormat = defaultSettings.SmartImageExportFormat;
+            SmartSvgExportFormat = defaultSettings.SmartSvgExportFormat;
+            SmartDataExportFormat = defaultSettings.SmartDataExportFormat;
+            AutoSvgExportFormat = defaultSettings.AutoSvgExportFormat;
+            AutoWemExportFormat = defaultSettings.AutoWemExportFormat;
             ImageExportFormat = defaultSettings.ImageExportFormat;
             DataExportFormat = defaultSettings.DataExportFormat;
             SaveJsonHistory = defaultSettings.SaveJsonHistory;

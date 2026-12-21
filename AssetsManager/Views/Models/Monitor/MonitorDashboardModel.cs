@@ -339,7 +339,7 @@ namespace AssetsManager.Views.Models.Monitor
             if (PbeStatusText == "Maintenance")
             {
                 GlobalStatusText = "System Alert";
-                GlobalStatusColor = new SolidColorBrush(Color.Parse("#F87171"));
+                GlobalStatusColor = PbeStatusColor;
                 GlobalStatusIconKind = MaterialIconKind.AlertCircleOutline;
                 return;
             }

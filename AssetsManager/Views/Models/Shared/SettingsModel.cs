@@ -27,12 +27,17 @@ namespace AssetsManager.Views.Models.Shared
         public List<string> AntiAliasingOptions { get; } = new() { "Off", "Fxaa", "Smaa" };
         public List<string> VfxQualityOptions { get; } = new() { "Very Low", "Low", "Medium", "High", "Very High" };
 
-        public List<FormatOption<AudioExportFormat>> AudioFormatOptions { get; } = new()
+        public List<FormatOption<AudioExportFormat?>> AudioFormatOptions { get; } =
+        [
+            new() { Name = "Original", Value = null },
+            .. Enum.GetValues<AudioExportFormat>().Select(format =>
+                new FormatOption<AudioExportFormat?> { Name = format.ToString().ToUpperInvariant(), Value = format })
+        ];
+
+        public List<FormatOption<SvgExportFormat>> SvgFormatOptions { get; } = new()
         {
-            new FormatOption<AudioExportFormat> { Name = "OGG", Value = AudioExportFormat.Ogg },
-            new FormatOption<AudioExportFormat> { Name = "WAV", Value = AudioExportFormat.Wav },
-            new FormatOption<AudioExportFormat> { Name = "MP3", Value = AudioExportFormat.Mp3 },
-            new FormatOption<AudioExportFormat> { Name = "FLAC", Value = AudioExportFormat.Flac }
+            new() { Name = "Original", Value = SvgExportFormat.Original },
+            new() { Name = "PNG", Value = SvgExportFormat.Png }
         };
 
         public List<FormatOption<VideoExportFormat>> VideoFormatOptions { get; } = new()
@@ -77,7 +82,7 @@ namespace AssetsManager.Views.Models.Shared
             .Select(l => new FormatOption<string> { Name = $"{l.Code} · {l.DisplayName}", Value = l.Code })
             .ToList();
 
-        public FormatOption<AudioExportFormat> SelectedAudioFormat
+        public FormatOption<AudioExportFormat?> SelectedAudioFormat
         {
             get => AudioFormatOptions.FirstOrDefault(o => o.Value == Settings?.AudioExportFormat) ?? AudioFormatOptions[0];
             set { if (Settings != null && value != null) { Settings.AudioExportFormat = value.Value; OnPropertyChanged(nameof(SelectedAudioFormat)); } }
@@ -87,6 +92,36 @@ namespace AssetsManager.Views.Models.Shared
         {
             get => VideoFormatOptions.FirstOrDefault(o => o.Value == Settings?.VideoExportFormat) ?? VideoFormatOptions[0];
             set { if (Settings != null && value != null) { Settings.VideoExportFormat = value.Value; OnPropertyChanged(nameof(SelectedVideoFormat)); } }
+        }
+
+        public FormatOption<ImageExportFormat> SelectedSmartImageFormat
+        {
+            get => ImageFormatOptions.FirstOrDefault(o => o.Value == Settings?.SmartImageExportFormat) ?? ImageFormatOptions[0];
+            set { if (Settings != null && value != null) { Settings.SmartImageExportFormat = value.Value; OnPropertyChanged(nameof(SelectedSmartImageFormat)); } }
+        }
+
+        public FormatOption<SvgExportFormat> SelectedSmartSvgFormat
+        {
+            get => SvgFormatOptions.FirstOrDefault(o => o.Value == Settings?.SmartSvgExportFormat) ?? SvgFormatOptions[0];
+            set { if (Settings != null && value != null) { Settings.SmartSvgExportFormat = value.Value; OnPropertyChanged(nameof(SelectedSmartSvgFormat)); } }
+        }
+
+        public FormatOption<DataExportFormat> SelectedSmartDataFormat
+        {
+            get => DataFormatOptions.FirstOrDefault(o => o.Value == Settings?.SmartDataExportFormat) ?? DataFormatOptions[0];
+            set { if (Settings != null && value != null) { Settings.SmartDataExportFormat = value.Value; OnPropertyChanged(nameof(SelectedSmartDataFormat)); } }
+        }
+
+        public FormatOption<SvgExportFormat> SelectedAutoSvgFormat
+        {
+            get => SvgFormatOptions.FirstOrDefault(o => o.Value == Settings?.AutoSvgExportFormat) ?? SvgFormatOptions[0];
+            set { if (Settings != null && value != null) { Settings.AutoSvgExportFormat = value.Value; OnPropertyChanged(nameof(SelectedAutoSvgFormat)); } }
+        }
+
+        public FormatOption<AudioExportFormat?> SelectedAutoWemFormat
+        {
+            get => AudioFormatOptions.FirstOrDefault(o => o.Value == Settings?.AutoWemExportFormat) ?? AudioFormatOptions[0];
+            set { if (Settings != null && value != null) { Settings.AutoWemExportFormat = value.Value; OnPropertyChanged(nameof(SelectedAutoWemFormat)); } }
         }
 
         public FormatOption<ImageExportFormat> SelectedImageFormat
@@ -142,6 +177,11 @@ namespace AssetsManager.Views.Models.Shared
             OnPropertyChanged(nameof(Settings));
             OnPropertyChanged(nameof(SelectedAudioFormat));
             OnPropertyChanged(nameof(SelectedVideoFormat));
+            OnPropertyChanged(nameof(SelectedSmartImageFormat));
+            OnPropertyChanged(nameof(SelectedSmartSvgFormat));
+            OnPropertyChanged(nameof(SelectedSmartDataFormat));
+            OnPropertyChanged(nameof(SelectedAutoSvgFormat));
+            OnPropertyChanged(nameof(SelectedAutoWemFormat));
             OnPropertyChanged(nameof(SelectedImageFormat));
             OnPropertyChanged(nameof(SelectedDataFormat));
             OnPropertyChanged(nameof(SelectedPreferredClient));

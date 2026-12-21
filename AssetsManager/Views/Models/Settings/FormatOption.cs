@@ -41,6 +41,12 @@ namespace AssetsManager.Views.Models.Settings
         Jpeg
     }
 
+    public enum SvgExportFormat
+    {
+        Original,
+        Png
+    }
+
     public enum DataExportFormat
     {
         Original,

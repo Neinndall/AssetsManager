@@ -46,6 +46,7 @@ namespace AssetsManager.Views.Controls.Monitor
         private bool _mythicLoadedFromCache;
         private bool _passesLoadedFromCache;
         private int _activeApiTab;
+        private int _loadVersion;
 
         public ApiModel ViewModel => _viewModel;
 
@@ -68,9 +69,9 @@ namespace AssetsManager.Views.Controls.Monitor
 
         private async void ApiControl_Loaded(object sender, RoutedEventArgs e)
         {
+            int version = ++_loadVersion;
             HextechChests.RiotApiService = RiotApiService;
             HextechChests.LogService = LogService;
-            await RefreshHextechCacheAsync();
             CdnCatalogControl.CatalogService = CatalogService;
             CdnCatalogControl.AssetDownloader = AssetDownloader;
             CdnCatalogControl.AppSettings = AppSettings;
@@ -89,20 +90,24 @@ namespace AssetsManager.Views.Controls.Monitor
                 AppSettings.ConfigurationSaved += OnConfigurationSaved;
             }
 
+            await RefreshHextechCacheAsync();
+            if (version != _loadVersion) return;
             UpdateAuthenticationStatus();
             if (RiotApiService != null)
             {
                 bool connected = await RiotApiService.ReadLockfileAsync(false);
+                if (version != _loadVersion) return;
                 UpdateConnectionStatus(connected);
                 if (connected) _lcuConnectionTimer.Start();
             }
 
             await EnsureCachedDataLoadedAsync();
-            UpdateApiStates();
+            if (version == _loadVersion) UpdateApiStates();
         }
 
         private void ApiControl_Unloaded(object sender, RoutedEventArgs e)
         {
+            ++_loadVersion;
             _lcuConnectionTimer.Stop();
             _lcuConnectionTimer.Tick -= LcuConnectionTimer_Tick;
             _viewModel.PropertyChanged -= ViewModel_PropertyChanged;
@@ -137,13 +142,17 @@ namespace AssetsManager.Views.Controls.Monitor
         {
             await Dispatcher.UIThread.InvokeAsync(async () =>
             {
+                if (!IsLoaded) return;
+                int version = _loadVersion;
                 await RefreshHextechCacheAsync();
+                if (version != _loadVersion) return;
                 UpdateAuthenticationStatus();
 
                 if (RiotApiService != null)
                 {
                     RiotApiService.InvalidateMetadata();
                     bool connected = await RiotApiService.ReadLockfileAsync(false);
+                    if (version != _loadVersion) return;
                     UpdateConnectionStatus(connected);
                     if (connected) _lcuConnectionTimer.Start();
                 }

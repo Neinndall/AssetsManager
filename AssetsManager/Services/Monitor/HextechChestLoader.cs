@@ -4,12 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Net;
 using System.Net.Http;
-using System.Net.Http.Headers;
 using System.Net.Http.Json;
-using System.Net.Security;
-using System.Security.Cryptography;
-using System.Security.Cryptography.X509Certificates;
-using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Threading;
@@ -21,17 +16,15 @@ using AssetsManager.Views.Models.Monitor;
 
 namespace AssetsManager.Services.Monitor
 {
-    internal sealed class HextechChestLoader(HttpClient httpClient, WadContentProvider wadContentProvider, LogService logService)
+    internal sealed class HextechChestLoader(WadContentProvider wadContentProvider, LogService logService)
     {
         private const string HextechChestLootId = "CHEST_generic";
         private const string HextechChestRecipe = "CHEST_generic_OPEN";
         private const string LootOddsPath = "/lol-loot/v1/loot-odds/";
-        private const string RiotRootCertificateUrl = "https://static.developer.riotgames.com/docs/lol/riotgames.pem";
         private static readonly Regex NamedRewardQuery = new(
             """\A\s*lootName\s*==\s*(?<quote>['"])(?<id>[a-zA-Z0-9_]+)\k<quote>\s*\z""",
             RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
         private static readonly JsonSerializerOptions SnapshotJsonOptions = new() { IgnoreReadOnlyProperties = true };
-        private string _riotRootCertificatePem;
 
         private sealed record ChestRecipe(string RecipeName);
         private sealed record ChestOdds(HextechDropBranch[] GuaranteedToContain, HextechDropBranch[] ChanceToContain, bool HasPityRules);
@@ -39,61 +32,11 @@ namespace AssetsManager.Services.Monitor
         private sealed record LootMatch(string LootName, string LocalizedName);
         internal sealed record RewardArtwork(string Rarity, string Path, string Name);
 
-        public async Task<HextechChestModel> LoadAsync(string directory, string clientTarget, CancellationToken cancellationToken)
+        public async Task<HextechChestModel> LoadAsync(
+            HttpClient client, string directory, string clientTarget, CancellationToken cancellationToken)
         {
-            if (string.IsNullOrWhiteSpace(directory))
-                throw new InvalidOperationException($"Configure the {clientTarget} installation in Settings.");
-
-            var lockfilePath = Path.Combine(directory, "lockfile");
-            if (!File.Exists(lockfilePath))
-                throw new InvalidOperationException($"Open the {clientTarget} client and sign in first.");
-
-            string[] connection;
-            using (var stream = new FileStream(lockfilePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
-            using (var reader = new StreamReader(stream))
-                connection = (await reader.ReadToEndAsync(cancellationToken)).Trim().Split(':', 5);
-
-            if (connection.Length != 5 || connection[4] != "https" ||
-                !int.TryParse(connection[2], out int port) || port is < 1 or > 65535 ||
-                string.IsNullOrEmpty(connection[3]))
-                throw new InvalidOperationException($"The {clientTarget} client connection is unavailable.");
-
-            _riotRootCertificatePem ??= await httpClient.GetStringAsync(RiotRootCertificateUrl, cancellationToken);
-            using var root = X509Certificate2.CreateFromPem(_riotRootCertificatePem);
-            using var client = CreateHextechClient(root, port, connection[3]);
             var artwork = await LoadHextechArtworkCatalogAsync(directory, cancellationToken);
             return await FetchHextechChestAsync(client, clientTarget, directory, artwork, cancellationToken);
-        }
-
-        private static HttpClient CreateHextechClient(X509Certificate2 root, int port, string password)
-        {
-            var handler = new HttpClientHandler
-            {
-                AllowAutoRedirect = false,
-                UseProxy = false,
-                UseCookies = false,
-                ServerCertificateCustomValidationCallback = (_, certificate, _, errors) =>
-                {
-                    if (certificate == null || (errors & ~SslPolicyErrors.RemoteCertificateChainErrors) != 0)
-                        return false;
-
-                    using var chain = new X509Chain();
-                    chain.ChainPolicy.TrustMode = X509ChainTrustMode.CustomRootTrust;
-                    chain.ChainPolicy.CustomTrustStore.Add(root);
-                    chain.ChainPolicy.ApplicationPolicy.Add(new Oid("1.3.6.1.5.5.7.3.1"));
-                    chain.ChainPolicy.DisableCertificateDownloads = true;
-                    chain.ChainPolicy.RevocationMode = X509RevocationMode.NoCheck;
-                    return chain.Build(certificate);
-                }
-            };
-            var client = new HttpClient(handler)
-            {
-                BaseAddress = new Uri($"https://127.0.0.1:{port}"),
-                Timeout = TimeSpan.FromSeconds(15)
-            };
-            client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(
-                "Basic", Convert.ToBase64String(Encoding.UTF8.GetBytes($"riot:{password}")));
-            return client;
         }
 
         internal static async Task<HextechChestModel> FetchHextechChestAsync(
@@ -174,6 +117,28 @@ namespace AssetsManager.Services.Monitor
                 ? snapshot : null;
         }
 
+        internal async Task<HextechChestModel> LoadSnapshotAsync(
+            string cacheDirectory, string clientTarget, string installDirectory, CancellationToken cancellationToken)
+        {
+            var snapshot = await ReadSnapshotAsync(cacheDirectory, clientTarget, installDirectory, cancellationToken);
+            if (snapshot == null) return null;
+
+            // Older snapshots can lack material artwork. Only consult the local loot catalog.
+            Dictionary<string, RewardArtwork> loot = null;
+            foreach (var rewards in snapshot.RewardsByQuery.Values)
+            {
+                for (int i = 0; i < rewards.Length; i++)
+                {
+                    var reward = rewards[i];
+                    if (reward.Kind != "Material" || !string.IsNullOrWhiteSpace(reward.ArtworkPath)) continue;
+                    loot ??= await LoadHextechArtworkCatalogAsync(installDirectory, cancellationToken, lootOnly: true);
+                    if (loot.TryGetValue(reward.LootName, out var item) && item.Path != null)
+                        rewards[i] = reward with { ArtworkPath = item.Path };
+                }
+            }
+            return snapshot;
+        }
+
         internal static async Task WriteSnapshotAsync(
             string cacheDirectory, HextechChestModel snapshot, CancellationToken cancellationToken)
         {
@@ -246,24 +211,21 @@ namespace AssetsManager.Services.Monitor
         }
 
         private async Task<Dictionary<string, RewardArtwork>> LoadHextechArtworkCatalogAsync(
-            string directory, CancellationToken cancellationToken)
+            string directory, CancellationToken cancellationToken, bool lootOnly = false)
         {
-            var catalogs = new[]
-            {
-                (RiotCatalogDefinitions.SkinCatalog, "CHAMPION_SKIN_"),
-                (RiotCatalogDefinitions.EmoteCatalog, "EMOTE_"),
-                (RiotCatalogDefinitions.WardCatalog, "WARD_SKIN_"),
-                (RiotCatalogDefinitions.IconCatalog, "SUMMONER_ICON_"),
-                (new RiotCatalogDefinitions.CatalogInfo
-                {
-                    Path = "plugins/rcp-be-lol-game-data/global/default/v1/champion-summary.json",
-                    NameKey = "name",
-                    PathKey = "squarePortraitPath"
-                }, "CHAMPION_"),
-                (RiotCatalogDefinitions.LootCatalog, "")
-            };
+            (RiotCatalogDefinitions.CatalogInfo Catalog, string Prefix)[] catalogs = lootOnly
+                ? [(RiotCatalogDefinitions.LootCatalog, "")]
+                :
+                [
+                    (RiotCatalogDefinitions.SkinCatalog, "CHAMPION_SKIN_"),
+                    (RiotCatalogDefinitions.EmoteCatalog, "EMOTE_"),
+                    (RiotCatalogDefinitions.WardCatalog, "WARD_SKIN_"),
+                    (RiotCatalogDefinitions.IconCatalog, "SUMMONER_ICON_"),
+                    (RiotCatalogDefinitions.ChampionSummaryCatalog, "CHAMPION_"),
+                    (RiotCatalogDefinitions.LootCatalog, "")
+                ];
             var nodes = await wadContentProvider.FindNodesByVirtualPathsAsync(
-                catalogs.Select(entry => entry.Item1.Path), GetGameDataPluginsPath(directory), cancellationToken);
+                catalogs.Select(entry => entry.Catalog.Path), GetGameDataPluginsPath(directory), cancellationToken);
             var artwork = new Dictionary<string, RewardArtwork>(StringComparer.OrdinalIgnoreCase);
             foreach (var (catalog, prefix) in catalogs)
             {
@@ -274,32 +236,54 @@ namespace AssetsManager.Services.Monitor
                 try
                 {
                     using var json = JsonDocument.Parse(bytes);
-                    var root = json.RootElement;
-                    if (root.ValueKind == JsonValueKind.Object && root.TryGetProperty("LootItems", out var items))
-                        root = items;
-
-                    IEnumerable<JsonElement> entries = root.ValueKind switch
-                    {
-                        JsonValueKind.Array => root.EnumerateArray(),
-                        JsonValueKind.Object => root.EnumerateObject().Select(property => property.Value),
-                        _ => Array.Empty<JsonElement>()
-                    };
-                    foreach (var entry in entries)
-                    {
-                        if (entry.ValueKind != JsonValueKind.Object || !entry.TryGetProperty("id", out var id)) continue;
-                        string path = ReadString(entry, catalog.PathKey) ?? ReadString(entry, "image");
-                        artwork.TryAdd(prefix + id.ToString(), new RewardArtwork(ReadString(entry, "rarity"),
-                            string.IsNullOrWhiteSpace(path) ? null : PathUtils.NormalizeRiotIconPath(path),
-                            ReadString(entry, "name") ?? ReadString(entry, catalog.NameKey)));
-                    }
+                    IndexArtwork(json.RootElement, catalog, prefix, artwork);
                 }
                 catch (JsonException ex)
                 {
                     logService.LogError(ex, $"Failed to read the Hextech artwork catalog '{catalog.Path}'.");
                 }
             }
-
             return artwork;
+        }
+
+        internal static void IndexArtwork(JsonElement root, RiotCatalogDefinitions.CatalogInfo catalog,
+            string prefix, Dictionary<string, RewardArtwork> artwork)
+        {
+            var items = root.ValueKind == JsonValueKind.Object && root.TryGetProperty("LootItems", out var loot)
+                ? loot : root;
+            IEnumerable<JsonElement> entries = items.ValueKind switch
+            {
+                JsonValueKind.Array => items.EnumerateArray(),
+                JsonValueKind.Object => items.EnumerateObject().Select(property => property.Value),
+                _ => Array.Empty<JsonElement>()
+            };
+            foreach (var entry in entries)
+            {
+                if (entry.ValueKind != JsonValueKind.Object || !entry.TryGetProperty("id", out var id)) continue;
+                string path = ReadString(entry, catalog.PathKey);
+                if (string.IsNullOrWhiteSpace(path)) path = ReadString(entry, "image");
+                artwork.TryAdd(prefix + id.ToString(), new RewardArtwork(ReadString(entry, "rarity"),
+                    string.IsNullOrWhiteSpace(path) ? null : PathUtils.NormalizeRiotIconPath(path),
+                    ReadString(entry, "name") ?? ReadString(entry, catalog.NameKey)));
+            }
+
+            if (root.ValueKind != JsonValueKind.Object || !root.TryGetProperty("LootRecipes", out var recipes) ||
+                recipes.ValueKind != JsonValueKind.Array) return;
+
+            // A single output can also describe a pack. Only use explicitly single-unit offers.
+            foreach (var recipe in recipes.EnumerateArray())
+            {
+                if (recipe.ValueKind != JsonValueKind.Object ||
+                    !recipe.TryGetProperty("outputs", out var outputs) || outputs.ValueKind != JsonValueKind.Array ||
+                    outputs.GetArrayLength() != 1 || outputs[0].ValueKind != JsonValueKind.Object ||
+                    ReadString(recipe, "description")?.StartsWith("1 ", StringComparison.Ordinal) != true) continue;
+
+                string id = ReadString(outputs[0], "lootId");
+                string path = ReadString(recipe, "imagePath");
+                if (string.IsNullOrWhiteSpace(id) || string.IsNullOrWhiteSpace(path)) continue;
+                if (artwork.TryGetValue(id, out var existing) && existing.Path != null) continue;
+                artwork[id] = new RewardArtwork(existing?.Rarity, PathUtils.NormalizeRiotIconPath(path), existing?.Name);
+            }
         }
 
         private static string ReadString(JsonElement entry, string property) =>

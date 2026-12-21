@@ -80,6 +80,20 @@ namespace AssetsManager.Views.Dialogs
             Closed += (_, _) =>
             {
                 _timelineTimer.Stop();
+                ImgOld.Source = ImgNew.Source = OldImageOverlay.Source = NewImageOverlay.Source = null;
+                if (_batchItems != null)
+                {
+                    foreach (var item in _batchItems)
+                    {
+                        (item.oldImage as SvgPreviewImage)?.Dispose();
+                        (item.newImage as SvgPreviewImage)?.Dispose();
+                    }
+                }
+                else
+                {
+                    (_oldImage as SvgPreviewImage)?.Dispose();
+                    (_newImage as SvgPreviewImage)?.Dispose();
+                }
                 _exportCts?.Cancel();
                 _exportCts?.Dispose();
             };
@@ -481,83 +495,98 @@ namespace AssetsManager.Views.Dialogs
         private int GetExportTargetSize()
             => ExportSizeCombo?.SelectedItem is ComboBoxItem item && item.Tag is string s && int.TryParse(s, out int val) ? val : 1024;
 
+        internal static (int Width, int Height, bool Limited) GetExportDimensions(
+            int width, int height, int requested, bool upscale, bool hasSvg, int gifFrames)
+        {
+            int longest = Math.Max(width, height);
+            double scale = requested > 0 && (longest > requested || upscale)
+                ? (double)requested / longest : 1;
+            double requestedScale = scale;
+            if (hasSvg)
+            {
+                scale = Math.Min(scale, (double)SvgParser.MaxBitmapDimension / longest);
+                // ImageSharp keeps every GIF frame in memory until encoding.
+                if (gifFrames > 0)
+                {
+                    const long frameBudget = 512L * 1024 * 1024;
+                    scale = Math.Min(scale, Math.Sqrt(frameBudget / (4d * width * height * gifFrames)));
+                }
+            }
+
+            bool limited = scale < requestedScale;
+            int Even(int value) => Math.Max(2, limited
+                ? (int)(value * scale) & ~1
+                : checked((int)Math.Round(value * scale) + 1) & ~1);
+            return (Even(width), Even(height), limited);
+        }
+
         private async void ExportMp4_Click(object sender, RoutedEventArgs e)
         {
             if (_oldImage == null && _newImage == null) return;
 
             bool asGif = _exportAsGif;
-            var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
-            {
-                Title = asGif ? "Export Timeline Comparison as GIF" : "Export Timeline Comparison as MP4",
-                SuggestedFileName = $"{Path.GetFileNameWithoutExtension(_currentTitle)}_comparison.{(asGif ? "gif" : "mp4")}",
-                FileTypeChoices = asGif
-                    ? new[] { new FilePickerFileType("Animated GIF") { Patterns = new[] { "*.gif" } } }
-                    : new[] { new FilePickerFileType("MP4 Video") { Patterns = new[] { "*.mp4" } } }
-            });
-            if (file == null) return;
-
-            string outputPath = file.TryGetLocalPath() ?? file.Path.LocalPath;
-            int fps = GetExportFps();
-            int targetLongest = GetExportTargetSize();
-            bool crispUpscale = UpscaleSmallCheckBox?.IsChecked == true;
-            bool showBadges = ShowBadgesCheckBox?.IsChecked != false;
-            int cycles = GetCycles();
-            bool roundTrip = IsRoundTrip();
-            double totalSec = GetTotalDurationSeconds();
-            int frameCount = Math.Max(1, (int)Math.Round(totalSec * fps));
-
-            var oldSize = GetImageDimensions(_oldImage);
-            var newSize = GetImageDimensions(_newImage);
-            int srcW = Math.Max(oldSize.Width, newSize.Width);
-            int srcH = Math.Max(oldSize.Height, newSize.Height);
-            if (srcW < 2 || srcH < 2) return;
-
-            int targetW = srcW;
-            int targetH = srcH;
-            if (targetLongest > 0)
-            {
-                int longest = Math.Max(srcW, srcH);
-                if (longest > targetLongest || (crispUpscale && longest < targetLongest))
-                {
-                    double scale = (double)targetLongest / longest;
-                    targetW = Math.Max(2, (int)Math.Round(srcW * scale));
-                    targetH = Math.Max(2, (int)Math.Round(srcH * scale));
-                }
-            }
-            targetW = (targetW + 1) & ~1;
-            targetH = (targetH + 1) & ~1;
-
-            bool useNearest = crispUpscale && (targetW > srcW || targetH > srcH);
-            int renderDimension = Math.Max(targetW, targetH);
-            using var oldImg = ToBgraImage(_oldImage, renderDimension);
-            using var newImg = ToBgraImage(_newImage, renderDimension);
-            byte[] oldPixels = ExtractScaledBgra(oldImg, targetW, targetH, useNearest);
-            byte[] newPixels = ExtractScaledBgra(newImg, targetW, targetH, useNearest);
-
-            double badgeScale = Math.Clamp(Math.Min(targetW, targetH) / 720.0, 0.75, 2.2);
-            int badgeMargin = Math.Max(10, (int)Math.Round(16 * badgeScale));
-            RenderedBadge oldBadge = showBadges ? RenderCornerBadgeBgra("OLD", "#F59E0B", badgeScale) : default;
-            RenderedBadge newBadge = showBadges ? RenderCornerBadgeBgra("NEW", "#34D399", badgeScale) : default;
-
-            _exportCts?.Cancel();
-            _exportCts?.Dispose();
-            _exportCts = new CancellationTokenSource();
-            var ct = _exportCts.Token;
-
-            BtnExportMp4.IsEnabled = false;
-            ExportProgressPanel.IsVisible = true;
-            ExportProgressBar.Value = 0;
-            ExportProgressText.Text = $"0 / {frameCount}";
-
-            var effect = _effect;
-            var progress = new Progress<int>(done =>
-            {
-                ExportProgressBar.Value = done * 100.0 / frameCount;
-                ExportProgressText.Text = $"{done} / {frameCount}";
-            });
-
+            string outputPath = null;
             try
             {
+                int fps = GetExportFps();
+                int targetLongest = GetExportTargetSize();
+                bool crispUpscale = UpscaleSmallCheckBox?.IsChecked == true;
+                bool showBadges = ShowBadgesCheckBox?.IsChecked != false;
+                int cycles = GetCycles();
+                bool roundTrip = IsRoundTrip();
+                double totalSec = GetTotalDurationSeconds();
+                int frameCount = Math.Max(1, (int)Math.Round(totalSec * fps));
+
+                var oldSize = GetImageDimensions(_oldImage);
+                var newSize = GetImageDimensions(_newImage);
+                int srcW = Math.Max(oldSize.Width, newSize.Width);
+                int srcH = Math.Max(oldSize.Height, newSize.Height);
+                if (srcW < 2 || srcH < 2) return;
+
+                bool hasSvg = _oldImage is SvgPreviewImage || _newImage is SvgPreviewImage;
+                var (targetW, targetH, limited) = GetExportDimensions(
+                    srcW, srcH, targetLongest, crispUpscale, hasSvg, asGif ? frameCount : 0);
+                string sizeNotice = limited ? $" (reduced to {targetW} x {targetH})" : string.Empty;
+                var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+                {
+                    Title = $"Export Timeline Comparison as {(asGif ? "GIF" : "MP4")}{sizeNotice}",
+                    SuggestedFileName = $"{Path.GetFileNameWithoutExtension(_currentTitle)}_comparison.{(asGif ? "gif" : "mp4")}",
+                    FileTypeChoices = asGif
+                        ? new[] { new FilePickerFileType("Animated GIF") { Patterns = new[] { "*.gif" } } }
+                        : new[] { new FilePickerFileType("MP4 Video") { Patterns = new[] { "*.mp4" } } }
+                });
+                if (file == null || !IsVisible) return;
+
+                outputPath = file.TryGetLocalPath() ?? file.Path.LocalPath;
+                bool useNearest = crispUpscale && (targetW > srcW || targetH > srcH);
+                int renderDimension = Math.Max(targetW, targetH);
+                using var oldImg = ToBgraImage(_oldImage, renderDimension);
+                using var newImg = ToBgraImage(_newImage, renderDimension);
+                byte[] oldPixels = ExtractScaledBgra(oldImg, targetW, targetH, useNearest);
+                byte[] newPixels = ExtractScaledBgra(newImg, targetW, targetH, useNearest);
+
+                double badgeScale = Math.Clamp(Math.Min(targetW, targetH) / 720.0, 0.75, 2.2);
+                int badgeMargin = Math.Max(10, (int)Math.Round(16 * badgeScale));
+                RenderedBadge oldBadge = showBadges ? RenderCornerBadgeBgra("OLD", "#F59E0B", badgeScale) : default;
+                RenderedBadge newBadge = showBadges ? RenderCornerBadgeBgra("NEW", "#34D399", badgeScale) : default;
+
+                _exportCts?.Cancel();
+                _exportCts?.Dispose();
+                _exportCts = new CancellationTokenSource();
+                var ct = _exportCts.Token;
+
+                BtnExportMp4.IsEnabled = false;
+                ExportProgressPanel.IsVisible = true;
+                ExportProgressBar.Value = 0;
+                ExportProgressText.Text = $"0 / {frameCount}";
+
+                var effect = _effect;
+                var progress = new Progress<int>(done =>
+                {
+                    ExportProgressBar.Value = done * 100.0 / frameCount;
+                    ExportProgressText.Text = $"{done} / {frameCount}";
+                });
+
                 if (asGif)
                 {
                     await Task.Run(() =>
@@ -565,7 +594,7 @@ namespace AssetsManager.Views.Dialogs
                         using var gif = new SixLabors.ImageSharp.Image<Bgra32>(targetW, targetH);
                         gif.Metadata.GetGifMetadata().RepeatCount = 0;
                         int delayCs = Math.Max(2, (int)Math.Round(100.0 / fps));
-                        byte[] frameBuf = new byte[targetW * targetH * 4];
+                        byte[] frameBuf = new byte[oldPixels.Length];
 
                         for (int f = 0; f < frameCount; f++)
                         {
@@ -641,7 +670,9 @@ namespace AssetsManager.Views.Dialogs
         {
             Bitmap bitmap => bitmap.PixelSize,
             null => default,
-            _ => PixelSize.FromSize(image.Size, 1)
+            _ => new PixelSize(
+                (int)Math.Min(int.MaxValue, Math.Ceiling(image.Size.Width)),
+                (int)Math.Min(int.MaxValue, Math.Ceiling(image.Size.Height)))
         };
 
         private static SixLabors.ImageSharp.Image<Bgra32> ToBgraImage(IImage image, int renderDimension)
@@ -656,7 +687,7 @@ namespace AssetsManager.Views.Dialogs
 
         private static byte[] ExtractScaledBgra(SixLabors.ImageSharp.Image<Bgra32> src, int w, int h, bool nearest = false)
         {
-            byte[] buf = new byte[w * h * 4];
+            byte[] buf = new byte[checked(w * h * 4)];
             if (src == null) return buf;
             using var clone = src.Clone(ctx => ctx.Resize(new ResizeOptions
             {

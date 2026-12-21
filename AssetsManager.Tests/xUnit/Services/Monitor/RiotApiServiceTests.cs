@@ -1,5 +1,6 @@
 using System;
 using System.Text.Json;
+using System.IO;
 using System.Net;
 using System.Net.Http;
 using System.Threading;
@@ -7,6 +8,7 @@ using System.Threading.Tasks;
 using AssetsManager.Tests.xUnit.Infrastructure;
 using AssetsManager.Utils;
 using AssetsManager.Services.Monitor;
+using AssetsManager.Services.Explorer;
 using AssetsManager.Views.Models.Monitor;
 using Xunit;
 
@@ -30,8 +32,8 @@ public sealed class RiotApiServiceTests
     public async Task ReadsProgressionHostFromClientConfiguration(string region, string configuredUrl)
     {
         using var bridge = new AssetsManagerTestBridge();
-        using var client = new HttpClient(new ConfigHandler(JsonSerializer.Serialize(configuredUrl + "/")));
-        var service = CreateService(client, bridge);
+        using var fixture = new ApiFixture(bridge, new ConfigHandler(JsonSerializer.Serialize(configuredUrl + "/")));
+        var service = fixture.Service;
         Assert.Equal(configuredUrl, await service.ResolveRemoteBaseUrlAsync("progression", region));
     }
 
@@ -43,8 +45,8 @@ public sealed class RiotApiServiceTests
     public async Task DoesNotGuessProgressionHostWhenClientConfigurationIsUnavailableOrInvalid(string body)
     {
         using var bridge = new AssetsManagerTestBridge();
-        using var client = new HttpClient(new ConfigHandler(body));
-        var service = CreateService(client, bridge);
+        using var fixture = new ApiFixture(bridge, new ConfigHandler(body));
+        var service = fixture.Service;
         Assert.Null(await service.ResolveRemoteBaseUrlAsync("progression", "euw"));
         Assert.Null(await service.ResolveRemoteBaseUrlAsync("progression", "pbe"));
     }
@@ -55,8 +57,8 @@ public sealed class RiotApiServiceTests
     public async Task DoesNotGuessProgressionHostWhenConfigurationRequestFails(HttpStatusCode status)
     {
         using var bridge = new AssetsManagerTestBridge();
-        using var client = new HttpClient(new ConfigHandler("null", status: status));
-        var service = CreateService(client, bridge);
+        using var fixture = new ApiFixture(bridge, new ConfigHandler("null", status: status));
+        var service = fixture.Service;
         Assert.Null(await service.ResolveRemoteBaseUrlAsync("progression", "euw"));
     }
 
@@ -64,8 +66,8 @@ public sealed class RiotApiServiceTests
     public async Task RewardsKeepsLeagueHostWithoutRequestingPlayerPlatformConfiguration()
     {
         using var bridge = new AssetsManagerTestBridge();
-        using var client = new HttpClient(new ConfigHandler("null", allowRequest: false));
-        var service = CreateService(client, bridge);
+        using var fixture = new ApiFixture(bridge, new ConfigHandler("null", allowRequest: false));
+        var service = fixture.Service;
         Assert.Equal("https://euw-red.lol.sgp.pvp.net", await service.ResolveRemoteBaseUrlAsync("rewards", "euw"));
     }
 
@@ -113,8 +115,8 @@ public sealed class RiotApiServiceTests
     public void ResolvesSkinAssetPathWithWhitespaceOrSkinId()
     {
         using var bridge = new AssetsManagerTestBridge();
-        using var client = new HttpClient(new ConfigHandler("null", allowRequest: false));
-        var service = CreateService(client, bridge);
+        using var fixture = new ApiFixture(bridge, new ConfigHandler("null", allowRequest: false));
+        var service = fixture.Service;
 
         using var skinsDoc = JsonDocument.Parse("""
             {
@@ -134,6 +136,38 @@ public sealed class RiotApiServiceTests
         Assert.Equal("Arcana Karthus", PathUtils.CleanRiotName(" Arcana Karthus "));
     }
 
+    [Theory]
+    [InlineData("mythic")]
+    [InlineData("sales")]
+    public async Task CachedPreviewsDistinguishSkinFoldersWithTheSameFilename(string folder)
+    {
+        using var bridge = new AssetsManagerTestBridge();
+        string plugin = bridge.CreateDirectory(Path.Combine("Plugins", "rcp-be-lol-game-data"));
+        const string filename = "ChromaPreview.ChromaAssetMigration.png";
+        const string first = "/lol-game-data/assets/ASSETS/Characters/Mordekaiser/Skins/Skin41/" + filename;
+        const string second = "/lol-game-data/assets/ASSETS/Characters/Sivir/Skins/Skin26/" + filename;
+        string wad = bridge.BakeWad(plugin, "global.wad",
+            (PathUtils.NormalizeRiotIconPath(first), "Nomad"),
+            (PathUtils.NormalizeRiotIconPath(second), "Merc"));
+        string cache = Directory.CreateDirectory(Path.Combine(bridge.Directories.ApiCachePath, folder)).FullName;
+        File.WriteAllText(Path.Combine(cache, filename), "stale preview");
+
+        var settings = new AppSettings { LolLiveDirectory = bridge.RootPath, LolPbeDirectory = bridge.RootPath };
+        using var lcu = new LcuConnection(settings);
+        var provider = new WadContentProvider(bridge.LogService, null, bridge.Directories, null);
+        var service = new RiotApiService(settings, null, bridge.LogService, bridge.Directories, provider, lcu);
+        string a = await service.ExtractMythicIconAsync(first, folder);
+        string b = await service.ExtractMythicIconAsync(second, folder);
+        Assert.NotEqual(a, b);
+        Assert.Equal(".png", Path.GetExtension(a));
+        Assert.Equal("Nomad", File.ReadAllText(a));
+        Assert.Equal("Merc", File.ReadAllText(b));
+
+        File.Delete(wad);
+        Assert.Equal(a, await service.ExtractMythicIconAsync(first.ToUpperInvariant(), folder));
+        Assert.Equal(b, await service.ExtractMythicIconAsync(second, folder));
+    }
+
     [Fact]
     public void CatalogItemDeserializesItemIdAndTrimsName()
     {
@@ -150,12 +184,25 @@ public sealed class RiotApiServiceTests
         Assert.Equal("Arcana Karthus", item.Name);
     }
 
-    private static RiotApiService CreateService(HttpClient client, AssetsManagerTestBridge bridge)
+    private sealed class ApiFixture : IDisposable
     {
-        var settings = new AppSettings();
-        settings.ApiSettings.Connection.LocalApiUrl = "https://127.0.0.1:12345";
-        settings.ApiSettings.Connection.Password = "test-password";
-        return new RiotApiService(settings, client, bridge.LogService, bridge.Directories, null);
+        private readonly LcuConnection _lcu;
+        private readonly HttpClient _remote = new(new ConfigHandler("null", allowRequest: false));
+        public RiotApiService Service { get; }
+
+        public ApiFixture(AssetsManagerTestBridge bridge, HttpMessageHandler handler)
+        {
+            var settings = new AppSettings { LolPbeDirectory = bridge.CreateDirectory("PBE") };
+            File.WriteAllText(Path.Combine(settings.LolPbeDirectory, "lockfile"), "LeagueClient:123:12345:fixture:https");
+            _lcu = new LcuConnection(settings, handler);
+            Service = new RiotApiService(settings, _remote, bridge.LogService, bridge.Directories, null, _lcu);
+        }
+
+        public void Dispose()
+        {
+            _lcu.Dispose();
+            _remote.Dispose();
+        }
     }
 
     private sealed class ConfigHandler(string body, bool allowRequest = true, HttpStatusCode status = HttpStatusCode.OK) : HttpMessageHandler

@@ -10,6 +10,11 @@ using Xunit;
 
 namespace AssetsManager.Tests.xUnit.Services.Monitor
 {
+    // These persistence tests change the process-wide working directory used by AppSettings.
+    [CollectionDefinition("Watcher settings directory", DisableParallelization = true)]
+    public sealed class WatcherSettingsCollection { }
+
+    [Collection("Watcher settings directory")]
     public sealed class AssetWatcherServiceTests
     {
         [Fact]
@@ -52,6 +57,7 @@ namespace AssetsManager.Tests.xUnit.Services.Monitor
                 // Verify the initial baseline hash was actually written to config.json on disk
                 string configPath = Path.Combine(bridge.RootPath, "config.json");
                 Assert.True(File.Exists(configPath));
+                Assert.DoesNotContain(nameof(MonitoredAsset.StatusColor), File.ReadAllText(configPath));
                 var reloaded = AppSettings.LoadSettings();
                 Assert.Single(reloaded.MonitoredAssets);
                 Assert.Equal(asset.LastKnownHash, reloaded.MonitoredAssets[0].LastKnownHash);

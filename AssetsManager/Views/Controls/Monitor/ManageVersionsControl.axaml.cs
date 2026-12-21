@@ -155,14 +155,7 @@ namespace AssetsManager.Views.Controls.Monitor
             }
         }
 
-        private List<VersionFileInfo> GetActiveVersionList() => _activeTab switch
-        {
-            ManageVersionsTab.GameClient => _viewModel?.AllLoLGameClientVersions,
-            ManageVersionsTab.TftPbe => _viewModel?.AllTftPbeVersions,
-            _ => _viewModel?.AllLeagueClientVersions
-        };
-
-        private IPaginationModel GetActivePaginator() => _activeTab switch
+        private PaginationModel<VersionFileInfo> GetActivePaginator() => _activeTab switch
         {
             ManageVersionsTab.GameClient => _viewModel?.LoLGameClientPaginator,
             ManageVersionsTab.TftPbe => _viewModel?.TftPbePaginator,
@@ -171,24 +164,8 @@ namespace AssetsManager.Views.Controls.Monitor
 
         private void VersionCard_PointerPressed(object sender, PointerPressedEventArgs e)
         {
-            if (sender is Control ctl && ctl.DataContext is VersionFileInfo info)
-            {
-                bool multiSelect = e.KeyModifiers.HasFlag(KeyModifiers.Control);
-                if (!multiSelect)
-                {
-                    bool wasSelected = info.IsSelected;
-                    var list = GetActiveVersionList();
-                    if (list != null)
-                    {
-                        foreach (var item in list) item.IsSelected = false;
-                    }
-                    info.IsSelected = !wasSelected;
-                }
-                else
-                {
-                    info.IsSelected = !info.IsSelected;
-                }
-            }
+            if (sender is Control { DataContext: VersionFileInfo info } && GetActivePaginator() is { } paginator)
+                _viewModel.SelectVersion(paginator.PagedItems, info, _activeTab, e.KeyModifiers);
         }
 
         private void UpdateTabsAndPagination()

@@ -7,13 +7,74 @@ using System.Text;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
+using AssetsManager.Services.Explorer;
 using AssetsManager.Services.Monitor;
+using AssetsManager.Tests.xUnit.Infrastructure;
+using AssetsManager.Utils;
+using AssetsManager.Views.Models.Monitor;
+using AssetsManager.Views.Models.Settings;
+using LeagueToolkit.Core.Wad;
 using Xunit;
 
 namespace AssetsManager.Tests.xUnit.Services.Monitor
 {
     public sealed class HextechChestLoaderTests
     {
+        [Fact]
+        public async Task SavedMaterialWithoutArtworkUsesTheLocalRecipe()
+        {
+            using var bridge = new AssetsManagerTestBridge();
+            var wad = new WadContentProvider(bridge.LogService, null, bridge.Directories, null);
+            var loader = new HextechChestLoader(wad, bridge.LogService);
+            var cache = bridge.CreateDirectory("snapshot");
+            var install = bridge.CreateDirectory("LIVE");
+            var plugins = Directory.CreateDirectory(Path.Combine(install, "Plugins", "rcp-be-lol-game-data"));
+            const string loot = """
+                {"LootItems":[],"LootRecipes":[
+                  {"description":"1 Key","imagePath":"/lol-game-data/assets/key.png","outputs":[{"lootId":"MATERIAL_key"}]}
+                ]}
+                """;
+            WadBuilder.Bake(
+                [new WadBakeEntry(RiotCatalogDefinitions.LootJsonPath, () => new MemoryStream(Encoding.UTF8.GetBytes(loot)), WadChunkCompression.None)],
+                Path.Combine(plugins.FullName, "default-assets.wad"), new WadBakeSettings());
+
+            var key = new HextechReward("MATERIAL_key", "Hextech Key", "Material", null, null, null);
+            var snapshot = new HextechChestModel("LIVE", install, [new HextechDropBranch("Key", 1, "key", [])],
+                new Dictionary<string, HextechReward[]> { ["key"] = [key] }, 0, false);
+            await HextechChestLoader.WriteSnapshotAsync(cache, snapshot, default);
+            var result = await loader.LoadSnapshotAsync(cache, "LIVE", install, default);
+            Assert.Equal("plugins/rcp-be-lol-game-data/global/default/key.png", Assert.Single(result.GetRewards(null)).ArtworkPath);
+        }
+
+        [Fact]
+        public void SingleUnitRecipesFillMissingArtworkWithoutReplacingLootItems()
+        {
+            using var json = JsonDocument.Parse("""
+                {
+                  "LootItems": [
+                    {"id":"CHEST_generic","image":"/lol-game-data/assets/chest.png"},
+                    {"id":"MATERIAL_key_fragment","name":"Fragment","image":""}
+                  ],
+                  "LootRecipes": [
+                    {"description":"3 Keys","imagePath":"pack.png","outputs":[{"lootId":"MATERIAL_key"}]},
+                    {"description":"Camp Capsule","imagePath":"capsule.png","outputs":[{"lootId":"MATERIAL_key"}]},
+                    {"description":"1 Bundle","imagePath":"bundle.png","outputs":[{"lootId":"MATERIAL_key"},{"lootId":"CHEST_generic"}]},
+                    {"description":"1 Key Fragment","imagePath":"/lol-game-data/assets/fragment.png","outputs":[{"lootId":"MATERIAL_key_fragment"}]},
+                    {"description":"1 Key","imagePath":"/lol-game-data/assets/Key.png","outputs":[{"lootId":"MATERIAL_key"}]},
+                    {"description":"1 Chest","imagePath":"offer.png","outputs":[{"lootId":"CHEST_generic"}]}
+                  ]
+                }
+                """);
+            var artwork = new Dictionary<string, HextechChestLoader.RewardArtwork>(StringComparer.OrdinalIgnoreCase);
+            HextechChestLoader.IndexArtwork(json.RootElement, RiotCatalogDefinitions.LootCatalog, "", artwork);
+
+            const string root = "plugins/rcp-be-lol-game-data/global/default/";
+            Assert.Equal(root + "key.png", artwork["MATERIAL_key"].Path);
+            Assert.Equal(root + "chest.png", artwork["CHEST_generic"].Path);
+            Assert.Equal(root + "fragment.png", artwork["MATERIAL_key_fragment"].Path);
+            Assert.Equal("Fragment", artwork["MATERIAL_key_fragment"].Name);
+        }
+
         [Theory]
         [InlineData(false)]
         [InlineData(true)]
@@ -73,6 +134,35 @@ namespace AssetsManager.Tests.xUnit.Services.Monitor
             {
                 if (Directory.Exists(directory)) Directory.Delete(directory, recursive: true);
             }
+        }
+
+        [Fact]
+        public async Task RiotApiFetchesChestLocallyAndKeepsTheSnapshotWhenClientCloses()
+        {
+            using var bridge = new AssetsManagerTestBridge();
+            var settings = new AppSettings { LolLiveDirectory = bridge.CreateDirectory("LIVE") };
+            settings.ApiSettings.ClientTarget = ApiClientTarget.LIVE;
+            string lockfile = Path.Combine(settings.LolLiveDirectory, "lockfile");
+            File.WriteAllText(lockfile, "LeagueClient:123:41001:fixture:https");
+            var handler = new LootHandler(false);
+            using var lcu = new LcuConnection(settings, handler);
+            using var remote = new HttpClient(new AssetCatalogServiceTests.Handler(
+                _ => throw new InvalidOperationException("Chest requests must stay local.")));
+            var wad = new WadContentProvider(bridge.LogService, null, bridge.Directories, null);
+            var api = new RiotApiService(settings, remote, bridge.LogService, bridge.Directories, wad, lcu);
+
+            Assert.True(await api.ReadLockfileAsync());
+            var chest = await api.GetHextechChestAsync(default);
+            Assert.Equal("LIVE", chest.ClientTarget);
+            Assert.Equal(3, chest.GetRewards(null).Length);
+            Assert.Equal(2, handler.Requests.Count);
+
+            File.Delete(lockfile);
+            Assert.False(await api.ReadLockfileAsync(false));
+            await Assert.ThrowsAsync<InvalidOperationException>(() => api.GetHextechChestAsync(default));
+            var saved = await api.ReadHextechChestSnapshotAsync("LIVE", settings.LolLiveDirectory, default);
+            Assert.Equal(chest.GetRewards(null), saved.GetRewards(null));
+            Assert.Equal(2, handler.Requests.Count);
         }
 
         private sealed class LootHandler(bool useRecipeFallback) : HttpMessageHandler

@@ -205,6 +205,13 @@ namespace AssetsManager.Services.Explorer
             }
         }
 
+        private void ReplaceImage(IImage source)
+        {
+            var previous = _imagePreview.Source;
+            _imagePreview.Source = source;
+            if (!ReferenceEquals(previous, source)) (previous as SvgPreviewImage)?.Dispose();
+        }
+
         public async Task ResetPreviewAsync()
         {
             CancelCurrentPreview();
@@ -217,7 +224,7 @@ namespace AssetsManager.Services.Explorer
                 // Assigning a new document is the most efficient way to release old large buffers
                 _textEditorPreview.Document = new TextDocument();
             }
-            _imagePreview.Source = null;
+            ReplaceImage(null);
             _viewModel.NarrativeMetadata = null;
 
             // Step 2: Restore the UI state
@@ -293,7 +300,7 @@ namespace AssetsManager.Services.Explorer
                     _activeImagePreviewer = Previewer.None;
                     if (_imagePreview != null)
                     {
-                        _imagePreview.Source = null;
+                        ReplaceImage(null);
                     }
                 }
             }
@@ -430,7 +437,7 @@ namespace AssetsManager.Services.Explorer
                 case Previewer.Image:
                     if (content is IImage imageSource)
                     {
-                        _imagePreview.Source = imageSource;
+                        ReplaceImage(imageSource);
                         _viewModel.ShowImagePreview();
                         _activeImagePreviewer = Previewer.Image;
                     }
@@ -483,7 +490,7 @@ namespace AssetsManager.Services.Explorer
                         // (which means Dual View should be maintained and we show the image error on the right)
                         bool isLeftPanelOccupied = _viewModel.ContentPreviewState == PreviewState.Text || _viewModel.ContentPreviewState == PreviewState.Media;
 
-                        if (isImageExt) _imagePreview.Source = null;
+                        if (isImageExt) ReplaceImage(null);
                         if (isImageExt && isLeftPanelOccupied)
                         {
                             // Dual View Scenario: Keep left panel active, show error on the right
@@ -510,7 +517,7 @@ namespace AssetsManager.Services.Explorer
                         _mediaWebViewPreviewService.Deactivate();
 
                         _viewModel.ResetAllVisibility();
-                        _imagePreview.Source = null;
+                        ReplaceImage(null);
                         _activeContentPreviewer = Previewer.None;
                         _activeImagePreviewer = Previewer.None;
                     }
@@ -588,7 +595,7 @@ namespace AssetsManager.Services.Explorer
         private void ShowEncryptedRiotTexturePreview(PreviewRequest previewRequest)
         {
             ThrowIfPreviewIsObsolete(previewRequest);
-            _imagePreview.Source = null;
+            ReplaceImage(null);
             _viewModel.ShowEncryptedRiotTexture();
             _activeImagePreviewer = Previewer.StatusPanel;
         }
@@ -601,7 +608,7 @@ namespace AssetsManager.Services.Explorer
             bool hasContentPreview = _viewModel.ContentPreviewState == PreviewState.Text ||
                                      _viewModel.ContentPreviewState == PreviewState.Media;
 
-            if (isImage) _imagePreview.Source = null;
+            if (isImage) ReplaceImage(null);
             if (isImage && hasContentPreview)
             {
                 _viewModel.ShowImageError(extension);
@@ -737,6 +744,7 @@ namespace AssetsManager.Services.Explorer
                 _activeContentPreviewer = Previewer.None;
                 _activeImagePreviewer = Previewer.None;
                 _isGridActive = false;
+                if (_imagePreview != null) ReplaceImage(null);
                 _imagePreview = null;
                 _textEditorPreview = null;
                 _viewModel = null;

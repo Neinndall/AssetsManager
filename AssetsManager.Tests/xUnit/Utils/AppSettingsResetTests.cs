@@ -7,6 +7,21 @@ namespace AssetsManager.Tests.xUnit.Utils
     public sealed class AppSettingsResetTests
     {
         [Fact]
+        public void ResetToDefaultsClearsAllGameDirectories()
+        {
+            var settings = AppSettings.GetDefaultSettings();
+            settings.LolPbeDirectory = @"C:\Games\PBE";
+            settings.LolLiveDirectory = @"C:\Games\LIVE";
+            settings.TftPbeDirectory = @"C:\Games\TFT";
+
+            settings.ResetToDefaults();
+
+            Assert.Null(settings.LolPbeDirectory);
+            Assert.Null(settings.LolLiveDirectory);
+            Assert.Null(settings.TftPbeDirectory);
+        }
+
+        [Fact]
         public void ResetToDefaultsRestoresDataExportFormatAndAssetTrackerFrequency()
         {
             var settings = AppSettings.GetDefaultSettings();

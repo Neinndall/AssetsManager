@@ -1,3 +1,5 @@
+using System;
+using System.Threading;
 using Avalonia;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
@@ -7,9 +9,11 @@ using SkiaSharp;
 
 namespace AssetsManager.Services.Parsers
 {
-    internal sealed class SvgPreviewImage : IImage
+    internal sealed class SvgPreviewImage : IImage, IDisposable
     {
         private readonly SKPicture _picture;
+        private int _references = 1;
+        private bool _disposed;
 
         public SvgPreviewImage(SKPicture picture)
         {
@@ -24,20 +28,56 @@ namespace AssetsManager.Services.Parsers
 
         public Size Size { get; }
 
+        // Avalonia can retain a draw operation after the UI has replaced the image.
+        internal IDisposable Retain()
+        {
+            lock (_picture)
+            {
+                ObjectDisposedException.ThrowIf(_disposed, this);
+                ++_references;
+                return new PictureLease(this);
+            }
+        }
+
+        private sealed class PictureLease(SvgPreviewImage owner) : IDisposable
+        {
+            private SvgPreviewImage _owner = owner;
+            public void Dispose() => Interlocked.Exchange(ref _owner, null)?.Release();
+        }
+
+        private void Release()
+        {
+            lock (_picture)
+            {
+                if (--_references == 0) _picture.Dispose();
+            }
+        }
+
+        public void Dispose()
+        {
+            lock (_picture)
+            {
+                if (_disposed) return;
+                _disposed = true;
+                Release();
+            }
+        }
+
         public void Draw(DrawingContext context, Rect sourceRect, Rect destRect)
         {
             if (sourceRect.Width <= 0 || sourceRect.Height <= 0 ||
                 destRect.Width <= 0 || destRect.Height <= 0)
                 return;
 
-            context.Custom(new SvgDrawOperation(_picture, sourceRect, destRect));
+            context.Custom(new SvgDrawOperation(this, sourceRect, destRect));
         }
 
         public Bitmap ToBitmap(int maxDimension = 0) => SvgParser.Rasterize(_picture, maxDimension);
 
-        private sealed class SvgDrawOperation(SKPicture picture, Rect sourceRect, Rect destRect) : ICustomDrawOperation
+        private sealed class SvgDrawOperation(SvgPreviewImage image, Rect sourceRect, Rect destRect) : ICustomDrawOperation
         {
-            private readonly SKPicture _picture = picture;
+            private readonly IDisposable _lease = image.Retain();
+            private readonly SKPicture _picture = image._picture;
             private readonly Rect _sourceRect = sourceRect;
 
             public Rect Bounds { get; } = destRect;
@@ -64,7 +104,7 @@ namespace AssetsManager.Services.Parsers
                 other is SvgDrawOperation operation && _picture == operation._picture &&
                 _sourceRect == operation._sourceRect && Bounds == operation.Bounds;
 
-            public void Dispose() { }
+            public void Dispose() => _lease.Dispose();
         }
     }
 }

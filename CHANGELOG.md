@@ -1,3 +1,41 @@
+AssetsManager - League of Legends | v4.2.0.13
+
+HOTFIX UPDATE
+This hotfix introduces independent export preferences for Asset Explorer and Comparator, including SVG conversion and standalone WEM support. Settings now feature clearer sections and descriptions. API Center improves client connectivity, Hextech Chest searches and artwork accuracy. This update also fixes manifest sorting across regional date formats, restores version range selection, improves Asset Watcher reliability and reduces memory usage during SVG previews and texture exports.
+
+New Features
+  - Settings / Explorer and Comparison Results share Smart Export preferences, separate from Comparator's Auto-extract new assets settings.
+  - Smart Export / Keep TEX and DDS textures or convert them to PNG or JPEG. Keep supported game data or convert it to JSON.
+  - SVG / Keep vector files or export transparent PNGs up to 4096 px on the longest side in Smart Export and Auto-extract.
+  - Comparator / Auto-extract can convert standalone WEM files to OGG, WAV, MP3 or FLAC while keeping BNK and WPK banks intact.
+
+Improvements
+  - Settings / All 14 sections in General, Default Paths and Advanced now have matching headers with icons and descriptions.
+  - Asset Explorer / Choose Original for audio to keep sound banks intact and count each bank once in export progress.
+  - Asset Explorer / Smart Export frees memory after each texture conversion.
+  - Comparison Results / Files kept in their source format now show Original even when exported with Smart.
+  - API Center / Search Hextech Chest rewards faster.
+  - API Center / All tabs follow the selected LIVE or PBE client after a restart without saving its local password.
+  - Asset Explorer / SVG previews release memory when replaced or closed.
+
+Changes
+  - API Center / Local LIVE and PBE connections no longer require a bundled Riot certificate.
+  - Asset Explorer / The Favorites panel is now hidden by default.
+  - Smart Export / Audio, video, textures, SVG and data now default to Original. Existing format choices are preserved.
+
+Bug Fixes
+  - Settings / Reset Defaults now clears the TFT PBE directory along with the League PBE and Live directories.
+  - Versions / Manifests now appear newest first in all three tabs regardless of regional date format.
+  - Versions / Shift selects a range on the current page and Ctrl+Shift adds a range in League Client, Game Client and TFT PBE.
+  - Asset Watcher / The first background check now saves the file state so changes can be detected after a restart.
+  - Dashboard / PBE maintenance and global alerts now use the same warning color.
+  - API Center / Mythic Shop and Sales Catalog now show the correct artwork when different chromas share an image filename.
+  - API Center / Hextech rewards now show missing icons such as the Hextech Key, including in saved results.
+  - Image Comparison / Large SVG exports show the reduced resolution before saving to prevent excessive memory use.
+  - API Center / Closing the panel while it loads no longer restarts client polling.
+
+>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
+
 AssetsManager - League of Legends | v4.2.0.12
 
 HOTFIX UPDATE

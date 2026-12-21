@@ -3,6 +3,7 @@ global using AssetsManager.Tests.Support;
 
 using System;
 using System.IO;
+using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using Avalonia;
@@ -53,16 +54,19 @@ namespace AssetsManager.Tests.Support
 {
     internal static class AvaloniaTestBitmapHelpers
     {
-        private static int _initialized;
-
         [ModuleInitializer]
         internal static void InitializeAvaloniaForTests()
         {
-            if (System.Threading.Interlocked.Exchange(ref _initialized, 1) != 0) return;
+            if (Assembly.GetEntryAssembly() == typeof(AvaloniaTestBitmapHelpers).Assembly)
+            {
+                ConfigureAvalonia();
+            }
+        }
+
+        internal static void ConfigureAvalonia() =>
             AppBuilder.Configure<Application>()
                 .UsePlatformDetect()
                 .SetupWithoutStarting();
-        }
 
         public static WriteableBitmap CreateBgra32Bitmap(int width, int height, byte[] bgraPixels, int stride = 0)
         {

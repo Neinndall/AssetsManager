@@ -3,14 +3,6 @@ using AssetsManager.Views.Models.Settings;
 
 namespace AssetsManager.Views.Models.Monitor
 {
-    public class ConnectionInfo
-    {
-        public string Lockfile { get; set; }
-        public int Port { get; set; }
-        public string Password { get; set; }
-        public string LocalApiUrl { get; set; }
-    }
-
     public class TokenInfo
     {
         public string Jwt { get; set; }
@@ -24,7 +16,6 @@ namespace AssetsManager.Views.Models.Monitor
 
     public class ApiSettings
     {
-        public ConnectionInfo Connection { get; set; } = new ConnectionInfo();
         public TokenInfo Token { get; set; } = new TokenInfo();
         public ApiClientTarget ClientTarget { get; set; } = ApiClientTarget.PBE;
         public bool OfflineCachePersistence { get; set; } = true;

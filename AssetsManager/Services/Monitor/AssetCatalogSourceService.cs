@@ -3,14 +3,12 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Net.Http;
-using System.Text;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using AssetsManager.Services.Core;
 using AssetsManager.Utils;
 using AssetsManager.Views.Models.Monitor;
-using AssetsManager.Views.Models.Settings;
 
 namespace AssetsManager.Services.Monitor;
 
@@ -21,16 +19,14 @@ public interface IAssetCatalogSource
 
 public sealed class AssetCatalogSourceService : IAssetCatalogSource
 {
-    private readonly AppSettings _settings;
-    private readonly HttpClient _http;
+    private readonly LcuConnection _lcu;
     private readonly LogService _log;
     private readonly Dictionary<string, int> _lookupOffsets = new();
     private static readonly string[] Types = { "BUNDLES", "EVENT_PASS", "CURRENCY", "HEXTECH_CRAFTING", "REGALIA_BANNER", "SKIN_AUGMENT" };
 
-    public AssetCatalogSourceService(AppSettings settings, HttpClient http, LogService log)
+    public AssetCatalogSourceService(LcuConnection lcu, LogService log)
     {
-        _settings = settings;
-        _http = http;
+        _lcu = lcu;
         _log = log;
     }
 
@@ -40,33 +36,24 @@ public sealed class AssetCatalogSourceService : IAssetCatalogSource
         string inventory = AssetCatalogRouting.GetInventoryType(categoryId);
         if (categoryId != null && inventory == null) throw new ArgumentException("Unknown catalog category.", nameof(query));
         bool Matches(AssetCatalogArticle article) => categoryId == null || article.CategoryId == categoryId;
-        bool pbe = _settings.ApiSettings.ClientTarget == ApiClientTarget.PBE;
-        string environment = pbe ? "PBE" : "LIVE";
-        string directory = pbe ? _settings.LolPbeDirectory : _settings.LolLiveDirectory;
+        var target = _lcu.Selected;
+        string environment = target.Name;
         var batch = new AssetCatalogImportBatch { Environment = environment };
         var api = new Dictionary<string, AssetCatalogArticle>(StringComparer.Ordinal);
         batch.Status = $"{environment}: open and sign in to the selected client, then fetch its catalog.";
-        if (string.IsNullOrWhiteSpace(directory)) return batch;
 
         try
         {
-            string lockfile = Path.Combine(directory, "lockfile");
-            if (!File.Exists(lockfile)) return batch;
-            using var stream = new FileStream(lockfile, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
-            using var reader = new StreamReader(stream);
-            string[] parts = (await reader.ReadToEndAsync(cancellationToken)).Trim().Split(':');
-            if (parts.Length < 5 || parts[4] != "https" || !int.TryParse(parts[2], out int port) || port is < 1 or > 65535)
-                return batch;
-            string baseUrl = $"https://127.0.0.1:{port}";
-            string auth = Convert.ToBase64String(Encoding.UTF8.GetBytes("riot:" + parts[3]));
-            using var region = await GetAsync(baseUrl, auth, "/riotclient/region-locale", cancellationToken);
+            using var client = await _lcu.OpenAsync(target, cancellationToken);
+            if (client == null) return batch;
+            using var region = await GetAsync(client, "/riotclient/region-locale", cancellationToken);
             string actualRegion = region == null ? null : Text(region.RootElement, "region");
-            if (string.IsNullOrEmpty(actualRegion) || actualRegion.Equals("PBE", StringComparison.OrdinalIgnoreCase) != pbe)
+            if (string.IsNullOrEmpty(actualRegion) || actualRegion.Equals("PBE", StringComparison.OrdinalIgnoreCase) != (environment == "PBE"))
             {
                 batch.Status = $"{environment}: selected client is unavailable or its environment does not match.";
                 return batch;
             }
-            using var session = await GetAsync(baseUrl, auth, "/lol-login/v1/session", cancellationToken);
+            using var session = await GetAsync(client, "/lol-login/v1/session", cancellationToken);
             if (session == null || Text(session.RootElement, "state") != "SUCCEEDED")
             {
                 batch.Status = $"{environment}: sign in to the client before syncing the catalog.";
@@ -74,10 +61,10 @@ public sealed class AssetCatalogSourceService : IAssetCatalogSource
             }
             batch.ClientReadSucceeded = true;
             batch.Region = Text(session.RootElement, "platformId") ?? actualRegion;
-            using var summoner = await GetOptionalAsync(baseUrl, auth, "/lol-summoner/v1/current-summoner", cancellationToken);
+            using var summoner = await GetOptionalAsync(client, "/lol-summoner/v1/current-summoner", cancellationToken);
             if (summoner != null && Number(summoner.RootElement, "summonerId", out long summonerId))
                 batch.SummonerId = summonerId;
-            using var ready = await GetAsync(baseUrl, auth, "/lol-store/v1/store-ready", cancellationToken);
+            using var ready = await GetAsync(client, "/lol-store/v1/store-ready", cancellationToken);
             if (ready?.RootElement.ValueKind != JsonValueKind.True)
             {
                 batch.Status = $"{environment}: the client store is not ready yet.";
@@ -85,7 +72,7 @@ public sealed class AssetCatalogSourceService : IAssetCatalogSource
             }
 
             string inventoryQuery = Uri.EscapeDataString(JsonSerializer.Serialize(inventory == null ? Types : new[] { inventory }));
-            using var catalog = await GetAsync(baseUrl, auth, "/lol-store/v1/catalog?inventoryType=" + inventoryQuery, cancellationToken);
+            using var catalog = await GetAsync(client, "/lol-store/v1/catalog?inventoryType=" + inventoryQuery, cancellationToken);
             if (catalog != null)
                 foreach (var article in ParseStore(catalog.RootElement, environment).Where(Matches)) api[article.Key] = article;
             batch.ApiReadSucceeded = catalog != null;
@@ -94,7 +81,7 @@ public sealed class AssetCatalogSourceService : IAssetCatalogSource
                 && (categoryId == null || AssetCatalogRouting.GetArticleCategory(key.Type, key.Id) == categoryId)));
             foreach (var article in api.Values.Where(item => item.ImageUrl == null))
                 lookup.Add((article.InventoryType, article.ItemId));
-            using var featured = await GetOptionalAsync(baseUrl, auth, "/lol-store/v1/featured", cancellationToken);
+            using var featured = await GetOptionalAsync(client, "/lol-store/v1/featured", cancellationToken);
             if (featured != null) FindReferences(featured.RootElement, lookup);
 
             var selected = new List<(string Type, long Id)>();
@@ -113,7 +100,7 @@ public sealed class AssetCatalogSourceService : IAssetCatalogSource
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 string keyJson = JsonSerializer.Serialize(keys.Select(key => new { inventoryType = key.Type, itemId = key.Id }));
-                using var details = await GetOptionalAsync(baseUrl, auth, "/lol-store/v1/catalog/items/skip-cache?catalogItemKeys=" + Uri.EscapeDataString(keyJson), cancellationToken);
+                using var details = await GetOptionalAsync(client, "/lol-store/v1/catalog/items/skip-cache?catalogItemKeys=" + Uri.EscapeDataString(keyJson), cancellationToken);
                 if (details != null)
                     foreach (var article in ParseStore(details.RootElement, environment).Where(Matches)) api[article.Key] = article;
             }
@@ -123,7 +110,7 @@ public sealed class AssetCatalogSourceService : IAssetCatalogSource
                 : $"{environment}: the client catalog is unavailable. Try Fetch Catalog again when the store is ready.";
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
-        catch (Exception ex) when (ex is IOException or HttpRequestException or OperationCanceledException or JsonException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or HttpRequestException or OperationCanceledException or JsonException)
         {
             _log.LogError(ex, "Asset catalog source could not read the selected client. Existing catalog data was retained.");
             batch.Status = $"{environment}: client catalog unavailable; saved data was retained.";
@@ -172,9 +159,9 @@ public sealed class AssetCatalogSourceService : IAssetCatalogSource
             foreach (var item in node.EnumerateArray()) FindReferences(item, result);
     }
 
-    private async Task<JsonDocument> GetOptionalAsync(string baseUrl, string auth, string path, CancellationToken token)
+    private async Task<JsonDocument> GetOptionalAsync(HttpClient client, string path, CancellationToken token)
     {
-        try { return await GetAsync(baseUrl, auth, path, token); }
+        try { return await GetAsync(client, path, token); }
         catch (OperationCanceledException) when (token.IsCancellationRequested) { throw; }
         catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or JsonException or IOException)
         {
@@ -183,13 +170,11 @@ public sealed class AssetCatalogSourceService : IAssetCatalogSource
         }
     }
 
-    private async Task<JsonDocument> GetAsync(string baseUrl, string auth, string path, CancellationToken token)
+    private async Task<JsonDocument> GetAsync(HttpClient client, string path, CancellationToken token)
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
         timeout.CancelAfter(TimeSpan.FromSeconds(10));
-        using var request = new HttpRequestMessage(HttpMethod.Get, baseUrl + path);
-        request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Basic", auth);
-        using var response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, timeout.Token);
+        using var response = await client.GetAsync(path, HttpCompletionOption.ResponseHeadersRead, timeout.Token);
         if (!response.IsSuccessStatusCode)
         {
             _log.LogWarning($"Asset catalog request {path.Split('?')[0]} returned HTTP {(int)response.StatusCode}.");

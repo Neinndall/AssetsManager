@@ -46,8 +46,7 @@ namespace AssetsManager.Views.Models.Versions
         private bool _suppressLocalePersistence;
         private string _localeSearchText = string.Empty;
         private string _lastPreferredLocale;
-        private VersionFileInfo _leagueClientSelectionAnchor;
-        private VersionFileInfo _gameClientSelectionAnchor;
+        private readonly Dictionary<ManageVersionsTab, VersionFileInfo> _selectionAnchors = new();
 
         public List<VersionFileInfo> AllLeagueClientVersions { get; private set; }
         public List<VersionFileInfo> AllLoLGameClientVersions { get; private set; }
@@ -606,23 +605,34 @@ namespace AssetsManager.Views.Models.Versions
         }
 
         internal void SelectVersion(IList<VersionFileInfo> visibleVersions, VersionFileInfo version,
-            bool isGame, KeyModifiers modifiers)
+            ManageVersionsTab tab, KeyModifiers modifiers)
         {
-            if (version == null || !visibleVersions.Contains(version)) return;
+            if (version == null) return;
+            int target = visibleVersions.IndexOf(version);
+            if (target < 0) return;
+
+            bool additive = modifiers.HasFlag(KeyModifiers.Control);
+            bool range = modifiers.HasFlag(KeyModifiers.Shift);
             bool wasSelected = version.IsSelected;
-            if (!modifiers.HasFlag(KeyModifiers.Control))
+            if (!additive)
             {
-                foreach (VersionFileInfo file in AllLeagueClientVersions.Concat(AllLoLGameClientVersions))
+                foreach (var file in AllLeagueClientVersions.Concat(AllLoLGameClientVersions).Concat(AllTftPbeVersions))
                     file.IsSelected = false;
-                version.IsSelected = !wasSelected;
-            }
-            else
-            {
-                version.IsSelected = !wasSelected;
             }
 
-            if (isGame) _gameClientSelectionAnchor = version;
-            else _leagueClientSelectionAnchor = version;
+            if (range && _selectionAnchors.TryGetValue(tab, out var anchor))
+            {
+                int start = visibleVersions.IndexOf(anchor);
+                if (start >= 0)
+                {
+                    for (int i = Math.Min(start, target); i <= Math.Max(start, target); i++)
+                        visibleVersions[i].IsSelected = true;
+                    return;
+                }
+            }
+
+            version.IsSelected = range || !wasSelected;
+            _selectionAnchors[tab] = version;
         }
 
         public async Task LoadVersionFilesAsync()
@@ -633,7 +643,7 @@ namespace AssetsManager.Views.Models.Versions
                 var preparedLists = await Task.Run(() =>
                 {
                     var sortedFiles = allFiles
-                        .OrderByDescending(f => FormatUtils.ParseDate(f.Date, "dd/MM/yyyy HH:mm:ss"))
+                        .OrderByDescending(f => f.CreatedUtc)
                         .ThenBy(f => f.FileName)
                         .ToList();
 
@@ -643,6 +653,7 @@ namespace AssetsManager.Views.Models.Versions
                         TftPbe: sortedFiles.Where(f => f.Category == "tft-pbe").ToList());
                 });
 
+                _selectionAnchors.Clear();
                 AllLeagueClientVersions = preparedLists.LeagueClient;
                 AllLoLGameClientVersions = preparedLists.GameClient;
                 AllTftPbeVersions = preparedLists.TftPbe;

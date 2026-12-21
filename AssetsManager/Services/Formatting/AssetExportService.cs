@@ -7,6 +7,7 @@ using System.Threading;
 using AssetsManager.Utils;
 using AssetsManager.Utils.Framework;
 using AssetsManager.Services.Core;
+using AssetsManager.Services.Parsers;
 using AssetsManager.Services.Explorer;
 using AssetsManager.Services.Audio;
 using AssetsManager.Services.Formatting;
@@ -33,17 +34,31 @@ namespace AssetsManager.Services.Formatting
     }
 
     /// <summary>
-    /// Per-type target formats for a smart export (audio, texture, data, video).
+    /// Per-type target formats for a smart export (audio, texture, data, video, SVG).
     /// </summary>
     public readonly record struct ExportFormats(
         WadExportMode AudioMode,
         AudioExportFormat AudioTarget,
         ImageExportFormat Image,
         DataExportFormat Data,
-        VideoExportFormat Video = VideoExportFormat.Original)
+        VideoExportFormat Video = VideoExportFormat.Original,
+        SvgExportFormat Svg = SvgExportFormat.Original)
     {
-        public static ExportFormats ExplorerSmart(AudioExportFormat audio, VideoExportFormat video = VideoExportFormat.Original) => new(
-            WadExportMode.Smart, audio, ImageExportFormat.Png, DataExportFormat.Json, video);
+        public static ExportFormats ExplorerSmart(AudioExportFormat? audio, VideoExportFormat video = VideoExportFormat.Original) =>
+            Create(audio, ImageExportFormat.Original, DataExportFormat.Original, video, SvgExportFormat.Original);
+
+        public static ExportFormats ExplorerSmart(AppSettings settings) =>
+            Create(settings.AudioExportFormat, settings.SmartImageExportFormat, settings.SmartDataExportFormat,
+                settings.VideoExportFormat, settings.SmartSvgExportFormat);
+
+        public static ExportFormats AutoExtract(AppSettings settings) =>
+            Create(settings.AutoWemExportFormat, settings.ImageExportFormat, settings.DataExportFormat,
+                VideoExportFormat.Original, settings.AutoSvgExportFormat);
+
+        private static ExportFormats Create(AudioExportFormat? audio, ImageExportFormat image,
+            DataExportFormat data, VideoExportFormat video, SvgExportFormat svg) => new(
+                audio.HasValue ? WadExportMode.Smart : WadExportMode.Original,
+                audio.GetValueOrDefault(), image, data, video, svg);
     }
 
     /// <summary>
@@ -52,6 +67,7 @@ namespace AssetsManager.Services.Formatting
     /// </summary>
     public class AssetExportService
     {
+        private readonly SvgParser _svgParser;
         private readonly LogService _logService;
         private readonly WadContentProvider _wadContentProvider;
         private readonly WadNodeLoaderService _wadNodeLoaderService;
@@ -69,8 +85,10 @@ namespace AssetsManager.Services.Formatting
             AudioBankService audioBankService,
             AudioBankLinkerService audioBankLinkerService,
             AudioConversionService audioConversionService,
-            ContentFormatterService contentFormatterService)
+            ContentFormatterService contentFormatterService,
+            SvgParser svgParser = null)
         {
+            _svgParser = svgParser ?? new SvgParser();
             _logService = logService;
             _wadContentProvider = wadContentProvider;
             _wadNodeLoaderService = wadNodeLoaderService;
@@ -228,8 +246,12 @@ namespace AssetsManager.Services.Formatting
             IEnumerable<FileSystemNodeModel> nodes,
             ObservableRangeCollection<FileSystemNodeModel> rootNodes,
             string currentRootPath,
-            CancellationToken cancellationToken)
+            CancellationToken cancellationToken,
+            WadExportMode audioMode)
         {
+            if (audioMode == WadExportMode.Original)
+                return await CalculateTotalAsync(nodes, rootNodes, currentRootPath, cancellationToken);
+
             int count = 0;
             foreach (var node in nodes)
             {
@@ -282,7 +304,7 @@ namespace AssetsManager.Services.Formatting
                         var loadedChildren = await _wadNodeLoaderService.LoadChildrenAsync(node, cancellationToken);
                         node.Children.ReplaceRange(loadedChildren);
                     }
-                    count += await CalculateTotalSmartAsync(node.Children, rootNodes, currentRootPath, cancellationToken);
+                    count += await CalculateTotalSmartAsync(node.Children, rootNodes, currentRootPath, cancellationToken, audioMode);
                 }
             }
             return count;
@@ -310,8 +332,8 @@ namespace AssetsManager.Services.Formatting
             ExportFormats? formats = null,
             bool preserveFolderStructure = true)
         {
-            var exportFormats = formats ?? ExportFormats.ExplorerSmart(AudioExportFormat.Ogg);
-            int totalFiles = await CalculateTotalSmartAsync(nodes, rootNodes, currentRootPath, cancellationToken);
+            var exportFormats = formats ?? default;
+            int totalFiles = await CalculateTotalSmartAsync(nodes, rootNodes, currentRootPath, cancellationToken, exportFormats.AudioMode);
             onProgress?.Invoke(0, totalFiles, null);
 
             int processedCount = 0;
@@ -389,7 +411,11 @@ namespace AssetsManager.Services.Formatting
             if (node.Type == NodeType.AudioEvent)
             {
                 if (node.IsTechnicalNode) return;
-                if (formats.AudioMode == WadExportMode.Original) return;
+                if (formats.AudioMode == WadExportMode.Original)
+                {
+                    await ExportAsync(node, destinationPath, cancellationToken, onFileSavedCallback, preserveFolderStructure);
+                    return;
+                }
 
                 string eventPath = Path.Combine(destinationPath, PathUtils.SanitizeName(node.Name));
                 _directoriesCreator.CreateDirectory(eventPath);
@@ -417,7 +443,7 @@ namespace AssetsManager.Services.Formatting
             }
 
             // Single File Smart Handling
-            string extension = Path.GetExtension(node.Name).ToLower();
+            string extension = Path.GetExtension(node.Name).ToLowerInvariant();
             switch (extension)
             {
                 case ".webm":
@@ -426,16 +452,23 @@ namespace AssetsManager.Services.Formatting
 
                 case ".wpk":
                 case ".bnk":
-                    if (SupportedFileTypes.IsExpandableAudioBank(node.Name) && node.Children.Count > 0)
+                    if (formats.AudioMode == WadExportMode.Original)
                     {
-                        if (formats.AudioMode == WadExportMode.Smart)
-                        {
-                            await HandleAudioBankFile(node, destinationPath, rootNodes, currentRootPath, formats.AudioTarget, cancellationToken, onFileSavedCallback);
-                        }
-                        else
-                        {
-                            await ExportAsync(node, destinationPath, cancellationToken, onFileSavedCallback);
-                        }
+                        await ExportAsync(node, destinationPath, cancellationToken, onFileSavedCallback);
+                    }
+                    else if (SupportedFileTypes.IsExpandableAudioBank(node.Name) && node.Children.Count > 0)
+                    {
+                        await HandleAudioBankFile(node, destinationPath, rootNodes, currentRootPath, formats.AudioTarget, cancellationToken, onFileSavedCallback);
+                    }
+                    break;
+
+                case ".svg" when formats.Svg == SvgExportFormat.Png:
+                    var svgBytes = await ReadNodeBytesAsync(node, cancellationToken);
+                    using (var bitmap = await Task.Run(() => _svgParser.LoadSvg(svgBytes), cancellationToken))
+                    {
+                        if (bitmap == null) throw new InvalidDataException($"Unable to render '{node.Name}' as PNG.");
+                        await TextureUtils.SaveBitmapSourceAsImageAsync(bitmap, node.Name, destinationPath,
+                            ImageExportFormat.Png, onFileSavedCallback, cancellationToken);
                     }
                     break;
 
@@ -556,7 +589,7 @@ namespace AssetsManager.Services.Formatting
 
             using (var memoryStream = new MemoryStream(fileBytes))
             {
-                var bitmapSource = TextureUtils.LoadTexture(memoryStream, Path.GetExtension(node.Name));
+                using var bitmapSource = TextureUtils.LoadTexture(memoryStream, Path.GetExtension(node.Name));
                 if (bitmapSource != null)
                 {
                     await TextureUtils.SaveBitmapSourceAsImageAsync(bitmapSource, node.Name, destinationPath, format, onFileSavedCallback, cancellationToken);
@@ -625,7 +658,7 @@ namespace AssetsManager.Services.Formatting
             var fileBytes = await ReadNodeBytesAsync(node, cancellationToken);
             if (fileBytes == null) return;
 
-            string currentExtension = Path.GetExtension(node.Name).ToLower();
+            string currentExtension = Path.GetExtension(node.Name).ToLowerInvariant();
 
             if (!string.Equals(targetFormat.GetExtension(), currentExtension, StringComparison.OrdinalIgnoreCase))
             {
