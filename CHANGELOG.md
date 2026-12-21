@@ -1,5 +1,8 @@
 AssetsManager - League of Legends | v4.2.0.13
 
+HOTFIX UPDATE
+This hotfix introduces independent export preferences for Asset Explorer and Comparator, including SVG conversion and standalone WEM support. Settings now feature clearer sections and descriptions. API Center improves client connectivity, Hextech Chest searches and artwork accuracy. This update also fixes manifest sorting across regional date formats, restores version range selection, improves Asset Watcher reliability and reduces memory usage during SVG previews and texture exports.
+
 New Features
   - Settings / Explorer and Comparison Results share Smart Export preferences, separate from Comparator's Auto-extract new assets settings.
   - Smart Export / Keep TEX and DDS textures or convert them to PNG or JPEG. Keep supported game data or convert it to JSON.
