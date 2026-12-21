@@ -7,6 +7,7 @@ Improvements
 
 Changes
   - API Center / Local LIVE and PBE connections no longer require a bundled Riot certificate.
+  - Asset Explorer / The Favorites panel is now hidden by default.
 
 Bug Fixes
   - API Center / Hextech rewards now show missing icons such as the Hextech Key, including in saved results.

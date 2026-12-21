@@ -220,7 +220,7 @@
           <icons:MaterialIcon x:Name="IconBreadcrumbToggle" Kind="CodeTags" Width="15" Height="15" Foreground="#38BDF8" />
         </Button>
         <Button x:Name="BtnToggleFavorites" Classes="ghost" Padding="6,4" Click="ToggleFavoritesVisible_Click" ToolTip.Tip="Toggle Favorites Panel">
-          <icons:MaterialIcon x:Name="IconFavoritesToggle" Kind="StarOutline" Width="15" Height="15" Foreground="#F59E0B" />
+          <icons:MaterialIcon x:Name="IconFavoritesToggle" Kind="StarOutline" Width="15" Height="15" Foreground="#64748B" />
         </Button>
 
         <Border Width="1" Height="14" Background="#1C2433" Margin="3,0" VerticalAlignment="Center" />

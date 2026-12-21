@@ -76,7 +76,7 @@ namespace AssetsManager.Views.Controls.Explorer
         private string _oldLolPath;
         private bool _isGridMode;
         private bool _isBreadcrumbEnabled = true;
-        private bool _isFavoritesEnabled = true;
+        private bool _isFavoritesEnabled;
         private bool _isFavoritesExpanded = true;
         private CancellationTokenSource _loadCts;
         private int _loadGeneration;
