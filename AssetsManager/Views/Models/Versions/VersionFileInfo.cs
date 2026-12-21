@@ -7,7 +7,8 @@ namespace AssetsManager.Views.Models.Versions
         public string FileName { get; set; }
         public string FilePath { get; set; }
         public string Content { get; set; }
-        public string Date { get; set; }
+        public System.DateTime CreatedUtc { get; init; }
+        public string Date => CreatedUtc.ToLocalTime().ToString("dd/MM/yyyy HH:mm:ss");
         public string Category { get; set; } // To group files like 'league-client', 'lol-game-client'
 
         private bool _isSelected;

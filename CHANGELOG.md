@@ -21,6 +21,7 @@ Changes
   - Smart Export / Audio, video, textures, SVG and data now default to Original. Existing format choices are preserved.
 
 Bug Fixes
+  - Versions / Manifests now appear newest first in all three tabs regardless of regional date format.
   - Versions / Shift selects a range on the current page and Ctrl+Shift adds a range in League Client, Game Client and TFT PBE.
   - Asset Watcher / The first background check now saves the file state so changes can be detected after a restart.
   - Dashboard / PBE maintenance and global alerts now use the same warning color.

@@ -643,7 +643,7 @@ namespace AssetsManager.Views.Models.Versions
                 var preparedLists = await Task.Run(() =>
                 {
                     var sortedFiles = allFiles
-                        .OrderByDescending(f => FormatUtils.ParseDate(f.Date, "dd/MM/yyyy HH:mm:ss"))
+                        .OrderByDescending(f => f.CreatedUtc)
                         .ThenBy(f => f.FileName)
                         .ToList();
 

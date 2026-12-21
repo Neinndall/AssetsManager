@@ -277,7 +277,7 @@ namespace AssetsManager.Services.Monitor
                                 FilePath = filePath,
                                 Content = File.ReadAllText(filePath),
                                 Category = category,
-                                Date = File.GetCreationTime(filePath).ToString("dd/MM/yyyy HH:mm:ss")
+                                CreatedUtc = File.GetCreationTimeUtc(filePath)
                             });
                         }
                     }
