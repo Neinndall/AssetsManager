@@ -114,6 +114,7 @@ namespace AssetsManager.Views.Models.Monitor
 
         public string StatusText => _cachedStatusText ??= GetStatusText();
 
+        [Newtonsoft.Json.JsonIgnore]
         public IBrush StatusColor
         {
             get => _statusColor;

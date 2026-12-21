@@ -21,6 +21,9 @@ Changes
   - Smart Export / Audio, video, textures, SVG and data now default to Original. Existing format choices are preserved.
 
 Bug Fixes
+  - Versions / Shift selects a range on the current page and Ctrl+Shift adds a range in League Client, Game Client and TFT PBE.
+  - Asset Watcher / The first background check now saves the file state so changes can be detected after a restart.
+  - Dashboard / PBE maintenance and global alerts now use the same warning color.
   - API Center / Mythic Shop and Sales Catalog now show the correct artwork when different chromas share an image filename.
   - API Center / Hextech rewards now show missing icons such as the Hextech Key, including in saved results.
   - Image Comparison / Large SVG exports show the reduced resolution before saving to prevent excessive memory use.
