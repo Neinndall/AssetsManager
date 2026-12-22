@@ -7,6 +7,7 @@ Improvements
   - Local Files / The file tree names the missing folder and shows how to choose another one.
 
 Bug Fixes
+  - Asset Explorer / Breadcrumbs align with the folder icon and show the root folder name for local paths.
   - Asset Explorer / Local now opens AssetsExtracted just like Local Files on Home.
   - Asset Explorer / Opening PBE, LIVE or Local with a missing folder no longer logs the same warning twice.
   - Local Files / Opening Local Files no longer displays application files when AssetsExtracted is missing.
