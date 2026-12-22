@@ -1,7 +1,10 @@
 AssetsManager - League of Legends | v4.2.0.14
 
+New Features
+  - Asset Explorer / Open Custom Folder lets you browse any local folder from the toolbar.
+
 Improvements
-  - Local Files / The file tree names the missing folder.
+  - Local Files / The file tree names the missing folder and shows how to choose another one.
 
 Bug Fixes
   - Asset Explorer / Local now opens AssetsExtracted just like Local Files on Home.

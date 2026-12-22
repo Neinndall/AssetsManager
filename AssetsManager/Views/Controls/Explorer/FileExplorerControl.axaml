@@ -207,6 +207,9 @@
         <Button Classes="ghost" Padding="6,4" Click="CollapseAll_Click" ToolTip.Tip="Collapse All Folders">
           <icons:MaterialIcon Kind="ArrowCollapseAll" Width="15" Height="15" Foreground="#94A3B8" />
         </Button>
+        <Button Classes="ghost" Padding="6,4" Click="OpenCustomFolder_Click" ToolTip.Tip="Open Custom Folder" AutomationProperties.Name="Open Custom Folder">
+          <icons:MaterialIcon Kind="FolderOpenOutline" Width="15" Height="15" Foreground="#38BDF8" />
+        </Button>
         <Button x:Name="BtnLoadResults" Classes="ghost" Padding="6,4" Click="LoadResults_Click" ToolTip.Tip="Load Archived Comparison Results (.json) into Explorer">
           <icons:MaterialIcon x:Name="IconLoadResults" Kind="History" Width="15" Height="15" Foreground="#F59E0B" />
         </Button>

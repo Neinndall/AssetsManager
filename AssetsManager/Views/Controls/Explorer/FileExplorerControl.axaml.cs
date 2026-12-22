@@ -279,7 +279,7 @@ namespace AssetsManager.Views.Controls.Explorer
             else btn.Classes.Remove("active");
         }
 
-        private void SetEmptyTreeMessage(string title = "No source mounted", string hint = "Select PBE, LIVE or a Local folder above.")
+        private void SetEmptyTreeMessage(string title = "No source mounted", string hint = "Select PBE, LIVE or Local, or use Open Custom Folder.")
         {
             EmptyTreeTitle.Text = title;
             EmptyTreeHint.Text = hint;
@@ -312,7 +312,7 @@ namespace AssetsManager.Views.Controls.Explorer
                 if (string.IsNullOrWhiteSpace(rootPath) || !Directory.Exists(rootPath))
                 {
                     if (!isWadMode && !string.IsNullOrWhiteSpace(rootPath))
-                        SetEmptyTreeMessage($"{Path.GetFileName(rootPath)} folder not found", "Extract files first, then click Local to reload.");
+                        SetEmptyTreeMessage($"{Path.GetFileName(rootPath)} folder not found", "Use Open Custom Folder in the toolbar to choose another folder.");
                     EmptyTreeState.IsVisible = true;
                     LogService?.LogWarning($"Explorer source path for {label} is not configured or does not exist.");
                     return;
@@ -370,6 +370,22 @@ namespace AssetsManager.Views.Controls.Explorer
         private async void LoadPbe_Click(object sender, RoutedEventArgs e) => await InitializeWithMode("PBE");
         private async void LoadLive_Click(object sender, RoutedEventArgs e) => await InitializeWithMode("LIVE");
         private async void LoadLocal_Click(object sender, RoutedEventArgs e) => await InitializeWithMode("LOCAL");
+
+        private async void OpenCustomFolder_Click(object sender, RoutedEventArgs e)
+        {
+            var top = TopLevel.GetTopLevel(this);
+            if (top?.StorageProvider == null) return;
+
+            var folders = await top.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = "Open Custom Folder" });
+            if (folders.Count > 0)
+            {
+                ClearBackupModeState();
+                _currentMode = "LOCAL";
+                _previousSourceMode = "LOCAL";
+                UpdateModeButtons("LOCAL");
+                await MountSourceAsync(folders[0].Path.LocalPath, isWadMode: false, label: "LOCAL");
+            }
+        }
 
         public async Task RefreshIfSettingsChangedAsync()
         {
