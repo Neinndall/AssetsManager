@@ -136,8 +136,13 @@ namespace AssetsManager.Services.Explorer.Tree
                 if (!visited.Add(current)) return null;
                 path.Add(current);
             }
+            // A local tree can start below the filesystem parent retained for breadcrumbs.
+            var root = nodes.FirstOrDefault(visited.Contains);
+            if (root == null) return null;
+            int depth = path.IndexOf(root) + 1;
+            path.RemoveRange(depth, path.Count - depth);
             path.Reverse();
-            return nodes.Any(root => ReferenceEquals(root, path[0])) ? path : null;
+            return path;
         }
 
         public void CollapseAll(FileSystemNodeModel node)

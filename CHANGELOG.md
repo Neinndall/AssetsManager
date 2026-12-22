@@ -1,6 +1,7 @@
 AssetsManager - League of Legends | v4.2.0.15
 
 Bug Fixes
+  - Asset Explorer / Switching to a pinned tab selects its file in the tree and keeps the temporary tab intact.
   - Find in Document / Ctrl+F keeps your search and refreshes matches when you switch or edit documents, preventing crashes with Previous or Next.
 
 >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>

@@ -1,8 +1,5 @@
-using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Linq;
-using System.Threading.Tasks;
-using AssetsManager.Services.Explorer;
 using AssetsManager.Utils.Framework;
 using AssetsManager.Utils;
 
@@ -37,65 +34,34 @@ namespace AssetsManager.Views.Models.Explorer
         {
             if (node == null) return;
 
-            // Determine category
-            bool isImage = SupportedFileTypes.IsImage(node.Extension);
-
-            // 1. If it's an explicit pin, find the current pin for this node and fix it
-            if (isExplicitPin)
+            // A tree selection can refer to an already open tab, including a pinned one.
+            var existing = PinnedFiles.FirstOrDefault(tab => tab.Node == node);
+            if (existing != null)
             {
-                var existing = PinnedFiles.FirstOrDefault(p => p.Node == node);
-                if (existing != null)
-                {
-                    existing.IsPinned = true;
-                    SelectedFile = existing;
-                    return;
-                }
-                
-                // If not even present, create it as pinned
-                var newPin = new PinnedFileModel(node) { IsPinned = true };
-                PinnedFiles.AddRange(new[] { newPin });
-                SelectedFile = newPin;
+                if (isExplicitPin) existing.IsPinned = true;
+                SelectedFile = existing;
                 return;
             }
 
-            // 2. If it's an auto-pin (click), look for a RECYCLABLE pin of the same category (IsPinned == false)
-            var recyclablePin = PinnedFiles.FirstOrDefault(p => {
-                if (p.IsPinned) return false; // Pinned tabs are never recycled
-                
-                bool pIsImage = SupportedFileTypes.IsImage(p.Node.Extension);
-                return pIsImage == isImage;
-            });
+            if (!isExplicitPin)
+            {
+                bool isImage = SupportedFileTypes.IsImage(node.Extension);
+                var temporary = PinnedFiles.FirstOrDefault(tab =>
+                    !tab.IsPinned && SupportedFileTypes.IsImage(tab.Node.Extension) == isImage);
+                if (temporary != null)
+                {
+                    temporary.Node = node;
+                    if (SelectedFile == temporary)
+                        OnPropertyChanged(nameof(SelectedFile));
+                    else
+                        SelectedFile = temporary;
+                    return;
+                }
+            }
 
-            if (recyclablePin != null)
-            {
-                // Recycle the temporary slot
-                recyclablePin.Node = node;
-                
-                // CRITICAL FIX: The recycled pin must become the SelectedFile.
-                // If it was already selected, we force a notification to refresh the content.
-                if (SelectedFile == recyclablePin)
-                {
-                    _selectedFile = null; 
-                }
-                
-                SelectedFile = recyclablePin;
-            }
-            else
-            {
-                // Check if the file is already open in a pinned tab
-                var pinnedVersion = PinnedFiles.FirstOrDefault(p => p.Node == node);
-                if (pinnedVersion != null)
-                {
-                    SelectedFile = pinnedVersion;
-                }
-                else
-                {
-                    // Create a new temporary slot
-                    var newPinnedFile = new PinnedFileModel(node) { IsPinned = false };
-                    PinnedFiles.AddRange(new[] { newPinnedFile });
-                    SelectedFile = newPinnedFile;
-                }
-            }
+            var tab = new PinnedFileModel(node) { IsPinned = isExplicitPin };
+            PinnedFiles.Add(tab);
+            SelectedFile = tab;
         }
 
         public void UnpinFile(PinnedFileModel fileToUnpin)

@@ -154,15 +154,22 @@ namespace AssetsManager.Views.Controls.Explorer
 
                 try
                 {
-                    ViewModel.PinnedFilesManager.SelectedFile = pin;
-                    await ExplorerPreviewService.ShowPreviewAsync(pin.Node);
-                    if (FileExplorer != null) await FileExplorer.RevealNodeInTreeAsync(pin.Node);
+                    await ActivateTabAsync(pin);
                 }
                 catch (Exception ex)
                 {
                     LogService?.LogError(ex, "Failed to switch preview tab.");
                 }
             }
+        }
+
+        private async Task ActivateTabAsync(PinnedFileModel pin)
+        {
+            var node = pin.Node;
+            ViewModel.PinnedFilesManager.SelectedFile = pin;
+            var reveal = FileExplorer?.RevealNodeInTreeAsync(node) ?? Task.CompletedTask;
+            await Task.WhenAll(reveal, ExplorerPreviewService.ShowPreviewAsync(node));
+            UpdateLayoutColumns();
         }
 
         private void TogglePinTab_Click(object sender, RoutedEventArgs e)
@@ -194,17 +201,14 @@ namespace AssetsManager.Views.Controls.Explorer
 
                 if (ViewModel.PinnedFilesManager.PinnedFiles.Count == 0)
                 {
+                    FileExplorer?.CancelTabReveal();
                     ViewModel.PinnedFilesManager.SelectedFile = null;
                     if (ExplorerPreviewService != null) await ExplorerPreviewService.ResetPreviewAsync();
                 }
-                else if (wasSelected)
+                else if (wasSelected && ViewModel.PinnedFilesManager.SelectedFile is { } nextPin)
                 {
-                    var nextPin = ViewModel.PinnedFilesManager.PinnedFiles[^1];
-                    ViewModel.PinnedFilesManager.SelectedFile = nextPin;
-                    if (nextPin?.Node != null)
-                    {
-                        if (ExplorerPreviewService != null) await ExplorerPreviewService.ShowPreviewAsync(nextPin.Node);
-                    }
+                    await ActivateTabAsync(nextPin);
+                    return;
                 }
 
                 UpdateLayoutColumns();
@@ -217,6 +221,7 @@ namespace AssetsManager.Views.Controls.Explorer
 
         public async Task ResetToDefaultStateAsync()
         {
+            FileExplorer?.CancelTabReveal();
             EnsureInitialized();
             ViewModel.PinnedFilesManager.PinnedFiles.Clear();
             ViewModel.PinnedFilesManager.SelectedFile = null;

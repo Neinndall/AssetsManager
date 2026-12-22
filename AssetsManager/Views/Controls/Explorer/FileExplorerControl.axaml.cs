@@ -87,6 +87,8 @@ namespace AssetsManager.Views.Controls.Explorer
         private readonly HashSet<TreeViewItem> _wiredContainers = new();
         private readonly SelectionSession<FileSystemNodeModel> _treeSelection = new();
         private readonly ContextMenu _assetContextMenu;
+        private FileSystemNodeModel _tabRevealTarget;
+        private int _tabRevealGeneration;
 
         private bool IsWadSourceMode => _currentMode is "PBE" or "LIVE";
 
@@ -175,6 +177,7 @@ namespace AssetsManager.Views.Controls.Explorer
 
         private void FileExplorerControl_Unloaded(object sender, RoutedEventArgs e)
         {
+            CancelTabReveal();
             if (_contentScan != null) CancelContentScan();
             ResetAssetContextMenu();
             _searchTimer.Stop();
@@ -863,6 +866,9 @@ namespace AssetsManager.Views.Controls.Explorer
             if (FileTreeView.SelectedItem is FileSystemNodeModel node)
             {
                 UpdateBreadcrumb(node);
+                // A tab already owns this preview. Only synchronize the tree and breadcrumb.
+                if (node == _tabRevealTarget) return;
+                CancelTabReveal();
                 if (_isGridMode && FileSystemNodeModel.CanHaveChildren(node.Type))
                 {
                     await EnsureChildrenLoadedAsync(node);
@@ -885,6 +891,7 @@ namespace AssetsManager.Views.Controls.Explorer
         {
             var props = e.GetCurrentPoint(this).Properties;
             if (!props.IsLeftButtonPressed && !props.IsRightButtonPressed) return;
+            CancelTabReveal();
 
             if (e.Source is Visual v)
             {
@@ -977,10 +984,31 @@ namespace AssetsManager.Views.Controls.Explorer
             await FilePreviewer.PreviewNodeAsync(node, pinTab);
         }
 
-        public async Task RevealNodeInTreeAsync(FileSystemNodeModel node)
+        internal void CancelTabReveal()
+        {
+            if (_tabRevealTarget == null) return;
+            _tabRevealTarget = null;
+            TreeUIManager?.CancelNavigation(FileTreeView);
+        }
+
+        internal async Task RevealNodeInTreeAsync(FileSystemNodeModel node)
         {
             if (node == null || TreeUIManager == null) return;
-            await TreeUIManager.SelectAndFocusNodeAsync(FileTreeView, RootNodes, node, focusNode: false);
+            CancelTabReveal();
+            ActiveFileSelected?.Invoke(node);
+            _treeSelection.Clear(resetAnchor: true);
+            if (FileTreeView.SelectedItem == node) UpdateBreadcrumb(node);
+            int generation = ++_tabRevealGeneration;
+            _tabRevealTarget = node;
+            try
+            {
+                await TreeUIManager.SelectAndFocusNodeAsync(FileTreeView, RootNodes, node,
+                    focusNode: false, cancellationToken: _loadCts?.Token ?? CancellationToken.None);
+            }
+            finally
+            {
+                if (_tabRevealGeneration == generation) _tabRevealTarget = null;
+            }
         }
 
         // ── Context Menu Actions ─────────────────────────────────────────
