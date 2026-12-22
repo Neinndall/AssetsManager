@@ -13,7 +13,7 @@ namespace AssetsManager.Utils
         public string JsonCacheHistoryPath { get; }
         public string WatcherCacheOldPath { get; }
         public string WatcherCacheNewPath { get; }
-        public string AssetsDownloadedPath { get; }
+        public string AssetsExtractedPath { get; }
         public string WadComparisonSavePath { get; }
         public string VersionsPath { get; }
         public string UpdateCachePath { get; }
@@ -44,7 +44,7 @@ namespace AssetsManager.Utils
             HashesPath = Path.Combine(appFolderPath, "hashes");
             HashLabPath = Path.Combine(appFolderPath, "hash_lab");
 
-            AssetsDownloadedPath = Path.Combine(AppDirectory, "AssetsExtracted");
+            AssetsExtractedPath = Path.Combine(AppDirectory, "AssetsExtracted");
             
             JsonCacheHistoryPath = Path.Combine(appFolderPath, "json_cache", "history");
 
@@ -73,9 +73,9 @@ namespace AssetsManager.Utils
         }
 
         // Dynamic naming logic (Stateless & Safe)
-        public string GetNewSubAssetsDownloadedPath()
+        public string GetNewSubAssetsExtractedPath()
         {
-            string path = Path.Combine(AssetsDownloadedPath, DateTime.Now.ToString("ddMMyyyy_HHmmss"));
+            string path = Path.Combine(AssetsExtractedPath, DateTime.Now.ToString("ddMMyyyy_HHmmss"));
             CreateDirectory(path);
             return path;
         }

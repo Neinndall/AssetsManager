@@ -84,7 +84,7 @@ namespace AssetsManager.Views.Models.Home
             // Check for individual configs
             IsLiveConfigured = !string.IsNullOrEmpty(_appSettings.LolLiveDirectory) && Directory.Exists(_appSettings.LolLiveDirectory);
             IsPbeConfigured = !string.IsNullOrEmpty(_appSettings.LolPbeDirectory) && Directory.Exists(_appSettings.LolPbeDirectory);
-            IsLocalConfigured = !string.IsNullOrEmpty(_directoriesCreator.AssetsDownloadedPath) && Directory.Exists(_directoriesCreator.AssetsDownloadedPath);
+            IsLocalConfigured = !string.IsNullOrEmpty(_directoriesCreator.AssetsExtractedPath) && Directory.Exists(_directoriesCreator.AssetsExtractedPath);
 
             if (IsLiveConfigured && IsPbeConfigured)
             {

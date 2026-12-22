@@ -340,8 +340,8 @@
 
       <StackPanel x:Name="EmptyTreeState" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8" IsVisible="False" IsHitTestVisible="False">
         <icons:MaterialIcon Kind="FolderSearchOutline" Width="38" Height="38" Foreground="#2A364B" HorizontalAlignment="Center" />
-        <TextBlock Text="No source mounted" FontSize="13.5" FontWeight="SemiBold" Foreground="#94A3B8" HorizontalAlignment="Center" />
-        <TextBlock Text="Select PBE, LIVE or a Local folder above." FontSize="11.5" Foreground="#64748B" HorizontalAlignment="Center" />
+        <TextBlock x:Name="EmptyTreeTitle" TextWrapping="Wrap" TextAlignment="Center" FontSize="13.5" FontWeight="SemiBold" Foreground="#94A3B8" HorizontalAlignment="Center" />
+        <TextBlock x:Name="EmptyTreeHint" TextWrapping="Wrap" TextAlignment="Center" FontSize="11.5" Foreground="#64748B" HorizontalAlignment="Center" />
       </StackPanel>
     </Grid>
   </Grid>

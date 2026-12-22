@@ -1,3 +1,14 @@
+AssetsManager - League of Legends | v4.2.0.14
+
+Improvements
+  - Local Files / The file tree names the missing folder and shows how to choose another one.
+
+Bug Fixes
+  - Asset Explorer / Opening PBE, LIVE or Local with a missing folder no longer logs the same warning twice.
+  - Local Files / Opening Local Files no longer displays application files when AssetsExtracted is missing.
+
+>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
+
 AssetsManager - League of Legends | v4.2.0.13
 
 HOTFIX UPDATE

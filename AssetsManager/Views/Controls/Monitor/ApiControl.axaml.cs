@@ -1071,7 +1071,7 @@ namespace AssetsManager.Views.Controls.Monitor
             if (top?.StorageProvider == null) return;
 
             var startLocation = await top.StorageProvider.TryGetStartLocationAsync(
-                DirectoriesCreator?.AssetsDownloadedPath ?? Environment.GetFolderPath(Environment.SpecialFolder.MyPictures));
+                DirectoriesCreator?.AssetsExtractedPath ?? Environment.GetFolderPath(Environment.SpecialFolder.MyPictures));
 
             var files = await top.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
             {
@@ -1246,7 +1246,7 @@ namespace AssetsManager.Views.Controls.Monitor
             var top = TopLevel.GetTopLevel(this);
             if (top?.StorageProvider == null) return;
 
-            var startLocation = await top.StorageProvider.TryGetStartLocationAsync(DirectoriesCreator?.AssetsDownloadedPath);
+            var startLocation = await top.StorageProvider.TryGetStartLocationAsync(DirectoriesCreator?.AssetsExtractedPath);
 
             var file = await top.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
             {

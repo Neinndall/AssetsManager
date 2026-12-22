@@ -161,7 +161,8 @@ namespace AssetsManager.Views.Controls.Explorer
         private async void FileExplorerControl_Loaded(object sender, RoutedEventArgs e)
         {
             WireFavorites();
-            if (!_isLoading && RootNodes.Count == 0 && !string.IsNullOrEmpty(_currentMode))
+            // Navigation can finish with an empty tree before Loaded fires.
+            if (_loadGeneration == 0 && !string.IsNullOrEmpty(_currentMode))
             {
                 await InitializeWithMode(_currentMode);
             }
@@ -261,10 +262,7 @@ namespace AssetsManager.Views.Controls.Explorer
             }
             else
             {
-                string path = DirectoriesCreator?.AssetsDownloadedPath;
-                if (string.IsNullOrWhiteSpace(path) || !Directory.Exists(path))
-                    path = DirectoriesCreator?.AppDirectory;
-                await MountSourceAsync(path, isWadMode: false, label: "LOCAL");
+                await MountSourceAsync(DirectoriesCreator?.AssetsExtractedPath, isWadMode: false, label: "LOCAL");
             }
         }
 
@@ -279,6 +277,12 @@ namespace AssetsManager.Views.Controls.Explorer
         {
             if (active) { if (!btn.Classes.Contains("active")) btn.Classes.Add("active"); }
             else btn.Classes.Remove("active");
+        }
+
+        private void SetEmptyTreeMessage(string title = "No source mounted", string hint = "Select PBE, LIVE or a Local folder above.")
+        {
+            EmptyTreeTitle.Text = title;
+            EmptyTreeHint.Text = hint;
         }
 
         private async Task MountSourceAsync(string rootPath, bool isWadMode, string label)
@@ -299,6 +303,7 @@ namespace AssetsManager.Views.Controls.Explorer
             WadSearchBoxService?.InvalidateIndex(RootNodes);
             RootNodes.Clear();
             _currentRootPath = rootPath;
+            SetEmptyTreeMessage();
             var prefDir = AppSettings?.PreferredDirectory ?? PreferredDirectory.All;
             _mountedPreferredDirectory = isWadMode ? prefDir : null;
 
@@ -306,6 +311,8 @@ namespace AssetsManager.Views.Controls.Explorer
             {
                 if (string.IsNullOrWhiteSpace(rootPath) || !Directory.Exists(rootPath))
                 {
+                    if (!isWadMode && !string.IsNullOrWhiteSpace(rootPath))
+                        SetEmptyTreeMessage($"{Path.GetFileName(rootPath)} folder not found", "Click Local above to choose another folder.");
                     EmptyTreeState.IsVisible = true;
                     LogService?.LogWarning($"Explorer source path for {label} is not configured or does not exist.");
                     return;
@@ -495,6 +502,7 @@ namespace AssetsManager.Views.Controls.Explorer
                 await FilePreviewer.ResetToDefaultStateAsync();
             }
 
+            SetEmptyTreeMessage();
             EmptyTreeState.IsVisible = false;
             LoadingOverlay.IsVisible = true;
             TxtLoadingStatus.Text = "Loading comparison backup...";
