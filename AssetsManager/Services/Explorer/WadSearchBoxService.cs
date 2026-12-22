@@ -74,6 +74,37 @@ namespace AssetsManager.Services.Explorer
 
         #region --- Public API ---
 
+        internal async Task<ContentSearchProgress> SearchContentsAsync(
+            ObservableRangeCollection<FileSystemNodeModel> roots, FileSystemNodeModel scope,
+            string query, WadContentProvider provider, IProgress<ContentSearchProgress> progress, CancellationToken cancellation)
+        {
+            using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellation, PrepareCancellationToken(roots));
+            var token = linked.Token;
+            var index = await GetIndexedNodesAsync(roots, token);
+            var (projection, result) = await Task.Run(async () =>
+            {
+                IReadOnlyList<FileSystemNodeModel> candidates = index;
+                if (scope != null)
+                {
+                    var subtree = new List<FileSystemNodeModel>();
+                    Flatten(new[] { scope }, subtree, token);
+                    candidates = subtree;
+                }
+
+                var (hits, summary) = await FileContentSearch.ScanAsync(candidates, query, provider, progress, token);
+                var visible = new HashSet<FileSystemNodeModel>();
+                foreach (var hit in hits)
+                {
+                    token.ThrowIfCancellationRequested();
+                    for (var node = hit; node != null && visible.Add(node); node = node.Parent) { }
+                }
+                return (new TreeFilterProjection(visible, new(), BuildVisibleChildren(index, visible, token)), summary);
+            }, token);
+            token.ThrowIfCancellationRequested();
+            await ApplySearchVisibilityAsync(index, projection, string.Empty, true, token);
+            return result;
+        }
+
         /// <summary>
         /// Main entry point for performing a search. Routes to either Path Navigation (/) or Filtered Search.
         /// </summary>
@@ -145,8 +176,7 @@ namespace AssetsManager.Services.Explorer
 
                 if (isMetadataSearch)
                 {
-                    var contextNode = allNodes.FirstOrDefault(n => !string.IsNullOrEmpty(n.SourceWadPath));
-                    if (contextNode != null) await _metadataService.PreloadMetadataAsync(contextNode);
+                    await _metadataService.PreloadMetadataAsync(nodes, allNodes);
                 }
 
                 var searchResult = await Task.Run(() =>
@@ -205,15 +235,8 @@ namespace AssetsManager.Services.Explorer
 
                 if (isMetadataSearch)
                 {
-                    if (_metadataService.IsMetadataSupported(node))
-                    {
-                        var metadata = _metadataService.GetMetadataSync(node);
-                        if (metadata != null && AllKeywordsMatch(metadata, keywords))
-                        {
-                            found = true;
-                            matchIndex = 0;
-                        }
-                    }
+                    found = MatchesMetadata(node, keywords);
+                    if (found) matchIndex = 0;
                 }
                 else
                 {
@@ -334,8 +357,11 @@ namespace AssetsManager.Services.Explorer
             return result;
         }
 
-        private static bool AllKeywordsMatch(NarrativeMetadata metadata, string[] keywords)
+        internal bool MatchesMetadata(FileSystemNodeModel node, string[] keywords)
         {
+            if (!_metadataService.IsMetadataSupported(node)) return false;
+            var metadata = _metadataService.GetMetadataSync(node);
+            if (metadata == null) return false;
             foreach (var kw in keywords)
             {
                 bool inTitle = metadata.Title?.Contains(kw, StringComparison.OrdinalIgnoreCase) ?? false;

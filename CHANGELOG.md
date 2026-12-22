@@ -1,3 +1,26 @@
+AssetsManager - League of Legends | v4.2.0.14
+
+HOTFIX UPDATE
+Asset Explorer now lets you search inside files across the loaded tree or within a single folder or WAD. You can track progress, see how many files match and cancel with Esc. Nexus Finisher icons and splash images now show searchable names and descriptions. Local opens AssetsExtracted from both Home and Explorer, and Open Custom Folder lets you browse other directories. This hotfix also corrects breadcrumb alignment and removes duplicate warnings for missing folders.
+
+New Features
+  - Asset Explorer / Nexus Finisher icons and splash images now show their official name and description and support *metadata searches.
+  - Asset Explorer / Search in Files finds literal text in supported files and filters the tree to matching paths.
+  - Asset Explorer / Open Custom Folder lets you browse any local folder from the toolbar.
+
+Improvements
+  - Asset Explorer / Select a folder or WAD and click "Limit to" below the search box to narrow your search.
+  - Asset Explorer / Track search progress and matching files in the tree panel, or press Esc to cancel.
+  - Local Files / The file tree names the missing folder and shows how to choose another one.
+
+Bug Fixes
+  - Asset Explorer / Breadcrumbs align with the folder icon and show the root folder name for local paths.
+  - Asset Explorer / Local now opens AssetsExtracted just like Local Files on Home.
+  - Asset Explorer / Opening PBE, LIVE or Local with a missing folder no longer logs the same warning twice.
+  - Local Files / Opening Local Files no longer displays application files when AssetsExtracted is missing.
+
+>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
+
 AssetsManager - League of Legends | v4.2.0.13
 
 HOTFIX UPDATE

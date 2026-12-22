@@ -161,7 +161,8 @@ namespace AssetsManager.Views.Controls.Explorer
         private async void FileExplorerControl_Loaded(object sender, RoutedEventArgs e)
         {
             WireFavorites();
-            if (!_isLoading && RootNodes.Count == 0 && !string.IsNullOrEmpty(_currentMode))
+            // Navigation can finish with an empty tree before Loaded fires.
+            if (_loadGeneration == 0 && !string.IsNullOrEmpty(_currentMode))
             {
                 await InitializeWithMode(_currentMode);
             }
@@ -174,6 +175,7 @@ namespace AssetsManager.Views.Controls.Explorer
 
         private void FileExplorerControl_Unloaded(object sender, RoutedEventArgs e)
         {
+            if (_contentScan != null) CancelContentScan();
             ResetAssetContextMenu();
             _searchTimer.Stop();
             SearchHistoryPopup.IsOpen = false;
@@ -261,10 +263,7 @@ namespace AssetsManager.Views.Controls.Explorer
             }
             else
             {
-                string path = DirectoriesCreator?.AssetsDownloadedPath;
-                if (string.IsNullOrWhiteSpace(path) || !Directory.Exists(path))
-                    path = DirectoriesCreator?.AppDirectory;
-                await MountSourceAsync(path, isWadMode: false, label: "LOCAL");
+                await MountSourceAsync(DirectoriesCreator?.AssetsExtractedPath, isWadMode: false, label: "LOCAL");
             }
         }
 
@@ -281,9 +280,16 @@ namespace AssetsManager.Views.Controls.Explorer
             else btn.Classes.Remove("active");
         }
 
+        private void SetEmptyTreeMessage(string title = "No source mounted", string hint = "Select PBE, LIVE or Local, or use Open Custom Folder.")
+        {
+            EmptyTreeTitle.Text = title;
+            EmptyTreeHint.Text = hint;
+        }
+
         private async Task MountSourceAsync(string rootPath, bool isWadMode, string label)
         {
             if (TreeBuilderService == null) return;
+            ResetSearchSource();
 
             _loadCts?.Cancel();
             _loadCts?.Dispose();
@@ -299,6 +305,7 @@ namespace AssetsManager.Views.Controls.Explorer
             WadSearchBoxService?.InvalidateIndex(RootNodes);
             RootNodes.Clear();
             _currentRootPath = rootPath;
+            SetEmptyTreeMessage();
             var prefDir = AppSettings?.PreferredDirectory ?? PreferredDirectory.All;
             _mountedPreferredDirectory = isWadMode ? prefDir : null;
 
@@ -306,6 +313,8 @@ namespace AssetsManager.Views.Controls.Explorer
             {
                 if (string.IsNullOrWhiteSpace(rootPath) || !Directory.Exists(rootPath))
                 {
+                    if (!isWadMode && !string.IsNullOrWhiteSpace(rootPath))
+                        SetEmptyTreeMessage($"{Path.GetFileName(rootPath)} folder not found", "Use Open Custom Folder in the toolbar to choose another folder.");
                     EmptyTreeState.IsVisible = true;
                     LogService?.LogWarning($"Explorer source path for {label} is not configured or does not exist.");
                     return;
@@ -362,13 +371,14 @@ namespace AssetsManager.Views.Controls.Explorer
 
         private async void LoadPbe_Click(object sender, RoutedEventArgs e) => await InitializeWithMode("PBE");
         private async void LoadLive_Click(object sender, RoutedEventArgs e) => await InitializeWithMode("LIVE");
+        private async void LoadLocal_Click(object sender, RoutedEventArgs e) => await InitializeWithMode("LOCAL");
 
-        private async void LoadLocal_Click(object sender, RoutedEventArgs e)
+        private async void OpenCustomFolder_Click(object sender, RoutedEventArgs e)
         {
             var top = TopLevel.GetTopLevel(this);
             if (top?.StorageProvider == null) return;
 
-            var folders = await top.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = "Select Local Directory to Explore" });
+            var folders = await top.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = "Open Custom Folder" });
             if (folders.Count > 0)
             {
                 ClearBackupModeState();
@@ -456,6 +466,7 @@ namespace AssetsManager.Views.Controls.Explorer
         private async Task BuildTreeFromBackupAsync(string jsonPath)
         {
             if (TreeBuilderService == null || string.IsNullOrWhiteSpace(jsonPath)) return;
+            ResetSearchSource();
 
             _loadCts?.Cancel();
             _loadCts?.Dispose();
@@ -495,6 +506,7 @@ namespace AssetsManager.Views.Controls.Explorer
                 await FilePreviewer.ResetToDefaultStateAsync();
             }
 
+            SetEmptyTreeMessage();
             EmptyTreeState.IsVisible = false;
             LoadingOverlay.IsVisible = true;
             TxtLoadingStatus.Text = "Loading comparison backup...";
@@ -654,6 +666,7 @@ namespace AssetsManager.Views.Controls.Explorer
             {
                 try
                 {
+                    if (_contentMode) ResetSearchSource();
                     var found = await WadSearchBoxService.NavigateToPathAsync(fav.VirtualPath, RootNodes);
                     if (found != null)
                     {
@@ -687,6 +700,7 @@ namespace AssetsManager.Views.Controls.Explorer
 
         private void ShowSearchHistory()
         {
+            if (_contentMode) return;
             HistoryList.ItemsSource = AppSettings?.SearchHistory.ToArray();
             HistoryList.SelectedIndex = -1;
             SearchHistoryPopup.IsOpen = HistoryList.ItemCount > 0;
@@ -752,6 +766,11 @@ namespace AssetsManager.Views.Controls.Explorer
             SearchHistoryPopup.IsOpen = false;
             BtnClearSearch.IsVisible = !string.IsNullOrEmpty(TxtSearch.Text);
             _searchTimer.Stop();
+            if (_contentMode)
+            {
+                ClearContentResults();
+                return;
+            }
             _searchTimer.Start();
         }
 
@@ -763,6 +782,14 @@ namespace AssetsManager.Views.Controls.Explorer
 
         private async void TxtSearch_KeyDown(object sender, KeyEventArgs e)
         {
+            if (_contentMode && e.Key is Key.Enter or Key.Escape)
+            {
+                e.Handled = true;
+                if (e.Key == Key.Enter) await RunContentSearchAsync();
+                else if (_contentScan != null) CancelContentScan();
+                else TxtSearch.Text = string.Empty;
+                return;
+            }
             if (e.Key == Key.Down && !SearchHistoryPopup.IsOpen)
             {
                 ShowSearchHistory();
@@ -815,10 +842,11 @@ namespace AssetsManager.Views.Controls.Explorer
 
         private async Task ExecuteSearchAsync(string query)
         {
-            if (WadSearchBoxService == null || RootNodes.Count == 0) return;
+            if (_contentMode || WadSearchBoxService == null || RootNodes.Count == 0) return;
             if (AddSearchToHistory(AppSettings, query)) _ = SaveSearchHistoryAsync();
             var currentSelected = FileTreeView.SelectedItem as FileSystemNodeModel;
             var navTarget = await WadSearchBoxService.PerformSearchAsync(query, RootNodes, currentSelected);
+            if (_contentMode) return;
             if (navTarget != null)
             {
                 await TreeUIManager.SelectAndFocusNodeAsync(FileTreeView, RootNodes, navTarget, focusNode: false);
@@ -831,6 +859,7 @@ namespace AssetsManager.Views.Controls.Explorer
 
         private async void FileTreeView_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
+            if (_contentMode) UpdateScopeShortcut();
             if (FileTreeView.SelectedItem is FileSystemNodeModel node)
             {
                 UpdateBreadcrumb(node);
@@ -1185,6 +1214,7 @@ namespace AssetsManager.Views.Controls.Explorer
 
         public void CleanupResources()
         {
+            ResetSearchSource();
             _loadCts?.Cancel();
             _loadCts?.Dispose();
             _loadCts = null;

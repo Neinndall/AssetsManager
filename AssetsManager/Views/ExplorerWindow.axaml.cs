@@ -142,7 +142,8 @@ namespace AssetsManager.Views
             var chain = new List<FileSystemNodeModel>();
             for (var cur = _currentBreadcrumbNode; cur != null; cur = cur.Parent)
             {
-                chain.Add(cur);
+                if (!string.IsNullOrWhiteSpace(cur.Name))
+                    chain.Add(cur);
             }
             chain.Reverse();
 
@@ -156,8 +157,8 @@ namespace AssetsManager.Views
                     BreadcrumbSegmentsPanel.Children.Add(new MaterialIcon
                     {
                         Kind = MaterialIconKind.ChevronRight,
-                        Width = 12,
-                        Height = 12,
+                        Width = 13,
+                        Height = 13,
                         Foreground = CrumbChevronFg,
                         VerticalAlignment = VerticalAlignment.Center
                     });
@@ -166,7 +167,10 @@ namespace AssetsManager.Views
                 var btn = new Button
                 {
                     Classes = { "ghost" },
-                    Padding = new Thickness(5, 2),
+                    VerticalAlignment = VerticalAlignment.Center,
+                    VerticalContentAlignment = VerticalAlignment.Center,
+                    // Center the visible capitals within the line box at 11.5 DIP.
+                    Padding = new Thickness(5, 3, 5, 1),
                     CornerRadius = new CornerRadius(4),
                     Tag = segmentNode,
                     Content = new TextBlock

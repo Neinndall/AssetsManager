@@ -47,7 +47,7 @@ namespace AssetsManager.Services.Comparator
                 return;
             }
 
-            string destinationPath = _directoriesCreator.GetNewSubAssetsDownloadedPath();
+            string destinationPath = _directoriesCreator.GetNewSubAssetsExtractedPath();
             string logFilePath = Path.Combine(destinationPath, "assets.log");
 
             var reportContent = new StringBuilder();

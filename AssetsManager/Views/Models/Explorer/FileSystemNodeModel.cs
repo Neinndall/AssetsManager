@@ -362,14 +362,14 @@ namespace AssetsManager.Views.Models.Explorer
         public FileSystemNodeModel(string path)
         {
             _virtualPath = path;
-            Name = Path.GetFileName(path);
-
             if (Directory.Exists(path))
             {
+                Name = new DirectoryInfo(path).Name;
                 Type = NodeType.RealDirectory;
             }
             else
             {
+                Name = Path.GetFileName(path);
                 if (path.EndsWith(".wad", StringComparison.OrdinalIgnoreCase) ||
                     path.EndsWith(".wad.client", StringComparison.OrdinalIgnoreCase))
                 {

@@ -41,6 +41,14 @@ namespace AssetsManager.Views.Models.Explorer
         public string Description { get; set; }
     }
 
+    public class NexusFinisherJsonEntry
+    {
+        public string TranslatedName { get; set; }
+        public string TranslatedDescription { get; set; }
+        public string IconPath { get; set; }
+        public string SplashPath { get; set; }
+    }
+
     public class LootJsonEntry
     {
         public string Id { get; set; }

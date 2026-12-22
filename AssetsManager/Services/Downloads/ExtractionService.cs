@@ -147,7 +147,7 @@ namespace AssetsManager.Services.Downloads
             int totalFiles = diffs.Count;
             ExtractionStarted?.Invoke(totalFiles);
 
-            string destinationRootPath = _directoriesCreator.GetNewSubAssetsDownloadedPath();
+            string destinationRootPath = _directoriesCreator.GetNewSubAssetsExtractedPath();
 
             _logService.Log($"Starting extraction of {totalFiles} assets.");
 
@@ -240,7 +240,7 @@ namespace AssetsManager.Services.Downloads
             }
 
             int failedCount = results.Count(r => !r.Success);
-            string relativePath = Path.Combine(Path.GetFileName(_directoriesCreator.AssetsDownloadedPath), Path.GetFileName(destinationRootPath));
+            string relativePath = Path.Combine(Path.GetFileName(_directoriesCreator.AssetsExtractedPath), Path.GetFileName(destinationRootPath));
             if (failedCount > 0)
             {
                 _logService.LogWarning($"Extraction finished: {results.Count - failedCount} exported, {failedCount} failed.");
