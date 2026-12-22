@@ -1,6 +1,7 @@
 AssetsManager - League of Legends | v4.2.0.14
 
 New Features
+  - Asset Explorer / Nexus Finisher icons and splash images now show their official name and description and support *metadata searches.
   - Asset Explorer / Search in Files finds literal text in supported files and filters the tree to matching paths.
   - Asset Explorer / Open Custom Folder lets you browse any local folder from the toolbar.
 

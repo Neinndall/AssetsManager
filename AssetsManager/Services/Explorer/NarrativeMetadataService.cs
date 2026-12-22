@@ -22,6 +22,9 @@ namespace AssetsManager.Services.Explorer
         private Dictionary<string, EmoteJsonEntry> _cachedEmotes;
         private Dictionary<string, WardJsonEntry> _cachedWards;
         private Dictionary<string, LootJsonEntry> _cachedLoot;
+        private const string FinisherFolder = "loadouts/nexusfinishers/";
+        private Dictionary<string, NexusFinisherJsonEntry> _cachedFinishers;
+        private string _loadedFinishersSource;
         
         private string _loadedIconsSource;
         private string _loadedEmotesSource;
@@ -40,11 +43,22 @@ namespace AssetsManager.Services.Explorer
             if (node == null || FileSystemNodeModel.CanHaveChildren(node.Type)) return false;
             
             string path = PathUtils.NormalizePath(node.VirtualPath);
-            bool isRelevant = path.Contains("profile-icons") || path.Contains("summoneremotes") || path.Contains("wardskinimages") || path.Contains("loot");
+            bool isRelevant = path.Contains("profile-icons") || path.Contains("summoneremotes") ||
+                path.Contains("wardskinimages") || path.Contains("loot") || path.Contains(FinisherFolder);
             if (!isRelevant) return false;
 
             // Use the utility method to cover all supported textures and images
             return SupportedFileTypes.IsImage(node.Name) || path.Contains("/loot/");
+        }
+
+        internal Task PreloadMetadataAsync(IEnumerable<FileSystemNodeModel> roots, IReadOnlyList<FileSystemNodeModel> index)
+        {
+            // Catalogs belong to the mounted client even when a matching image lives in Game.
+            var gameData = roots.FirstOrDefault(n => string.Equals(n.Name, "Plugins", StringComparison.OrdinalIgnoreCase))
+                ?.LoadedChildren?.FirstOrDefault(n => string.Equals(n.Name, "rcp-be-lol-game-data", StringComparison.OrdinalIgnoreCase));
+            var catalogSource = gameData?.LoadedChildren?.FirstOrDefault(n => n.Type == NodeType.WadFile)
+                ?.LoadedChildren?.FirstOrDefault(n => !string.IsNullOrEmpty(n.SourceWadPath));
+            return PreloadMetadataAsync(catalogSource ?? index.FirstOrDefault(n => !string.IsNullOrEmpty(n.SourceWadPath)));
         }
 
         public async Task PreloadMetadataAsync(FileSystemNodeModel contextNode)
@@ -54,7 +68,8 @@ namespace AssetsManager.Services.Explorer
                 LoadIconsMetadataAsync(contextNode),
                 LoadEmotesMetadataAsync(contextNode),
                 LoadWardsMetadataAsync(contextNode),
-                LoadLootMetadataAsync(contextNode)
+                LoadLootMetadataAsync(contextNode),
+                LoadFinishersMetadataAsync(contextNode)
             );
         }
 
@@ -72,6 +87,9 @@ namespace AssetsManager.Services.Explorer
 
             if (_cachedWards != null && path.Contains("wardskinimages"))
                 return GetMappedMetadata(path, "wardskinimages/", _cachedWards, e => e.Name, e => GetCombinedDescription(e.RegionalDescriptions));
+
+            if (_cachedFinishers != null && path.Contains(FinisherFolder) && SupportedFileTypes.IsImage(node.Name))
+                return GetMappedMetadata(path, FinisherFolder, _cachedFinishers, e => e.TranslatedName, e => e.TranslatedDescription);
 
             if (_cachedLoot != null && path.Contains("loot"))
                 return GetMappedMetadata(path, "loot/", _cachedLoot, e => e.Name, e => e.Description);
@@ -105,6 +123,7 @@ namespace AssetsManager.Services.Explorer
             if (path.Contains("profile-icons")) await LoadIconsMetadataAsync(node);
             else if (path.Contains("summoneremotes")) await LoadEmotesMetadataAsync(node);
             else if (path.Contains("wardskinimages")) await LoadWardsMetadataAsync(node);
+            else if (path.Contains(FinisherFolder) && SupportedFileTypes.IsImage(node.Name)) await LoadFinishersMetadataAsync(node);
             else if (path.Contains("loot")) await LoadLootMetadataAsync(node);
 
             return GetMetadataSync(node);
@@ -112,7 +131,8 @@ namespace AssetsManager.Services.Explorer
 
         #region --- Robust Loaders ---
 
-        private async Task<Dictionary<string, T>> LoadCatalogAsync<T>(FileSystemNodeModel node, string jsonPath, Func<T, string> pathKeySelector, string pathToken)
+        private async Task<Dictionary<string, T>> LoadCatalogAsync<T>(FileSystemNodeModel node, string jsonPath,
+            Func<T, string> pathKeySelector, string pathToken, Func<T, string> alternatePath = null)
         {
             byte[] data = await LoadJsonFromContextAsync(node, jsonPath);
             if (data == null) return null;
@@ -134,14 +154,19 @@ namespace AssetsManager.Services.Explorer
                 {
                     foreach (var item in list)
                     {
-                        string raw = pathKeySelector(item);
-                        if (string.IsNullOrEmpty(raw)) continue;
-                        string norm = PathUtils.NormalizePath(raw);
-                        int idx = norm.IndexOf(pathToken);
-                        if (idx != -1) result[Path.ChangeExtension(norm.Substring(idx), null)] = item;
+                        AddImage(pathKeySelector(item), item);
+                        if (alternatePath != null) AddImage(alternatePath(item), item);
                     }
                 }
                 return result.Count > 0 ? result : null;
+
+                void AddImage(string raw, T item)
+                {
+                    if (string.IsNullOrWhiteSpace(raw)) return;
+                    string norm = PathUtils.NormalizePath(raw);
+                    int idx = norm.IndexOf(pathToken, StringComparison.Ordinal);
+                    if (idx != -1) result[Path.ChangeExtension(norm.Substring(idx), null)] = item;
+                }
             }
             catch (Exception ex) { _logService.LogError(ex, $"Failed to parse catalog: {jsonPath}"); return null; }
         }
@@ -165,6 +190,14 @@ namespace AssetsManager.Services.Explorer
             if (_cachedWards != null && _loadedWardsSource == node.SourceWadPath) return;
             var fresh = await LoadCatalogAsync<WardJsonEntry>(node, RiotCatalogDefinitions.WardsJsonPath, e => e.WardImagePath, "wardskinimages/");
             if (fresh != null) { _cachedWards = fresh; _loadedWardsSource = node.SourceWadPath; }
+        }
+
+        private async Task LoadFinishersMetadataAsync(FileSystemNodeModel node)
+        {
+            if (_cachedFinishers != null && _loadedFinishersSource == node.SourceWadPath) return;
+            _cachedFinishers = await LoadCatalogAsync<NexusFinisherJsonEntry>(node, RiotCatalogDefinitions.NexusFinishersJsonPath,
+                e => e.IconPath, FinisherFolder, e => e.SplashPath);
+            _loadedFinishersSource = node.SourceWadPath;
         }
 
         private async Task LoadLootMetadataAsync(FileSystemNodeModel node)

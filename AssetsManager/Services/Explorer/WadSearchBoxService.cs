@@ -176,8 +176,7 @@ namespace AssetsManager.Services.Explorer
 
                 if (isMetadataSearch)
                 {
-                    var contextNode = allNodes.FirstOrDefault(n => !string.IsNullOrEmpty(n.SourceWadPath));
-                    if (contextNode != null) await _metadataService.PreloadMetadataAsync(contextNode);
+                    await _metadataService.PreloadMetadataAsync(nodes, allNodes);
                 }
 
                 var searchResult = await Task.Run(() =>
@@ -236,15 +235,8 @@ namespace AssetsManager.Services.Explorer
 
                 if (isMetadataSearch)
                 {
-                    if (_metadataService.IsMetadataSupported(node))
-                    {
-                        var metadata = _metadataService.GetMetadataSync(node);
-                        if (metadata != null && AllKeywordsMatch(metadata, keywords))
-                        {
-                            found = true;
-                            matchIndex = 0;
-                        }
-                    }
+                    found = MatchesMetadata(node, keywords);
+                    if (found) matchIndex = 0;
                 }
                 else
                 {
@@ -365,8 +357,11 @@ namespace AssetsManager.Services.Explorer
             return result;
         }
 
-        private static bool AllKeywordsMatch(NarrativeMetadata metadata, string[] keywords)
+        internal bool MatchesMetadata(FileSystemNodeModel node, string[] keywords)
         {
+            if (!_metadataService.IsMetadataSupported(node)) return false;
+            var metadata = _metadataService.GetMetadataSync(node);
+            if (metadata == null) return false;
             foreach (var kw in keywords)
             {
                 bool inTitle = metadata.Title?.Contains(kw, StringComparison.OrdinalIgnoreCase) ?? false;
