@@ -13,7 +13,7 @@
             Background="#090C11"
             BorderBrush="#1C2433"
             BorderThickness="0,0,0,1"
-            IsVisible="False">
+            IsVisible="{Binding AreTabsVisible}">
       <Grid ColumnDefinitions="*,Auto">
         <ScrollViewer Grid.Column="0" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
           <ItemsControl x:Name="PinnedTabsControl" ItemsSource="{Binding PinnedFilesManager.PinnedFiles}">

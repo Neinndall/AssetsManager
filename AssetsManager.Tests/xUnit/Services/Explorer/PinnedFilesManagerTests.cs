@@ -56,6 +56,36 @@ namespace AssetsManager.Tests.xUnit.Services.Explorer
         }
 
         [Fact]
+        public void PinningAnImageKeepsTheTextTabAndAllowsAnotherTemporaryImage()
+        {
+            var model = new FilePreviewerModel();
+            var tabs = model.PinnedFilesManager;
+            var text = FileNode("event-hub.json");
+            var image = FileNode("icon.png");
+            Assert.False(model.AreTabsVisible);
+            tabs.PinFile(text, true);
+            var pinnedText = tabs.SelectedFile;
+            tabs.PinFile(image);
+            var pinnedImage = tabs.SelectedFile;
+            tabs.PinFile(image, true);
+            tabs.PinFile(FileNode("ward.tex"));
+            var temporary = tabs.SelectedFile;
+
+            Assert.True(model.AreTabsVisible);
+            Assert.Equal(3, tabs.PinnedFiles.Count);
+            Assert.True(pinnedImage.IsPinned);
+            Assert.Same(image, pinnedImage.Node);
+            Assert.False(temporary.IsPinned);
+            tabs.UnpinFile(temporary);
+            Assert.Same(pinnedImage, tabs.SelectedFile);
+            tabs.UnpinFile(pinnedImage);
+            Assert.Same(pinnedText, tabs.SelectedFile);
+            tabs.UnpinFile(pinnedText);
+            Assert.Null(tabs.SelectedFile);
+            Assert.False(model.AreTabsVisible);
+        }
+
+        [Fact]
         public void ExplicitPinPromotesTheSameTabAndKeepsDistinctWadsSeparate()
         {
             var tabs = new PinnedFilesManager();

@@ -51,10 +51,7 @@ namespace AssetsManager.Views.Models.Explorer
                 if (temporary != null)
                 {
                     temporary.Node = node;
-                    if (SelectedFile == temporary)
-                        OnPropertyChanged(nameof(SelectedFile));
-                    else
-                        SelectedFile = temporary;
+                    SelectedFile = temporary;
                     return;
                 }
             }

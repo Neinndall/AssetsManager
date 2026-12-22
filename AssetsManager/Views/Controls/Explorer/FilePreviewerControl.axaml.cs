@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Threading.Tasks;
 using Avalonia;
@@ -45,7 +44,6 @@ namespace AssetsManager.Views.Controls.Explorer
             Loaded += FilePreviewerControl_Loaded;
             AddHandler(InputElement.KeyDownEvent, FilePreviewerControl_KeyDown, RoutingStrategies.Tunnel);
             ViewModel.PropertyChanged += OnViewModelPropertyChanged;
-            ViewModel.PinnedFilesManager.PinnedFiles.CollectionChanged += OnPinnedFilesChanged;
         }
 
         private void FilePreviewerControl_KeyDown(object sender, KeyEventArgs e)
@@ -70,17 +68,9 @@ namespace AssetsManager.Views.Controls.Explorer
             _initialized = true;
         }
 
-        private void OnPinnedFilesChanged(object sender, NotifyCollectionChangedEventArgs e)
-        {
-            Dispatcher.UIThread.Post(() =>
-            {
-                PinnedTabsBar.IsVisible = ViewModel.PinnedFilesManager.PinnedFiles.Count > 0;
-            });
-        }
-
         private void OnViewModelPropertyChanged(object sender, PropertyChangedEventArgs e)
         {
-            if (e.PropertyName is nameof(FilePreviewerModel.IsContentPreviewVisible) or nameof(FilePreviewerModel.IsImagePreviewVisible) or nameof(FilePreviewerModel.IsWelcomeVisible))
+            if (e.PropertyName is nameof(FilePreviewerModel.IsContentPreviewVisible) or nameof(FilePreviewerModel.IsImagePreviewVisible))
             {
                 Dispatcher.UIThread.Post(UpdateLayoutColumns);
             }
@@ -99,6 +89,8 @@ namespace AssetsManager.Views.Controls.Explorer
 
             if (hasContent && hasImage)
             {
+                // Preserve the user's split while switching files in dual view.
+                if (DualViewSplitter.IsVisible) return;
                 contentColumn.Width = new GridLength(1, GridUnitType.Star);
                 splitterColumn.Width = new GridLength(4);
                 imageColumn.Width = new GridLength(1, GridUnitType.Star);
@@ -137,7 +129,6 @@ namespace AssetsManager.Views.Controls.Explorer
             }
 
             await ExplorerPreviewService.ShowPreviewAsync(node);
-            UpdateLayoutColumns();
         }
 
         private async void PinnedTab_PointerPressed(object sender, PointerPressedEventArgs e)
@@ -154,7 +145,8 @@ namespace AssetsManager.Views.Controls.Explorer
 
                 try
                 {
-                    await ActivateTabAsync(pin);
+                    ViewModel.PinnedFilesManager.SelectedFile = pin;
+                    await ShowTabAsync(pin.Node);
                 }
                 catch (Exception ex)
                 {
@@ -163,13 +155,10 @@ namespace AssetsManager.Views.Controls.Explorer
             }
         }
 
-        private async Task ActivateTabAsync(PinnedFileModel pin)
+        private Task ShowTabAsync(FileSystemNodeModel node)
         {
-            var node = pin.Node;
-            ViewModel.PinnedFilesManager.SelectedFile = pin;
             var reveal = FileExplorer?.RevealNodeInTreeAsync(node) ?? Task.CompletedTask;
-            await Task.WhenAll(reveal, ExplorerPreviewService.ShowPreviewAsync(node));
-            UpdateLayoutColumns();
+            return Task.WhenAll(reveal, ExplorerPreviewService.ShowPreviewAsync(node));
         }
 
         private void TogglePinTab_Click(object sender, RoutedEventArgs e)
@@ -202,16 +191,12 @@ namespace AssetsManager.Views.Controls.Explorer
                 if (ViewModel.PinnedFilesManager.PinnedFiles.Count == 0)
                 {
                     FileExplorer?.CancelTabReveal();
-                    ViewModel.PinnedFilesManager.SelectedFile = null;
                     if (ExplorerPreviewService != null) await ExplorerPreviewService.ResetPreviewAsync();
                 }
                 else if (wasSelected && ViewModel.PinnedFilesManager.SelectedFile is { } nextPin)
                 {
-                    await ActivateTabAsync(nextPin);
-                    return;
+                    await ShowTabAsync(nextPin.Node);
                 }
-
-                UpdateLayoutColumns();
             }
             catch (Exception ex)
             {
@@ -226,7 +211,6 @@ namespace AssetsManager.Views.Controls.Explorer
             ViewModel.PinnedFilesManager.PinnedFiles.Clear();
             ViewModel.PinnedFilesManager.SelectedFile = null;
             if (ExplorerPreviewService != null) await ExplorerPreviewService.ResetPreviewAsync();
-            UpdateLayoutColumns();
         }
 
         private async void CloseAllTabs_Click(object sender, RoutedEventArgs e)
