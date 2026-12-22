@@ -175,6 +175,7 @@ namespace AssetsManager.Views.Controls.Explorer
 
         private void FileExplorerControl_Unloaded(object sender, RoutedEventArgs e)
         {
+            if (_contentScan != null) CancelContentScan();
             ResetAssetContextMenu();
             _searchTimer.Stop();
             SearchHistoryPopup.IsOpen = false;
@@ -288,6 +289,7 @@ namespace AssetsManager.Views.Controls.Explorer
         private async Task MountSourceAsync(string rootPath, bool isWadMode, string label)
         {
             if (TreeBuilderService == null) return;
+            ResetSearchSource();
 
             _loadCts?.Cancel();
             _loadCts?.Dispose();
@@ -464,6 +466,7 @@ namespace AssetsManager.Views.Controls.Explorer
         private async Task BuildTreeFromBackupAsync(string jsonPath)
         {
             if (TreeBuilderService == null || string.IsNullOrWhiteSpace(jsonPath)) return;
+            ResetSearchSource();
 
             _loadCts?.Cancel();
             _loadCts?.Dispose();
@@ -663,6 +666,7 @@ namespace AssetsManager.Views.Controls.Explorer
             {
                 try
                 {
+                    if (_contentMode) ResetSearchSource();
                     var found = await WadSearchBoxService.NavigateToPathAsync(fav.VirtualPath, RootNodes);
                     if (found != null)
                     {
@@ -696,6 +700,7 @@ namespace AssetsManager.Views.Controls.Explorer
 
         private void ShowSearchHistory()
         {
+            if (_contentMode) return;
             HistoryList.ItemsSource = AppSettings?.SearchHistory.ToArray();
             HistoryList.SelectedIndex = -1;
             SearchHistoryPopup.IsOpen = HistoryList.ItemCount > 0;
@@ -761,6 +766,11 @@ namespace AssetsManager.Views.Controls.Explorer
             SearchHistoryPopup.IsOpen = false;
             BtnClearSearch.IsVisible = !string.IsNullOrEmpty(TxtSearch.Text);
             _searchTimer.Stop();
+            if (_contentMode)
+            {
+                ClearContentResults();
+                return;
+            }
             _searchTimer.Start();
         }
 
@@ -772,6 +782,14 @@ namespace AssetsManager.Views.Controls.Explorer
 
         private async void TxtSearch_KeyDown(object sender, KeyEventArgs e)
         {
+            if (_contentMode && e.Key is Key.Enter or Key.Escape)
+            {
+                e.Handled = true;
+                if (e.Key == Key.Enter) await RunContentSearchAsync();
+                else if (_contentScan != null) CancelContentScan();
+                else TxtSearch.Text = string.Empty;
+                return;
+            }
             if (e.Key == Key.Down && !SearchHistoryPopup.IsOpen)
             {
                 ShowSearchHistory();
@@ -824,10 +842,11 @@ namespace AssetsManager.Views.Controls.Explorer
 
         private async Task ExecuteSearchAsync(string query)
         {
-            if (WadSearchBoxService == null || RootNodes.Count == 0) return;
+            if (_contentMode || WadSearchBoxService == null || RootNodes.Count == 0) return;
             if (AddSearchToHistory(AppSettings, query)) _ = SaveSearchHistoryAsync();
             var currentSelected = FileTreeView.SelectedItem as FileSystemNodeModel;
             var navTarget = await WadSearchBoxService.PerformSearchAsync(query, RootNodes, currentSelected);
+            if (_contentMode) return;
             if (navTarget != null)
             {
                 await TreeUIManager.SelectAndFocusNodeAsync(FileTreeView, RootNodes, navTarget, focusNode: false);
@@ -840,6 +859,7 @@ namespace AssetsManager.Views.Controls.Explorer
 
         private async void FileTreeView_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
+            if (_contentMode) UpdateScopeShortcut();
             if (FileTreeView.SelectedItem is FileSystemNodeModel node)
             {
                 UpdateBreadcrumb(node);
@@ -1194,6 +1214,7 @@ namespace AssetsManager.Views.Controls.Explorer
 
         public void CleanupResources()
         {
+            ResetSearchSource();
             _loadCts?.Cancel();
             _loadCts?.Dispose();
             _loadCts = null;

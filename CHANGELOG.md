@@ -1,9 +1,12 @@
 AssetsManager - League of Legends | v4.2.0.14
 
 New Features
+  - Asset Explorer / Search in Files finds literal text in supported files and filters the tree to matching paths.
   - Asset Explorer / Open Custom Folder lets you browse any local folder from the toolbar.
 
 Improvements
+  - Asset Explorer / Select a folder or WAD and use Limit to below the search box to narrow your search.
+  - Asset Explorer / Track search progress and matching files in the tree panel, or press Esc to cancel.
   - Local Files / The file tree names the missing folder and shows how to choose another one.
 
 Bug Fixes

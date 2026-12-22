@@ -74,6 +74,37 @@ namespace AssetsManager.Services.Explorer
 
         #region --- Public API ---
 
+        internal async Task<ContentSearchProgress> SearchContentsAsync(
+            ObservableRangeCollection<FileSystemNodeModel> roots, FileSystemNodeModel scope,
+            string query, WadContentProvider provider, IProgress<ContentSearchProgress> progress, CancellationToken cancellation)
+        {
+            using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellation, PrepareCancellationToken(roots));
+            var token = linked.Token;
+            var index = await GetIndexedNodesAsync(roots, token);
+            var (projection, result) = await Task.Run(async () =>
+            {
+                IReadOnlyList<FileSystemNodeModel> candidates = index;
+                if (scope != null)
+                {
+                    var subtree = new List<FileSystemNodeModel>();
+                    Flatten(new[] { scope }, subtree, token);
+                    candidates = subtree;
+                }
+
+                var (hits, summary) = await FileContentSearch.ScanAsync(candidates, query, provider, progress, token);
+                var visible = new HashSet<FileSystemNodeModel>();
+                foreach (var hit in hits)
+                {
+                    token.ThrowIfCancellationRequested();
+                    for (var node = hit; node != null && visible.Add(node); node = node.Parent) { }
+                }
+                return (new TreeFilterProjection(visible, new(), BuildVisibleChildren(index, visible, token)), summary);
+            }, token);
+            token.ThrowIfCancellationRequested();
+            await ApplySearchVisibilityAsync(index, projection, string.Empty, true, token);
+            return result;
+        }
+
         /// <summary>
         /// Main entry point for performing a search. Routes to either Path Navigation (/) or Filtered Search.
         /// </summary>
