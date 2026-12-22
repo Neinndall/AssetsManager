@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
@@ -11,24 +10,35 @@ namespace AssetsManager.Views.Controls.Shared
     public partial class FindInDocumentBar : UserControl
     {
         private TextEditor _editor;
-        private readonly List<(int Offset, int Length)> _matches = new();
-        private int _currentIndex = -1;
+        private readonly DocumentMatches _matches = new();
+        private readonly DispatcherTimer _refreshTimer = new() { Interval = TimeSpan.FromMilliseconds(120) };
 
         public FindInDocumentBar()
         {
             InitializeComponent();
+            _refreshTimer.Tick += (_, _) => RefreshCounter();
+            Unloaded += (_, _) => StopTracking();
+            Loaded += (_, _) =>
+            {
+                if (IsVisible) Attach(_editor);
+            };
         }
 
         public void Attach(TextEditor editor)
         {
+            StopTracking();
             _editor = editor;
+            if (IsVisible && _editor != null)
+            {
+                _editor.TextChanged += EditorTextChanged;
+                RefreshCounter();
+            }
         }
 
         public void Open(TextEditor editor = null)
         {
-            if (editor != null) _editor = editor;
             IsVisible = true;
-
+            Attach(editor ?? _editor);
             if (_editor != null && _editor.SelectionLength > 0 && _editor.SelectionLength < 120)
             {
                 string sel = _editor.SelectedText;
@@ -36,7 +46,7 @@ namespace AssetsManager.Views.Controls.Shared
                     TxtQuery.Text = sel;
             }
 
-            RefreshMatches(jumpToNearest: true);
+            SelectMatch(previous: false, fromCaret: true);
 
             // Defer focus until Avalonia finishes showing the newly visible bar so Focus() is not ignored.
             Dispatcher.UIThread.Post(() =>
@@ -49,69 +59,58 @@ namespace AssetsManager.Views.Controls.Shared
 
         public void Close()
         {
+            StopTracking();
             IsVisible = false;
             _editor?.Focus();
         }
 
-        private void RefreshMatches(bool jumpToNearest)
+        private void StopTracking()
+        {
+            if (_editor != null) _editor.TextChanged -= EditorTextChanged;
+            _refreshTimer.Stop();
+            _matches.Clear();
+        }
+
+        private void EditorTextChanged(object sender, EventArgs e)
         {
             _matches.Clear();
-            _currentIndex = -1;
-
-            string query = TxtQuery?.Text;
-            string text = _editor?.Text;
-            if (string.IsNullOrEmpty(query) || string.IsNullOrEmpty(text))
-            {
-                TxtMatches.Text = "0 / 0";
-                return;
-            }
-
-            var comparison = BtnCaseSensitive?.IsChecked == true
-                ? StringComparison.Ordinal
-                : StringComparison.OrdinalIgnoreCase;
-
-            int pos = 0;
-            while ((pos = text.IndexOf(query, pos, comparison)) >= 0)
-            {
-                _matches.Add((pos, query.Length));
-                pos += Math.Max(1, query.Length);
-                if (_matches.Count >= 5000) break;
-            }
-
-            if (_matches.Count == 0)
-            {
-                TxtMatches.Text = "0 / 0";
-                return;
-            }
-
-            if (jumpToNearest)
-            {
-                int caret = _editor.CaretOffset;
-                _currentIndex = _matches.FindIndex(m => m.Offset >= caret);
-                if (_currentIndex < 0) _currentIndex = 0;
-                SelectMatch(_currentIndex);
-            }
-            else
-            {
-                TxtMatches.Text = $"0 / {_matches.Count}";
-            }
+            TxtMatches.Text = "0 / 0";
+            // Avoid rescanning large editable documents on every keystroke.
+            _refreshTimer.Stop();
+            if (!string.IsNullOrEmpty(TxtQuery.Text)) _refreshTimer.Start();
         }
 
-        private void SelectMatch(int index)
+        private void RefreshCounter()
         {
-            if (_editor == null || _matches.Count == 0) return;
-            _currentIndex = (index % _matches.Count + _matches.Count) % _matches.Count;
-            var (offset, length) = _matches[_currentIndex];
-            _editor.Select(offset, length);
-            var loc = _editor.Document.GetLocation(offset);
-            _editor.ScrollTo(loc.Line, loc.Column);
-            TxtMatches.Text = $"{_currentIndex + 1} / {_matches.Count}";
+            _refreshTimer.Stop();
+            if (!IsVisible) return;
+            _matches.Update(_editor?.Document, TxtQuery.Text, BtnCaseSensitive.IsChecked == true);
+            UpdateCounter();
         }
 
-        private void TxtQuery_TextChanged(object sender, TextChangedEventArgs e) => RefreshMatches(jumpToNearest: true);
-        private void CaseSensitive_Click(object sender, RoutedEventArgs e) => RefreshMatches(jumpToNearest: true);
-        private void NextMatch_Click(object sender, RoutedEventArgs e) => SelectMatch(_currentIndex + 1);
-        private void PrevMatch_Click(object sender, RoutedEventArgs e) => SelectMatch(_currentIndex - 1);
+        private void SelectMatch(bool previous, bool fromCaret = false)
+        {
+            if (!IsVisible) return;
+            // Navigation can precede the deferred refresh after a document change.
+            _refreshTimer.Stop();
+            var document = _editor?.Document;
+            _matches.Update(document, TxtQuery.Text, BtnCaseSensitive.IsChecked == true);
+            if (document != null && _matches.Move(document, _editor.CaretOffset, previous, fromCaret) is { } match)
+            {
+                _editor.Select(match.Offset, match.Length);
+                if (document != _editor.Document) return;
+                var loc = document.GetLocation(match.Offset);
+                _editor.ScrollTo(loc.Line, loc.Column);
+            }
+            UpdateCounter();
+        }
+
+        private void UpdateCounter() => TxtMatches.Text = $"{_matches.Position} / {_matches.Count}";
+
+        private void TxtQuery_TextChanged(object sender, TextChangedEventArgs e) => SelectMatch(previous: false, fromCaret: true);
+        private void CaseSensitive_Click(object sender, RoutedEventArgs e) => SelectMatch(previous: false, fromCaret: true);
+        private void NextMatch_Click(object sender, RoutedEventArgs e) => SelectMatch(previous: false);
+        private void PrevMatch_Click(object sender, RoutedEventArgs e) => SelectMatch(previous: true);
         private void Close_Click(object sender, RoutedEventArgs e) => Close();
 
         private void TxtQuery_KeyDown(object sender, KeyEventArgs e)
@@ -124,7 +123,7 @@ namespace AssetsManager.Views.Controls.Shared
             else if (e.Key == Key.Enter)
             {
                 bool prev = e.KeyModifiers.HasFlag(KeyModifiers.Shift);
-                SelectMatch(_currentIndex + (prev ? -1 : 1));
+                SelectMatch(prev);
                 e.Handled = true;
             }
         }

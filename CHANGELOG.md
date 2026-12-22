@@ -1,3 +1,10 @@
+AssetsManager - League of Legends | v4.2.0.15
+
+Bug Fixes
+  - Find in Document / Ctrl+F keeps your search and refreshes matches when you switch or edit documents, preventing crashes with Previous or Next.
+
+>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
+
 AssetsManager - League of Legends | v4.2.0.14
 
 HOTFIX UPDATE
