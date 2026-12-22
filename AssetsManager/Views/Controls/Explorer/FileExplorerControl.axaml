@@ -68,7 +68,7 @@
         <StackPanel Orientation="Horizontal" Spacing="2">
           <Button x:Name="BtnModePbe" Classes="pill active" Padding="8,3" CornerRadius="4" FontSize="10.5" Content="PBE" Click="LoadPbe_Click" ToolTip.Tip="Load League of Legends PBE WADs" />
           <Button x:Name="BtnModeLive" Classes="pill" Padding="8,3" CornerRadius="4" FontSize="10.5" Content="LIVE" Click="LoadLive_Click" ToolTip.Tip="Load League of Legends LIVE WADs" />
-          <Button x:Name="BtnModeLocal" Classes="pill" Padding="8,3" CornerRadius="4" FontSize="10.5" Content="Local" Click="LoadLocal_Click" ToolTip.Tip="Browse a local folder" />
+          <Button x:Name="BtnModeLocal" Classes="pill" Padding="8,3" CornerRadius="4" FontSize="10.5" Content="Local" Click="LoadLocal_Click" ToolTip.Tip="Open AssetsExtracted" />
         </StackPanel>
       </Border>
     </Grid>

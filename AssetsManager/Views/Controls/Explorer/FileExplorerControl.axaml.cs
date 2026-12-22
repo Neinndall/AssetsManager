@@ -312,7 +312,7 @@ namespace AssetsManager.Views.Controls.Explorer
                 if (string.IsNullOrWhiteSpace(rootPath) || !Directory.Exists(rootPath))
                 {
                     if (!isWadMode && !string.IsNullOrWhiteSpace(rootPath))
-                        SetEmptyTreeMessage($"{Path.GetFileName(rootPath)} folder not found", "Click Local above to choose another folder.");
+                        SetEmptyTreeMessage($"{Path.GetFileName(rootPath)} folder not found", "Extract files first, then click Local to reload.");
                     EmptyTreeState.IsVisible = true;
                     LogService?.LogWarning($"Explorer source path for {label} is not configured or does not exist.");
                     return;
@@ -369,22 +369,7 @@ namespace AssetsManager.Views.Controls.Explorer
 
         private async void LoadPbe_Click(object sender, RoutedEventArgs e) => await InitializeWithMode("PBE");
         private async void LoadLive_Click(object sender, RoutedEventArgs e) => await InitializeWithMode("LIVE");
-
-        private async void LoadLocal_Click(object sender, RoutedEventArgs e)
-        {
-            var top = TopLevel.GetTopLevel(this);
-            if (top?.StorageProvider == null) return;
-
-            var folders = await top.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = "Select Local Directory to Explore" });
-            if (folders.Count > 0)
-            {
-                ClearBackupModeState();
-                _currentMode = "LOCAL";
-                _previousSourceMode = "LOCAL";
-                UpdateModeButtons("LOCAL");
-                await MountSourceAsync(folders[0].Path.LocalPath, isWadMode: false, label: "LOCAL");
-            }
-        }
+        private async void LoadLocal_Click(object sender, RoutedEventArgs e) => await InitializeWithMode("LOCAL");
 
         public async Task RefreshIfSettingsChangedAsync()
         {
