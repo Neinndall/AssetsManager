@@ -155,7 +155,7 @@ namespace AssetsManager.Views
                 await OpenProjectAsync(project.Path);
         }
 
-        private async Task OpenProjectAsync(string path)
+        public async Task OpenProjectAsync(string path)
         {
             if (_isCleanedUp) return;
             if (!Directory.Exists(path))
@@ -165,6 +165,18 @@ namespace AssetsManager.Views
             }
             if (!EnsureStudioEntered()) return;
             await _studio.LoadExtractedContainerAsync(path);
+        }
+
+        public async Task OpenMapWadAsync(string wadPath)
+        {
+            if (_isCleanedUp) return;
+            if (string.IsNullOrWhiteSpace(wadPath) || !File.Exists(wadPath))
+            {
+                _messageBox?.ShowWarning("MAP WAD Unavailable", "This MAP WAD file is no longer available.", TopLevel.GetTopLevel(this) as Window ?? App.MainWindowInstance);
+                return;
+            }
+            if (!EnsureStudioEntered()) return;
+            await _studio.LoadMapWadAsync(wadPath);
         }
 
         private void RemoveRecent_Click(object sender, RoutedEventArgs e)

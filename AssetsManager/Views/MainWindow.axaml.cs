@@ -621,6 +621,7 @@ namespace AssetsManager.Views
             // Cleanup previous Explorer/Viewer instance when navigating away
             if (!string.Equals(navKey, "Explorer", StringComparison.OrdinalIgnoreCase) && _explorerWindow != null)
             {
+                _explorerWindow.OpenInStudioRequested -= OnExplorerOpenInStudioRequested;
                 _explorerWindow.CleanupResources();
                 _explorerWindow = null;
             }
@@ -643,6 +644,7 @@ namespace AssetsManager.Views
                 if (_explorerWindow == null)
                 {
                     _explorerWindow = _serviceProvider.GetRequiredService<ExplorerWindow>();
+                    _explorerWindow.OpenInStudioRequested += OnExplorerOpenInStudioRequested;
                 }
 
                 ContentArea.Content = _explorerWindow;
@@ -661,6 +663,23 @@ namespace AssetsManager.Views
                 "Monitor" => _serviceProvider.GetRequiredService<MonitorWindow>(),
                 _ => CreateModulePlaceholder(ActiveWorkspaceTitle.Text, navKey)
             };
+        }
+
+        private async void OnExplorerOpenInStudioRequested(string path, bool isMapWad)
+        {
+            try
+            {
+                NavigateTo("Viewer");
+                if (_viewerWindow == null) return;
+                if (isMapWad)
+                    await _viewerWindow.OpenMapWadAsync(path);
+                else
+                    await _viewerWindow.OpenProjectAsync(path);
+            }
+            catch (Exception ex)
+            {
+                _logService.LogError(ex, $"Failed to open '{path}' in 3D Studio.");
+            }
         }
 
         private async System.Threading.Tasks.Task OnWadComparisonCompletedAsync(List<ChunkDiff> diffs, string oldPath, string newPath, string version)

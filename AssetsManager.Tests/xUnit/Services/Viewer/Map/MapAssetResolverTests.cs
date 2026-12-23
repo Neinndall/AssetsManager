@@ -9,6 +9,7 @@ using AssetsManager.Utils;
 using AssetsManager.Views.Models.Settings;
 using AssetsManager.Views.Models.Viewer;
 using LeagueToolkit.Core.Meta;
+using LeagueToolkit.Core.Wad;
 using LeagueToolkit.Hashing;
 using Xunit;
 
@@ -445,6 +446,93 @@ namespace AssetsManager.Tests.xUnit.Services.Viewer.Map
             {
                 Directory.Delete(pbe, recursive: true);
                 Directory.Delete(live, recursive: true);
+            }
+        }
+
+        [Fact]
+        public void InstallationRootsPinToMapWadOwnInstallation()
+        {
+            string pbe = NewTempDirectory();
+            string live = NewTempDirectory();
+            try
+            {
+                string liveWad = Path.Combine(live, "Game", "DATA", "FINAL", "Maps", "Shipping", "Map11.wad.client");
+                Directory.CreateDirectory(Path.GetDirectoryName(liveWad)!);
+                File.WriteAllBytes(liveWad, Array.Empty<byte>());
+
+                var settings = new AppSettings
+                {
+                    PreferredClient = PreferredClient.PBE,
+                    LolPbeDirectory = pbe,
+                    LolLiveDirectory = live
+                };
+
+                string[] roots = MapAssetResolver.GetInstallationRoots(settings, liveWad).ToArray();
+                Assert.Equal(new[] { Path.GetFullPath(live) }, roots);
+            }
+            finally
+            {
+                Directory.Delete(pbe, recursive: true);
+                Directory.Delete(live, recursive: true);
+            }
+        }
+
+        [Theory]
+        [InlineData("Map11.wad.client", true)]
+        [InlineData(@"C:\Riot Games\League of Legends (PBE)\Game\DATA\FINAL\Maps\Shipping\Map22.wad.client", true)]
+        [InlineData("Map30.wad", true)]
+        [InlineData("Map11.en_US.wad.client", false)]
+        [InlineData("MapBackup.wad.client", false)]
+        [InlineData("MapTest.wad.client", false)]
+        [InlineData("Mapping.wad.client", false)]
+        [InlineData("Ahri.wad.client", false)]
+        [InlineData("Global.wad.client", false)]
+        [InlineData("Map.wad.client", false)]
+        public void StudioProjectCatalogRecognizesMapWadFileNames(string path, bool expected)
+        {
+            Assert.Equal(expected, StudioProjectCatalog.IsMapWadFileName(path));
+        }
+
+        [Fact]
+        public async Task SelectedStandaloneMapWadResolvesOwnGeometryAndMaterialsDirectly()
+        {
+            string root = NewTempDirectory();
+            try
+            {
+                string wadPath = Path.Combine(root, "Map11.wad.client");
+                const string geoPath = "data/maps/mapgeometry/map11/base_srx.mapgeo";
+                const string matPath = "data/maps/mapgeometry/map11/base_srx.materials.bin";
+
+                WadBuilder.Bake(
+                    new[]
+                    {
+                        new WadBakeEntry(geoPath, () => new MemoryStream(new byte[] { 1, 2, 3 }), WadChunkCompression.None),
+                        new WadBakeEntry(matPath, () => new MemoryStream(new byte[] { 4, 5, 6 }), WadChunkCompression.None)
+                    },
+                    wadPath,
+                    new WadBakeSettings());
+
+                StudioProjectCatalog.BrowserCatalog catalog = StudioProjectCatalog.ScanMapWad(
+                    wadPath,
+                    CancellationToken.None,
+                    resolveGamePath: null);
+
+                MapSceneSource source = Assert.Single(catalog.MapSources);
+                Assert.Equal(Path.GetFullPath(wadPath), source.ProjectRoot);
+
+                var resolver = new MapAssetResolver(null, null);
+                MapSceneAssets assets = await resolver.ResolveSceneAssetsAsync(source);
+
+                Assert.NotNull(assets.Geometry);
+                Assert.Equal(MapAssetOrigin.InstallationWad, assets.Geometry.Origin);
+                Assert.Equal(Path.GetFullPath(wadPath), assets.Geometry.WadPath);
+                Assert.NotNull(assets.Materials);
+                Assert.Equal(MapAssetOrigin.InstallationWad, assets.Materials.Origin);
+                Assert.Equal(Path.GetFullPath(wadPath), assets.Materials.WadPath);
+            }
+            finally
+            {
+                Directory.Delete(root, recursive: true);
             }
         }
 

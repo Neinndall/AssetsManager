@@ -1,4 +1,5 @@
 using AssetsManager.Services.Viewer.Loading;
+using AssetsManager.Services.Viewer.Resolvers;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -121,6 +122,17 @@ namespace AssetsManager.Views.Controls.Viewer
         {
             LoadExtractedContainer(rootFolder);
             return Task.CompletedTask;
+        }
+
+        public Task LoadMapWadAsync(string wadPath)
+        {
+            if (string.IsNullOrWhiteSpace(wadPath) || !File.Exists(wadPath) || !MapAssetResolver.IsWadPath(wadPath) || _isCleanedUp)
+                return Task.CompletedTask;
+
+            string fullWadPath = Path.GetFullPath(wadPath);
+            ReleaseCurrentProject();
+            _model.RootPath = fullWadPath;
+            return ScanMapWadAsync(fullWadPath);
         }
 
         internal void StudioOptions_Click(object sender, RoutedEventArgs e)
@@ -251,6 +263,98 @@ namespace AssetsManager.Views.Controls.Viewer
             _ = ScanRootDirectoryAsync(fullRoot);
         }
 
+        public void LoadMapWad(string wadPath)
+            => _ = LoadMapWadAsync(wadPath);
+
+        private void RegisterProjectCatalog(
+            string projectKey,
+            string title,
+            StudioProjectCatalog.BrowserCatalog catalog,
+            IReadOnlyList<MapSceneSource> installationMaps,
+            string emptyMessage,
+            string statusText)
+        {
+            var projectRoot = new StudioBrowserFolder(title, StudioBrowserFolderKind.Root)
+            {
+                ProjectFolderPath = projectKey,
+                IsExpanded = true
+            };
+            foreach (StudioBrowserFolder semanticRoot in catalog.Roots) projectRoot.Children.Add(semanticRoot);
+            _projectFolders.Add(projectKey, new(catalog, projectRoot, installationMaps));
+            foreach (StudioSkinItem entry in catalog.Entries) _model.DetectedSkins.Add(entry);
+            _model.BrowserRoots.Add(projectRoot);
+            _model.SetProjectFolders(_projectFolders.Keys);
+            RebuildProjectBackdrops();
+            if (!_model.HasMapPreview)
+            {
+                _suppressMapVariantReload = true;
+                try { _model.SetMapVariants(_projectFolders.Values.SelectMany(folder => folder.Catalog.MapVariants)); }
+                finally { _suppressMapVariantReload = false; }
+            }
+            RefreshProjectBrowserSearch();
+            _model.ProjectBrowserMessage = emptyMessage;
+            _model.StatusText = statusText;
+        }
+
+        private async Task<bool> ScanMapWadAsync(string wadPath)
+        {
+            wadPath = Path.GetFullPath(wadPath);
+            if (!File.Exists(wadPath) || _projectFolders.ContainsKey(wadPath)) return false;
+            _scanCancellation?.Cancel();
+            _scanCancellation = new System.Threading.CancellationTokenSource();
+            var operation = _scanCancellation;
+            _model.IsProjectLoading = true;
+            _model.ProjectBrowserMessage = "Discovering MAP WAD assets...";
+            _model.StatusText = "Loading MAP WAD...";
+            Func<ulong, string> resolveGamePath = VfxLoadingService == null
+                ? null
+                : VfxLoadingService.ResolveGamePath;
+            try
+            {
+                StudioProjectCatalog.BrowserCatalog catalog = await System.Threading.Tasks.Task.Run(
+                    () => StudioProjectCatalog.ScanMapWad(
+                        wadPath,
+                        operation.Token,
+                        resolveGamePath,
+                        LogService),
+                    operation.Token);
+                if (operation.IsCancellationRequested || _isCleanedUp || !ReferenceEquals(_scanCancellation, operation)) return false;
+
+                string title = Path.GetFileName(wadPath) is { Length: > 0 } name ? name : wadPath;
+                RegisterProjectCatalog(
+                    wadPath,
+                    title,
+                    catalog,
+                    Array.Empty<MapSceneSource>(),
+                    "No previewable MAP assets were found in this WAD.",
+                    $"Loaded {title}: {catalog.MapSources.Count} map assets.");
+                return true;
+            }
+            catch (OperationCanceledException)
+            {
+                return false;
+            }
+            catch (Exception ex)
+            {
+                LogService?.LogError(ex, $"Failed to scan MAP WAD '{wadPath}'.");
+                if (ReferenceEquals(_scanCancellation, operation))
+                {
+                    _model.ProjectBrowserMessage = "Could not load this MAP WAD.";
+                    _model.StatusText = "Unable to load MAP WAD.";
+                }
+                return false;
+            }
+            finally
+            {
+                if (ReferenceEquals(_scanCancellation, operation))
+                {
+                    _scanCancellation = null;
+                    _model.IsProjectLoading = false;
+                }
+                operation.Dispose();
+            }
+        }
+
         private async void PersistRecentProjects()
         {
             try { await AppSettings.SaveAsync(); }
@@ -293,28 +397,14 @@ namespace AssetsManager.Views.Controls.Viewer
                         LogService),
                     operation.Token);
                 if (operation.IsCancellationRequested || _isCleanedUp || !ReferenceEquals(_scanCancellation, operation)) return false;
-                var projectRoot = new StudioBrowserFolder(
-                    Path.GetFileName(Path.TrimEndingDirectorySeparator(rootFolder)) is { Length: > 0 } name ? name : rootFolder,
-                    StudioBrowserFolderKind.Root)
-                {
-                    ProjectFolderPath = rootFolder,
-                    IsExpanded = true
-                };
-                foreach (StudioBrowserFolder semanticRoot in catalog.Roots) projectRoot.Children.Add(semanticRoot);
-                _projectFolders.Add(rootFolder, new(catalog, projectRoot, installationMaps));
-                foreach (StudioSkinItem entry in catalog.Entries) _model.DetectedSkins.Add(entry);
-                _model.BrowserRoots.Add(projectRoot);
-                _model.SetProjectFolders(_projectFolders.Keys);
-                RebuildProjectBackdrops();
-                if (!_model.HasMapPreview)
-                {
-                    _suppressMapVariantReload = true;
-                    try { _model.SetMapVariants(_projectFolders.Values.SelectMany(folder => folder.Catalog.MapVariants)); }
-                    finally { _suppressMapVariantReload = false; }
-                }
-                RefreshProjectBrowserSearch();
-                _model.ProjectBrowserMessage = "No previewable assets were found in the project folders.";
-                _model.StatusText = $"Added {projectRoot.Title}: {catalog.Entries.Count} BIN entries and {catalog.MapSources.Count} map assets.";
+                string title = Path.GetFileName(Path.TrimEndingDirectorySeparator(rootFolder)) is { Length: > 0 } name ? name : rootFolder;
+                RegisterProjectCatalog(
+                    rootFolder,
+                    title,
+                    catalog,
+                    installationMaps,
+                    "No previewable assets were found in the project folders.",
+                    $"Added {title}: {catalog.Entries.Count} BIN entries and {catalog.MapSources.Count} map assets.");
                 return true;
             }
             catch (OperationCanceledException)

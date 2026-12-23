@@ -22,6 +22,7 @@ using AssetsManager.Services.Explorer;
 using AssetsManager.Services.Explorer.Tree;
 using AssetsManager.Services.Hashes;
 using AssetsManager.Services.Monitor;
+using AssetsManager.Services.Viewer.Loading;
 using AssetsManager.Utils;
 using AssetsManager.Utils.Framework;
 using AssetsManager.Views.Helpers;
@@ -63,6 +64,7 @@ namespace AssetsManager.Views.Controls.Explorer
         public event Action<FileSystemNodeModel> ActiveFolderChanged;
         public event Action<FileSystemNodeModel> ActiveFileSelected;
         public event Action<FileSystemNodeModel> BreadcrumbNodeChanged;
+        public event Action<string, bool> OpenInStudioRequested;
         public event Action<bool> BreadcrumbVisibilityChanged;
 
         private string _currentRootPath;
@@ -1038,6 +1040,7 @@ namespace AssetsManager.Views.Controls.Explorer
             var node = target.Node;
             bool canViewChanges = node.ChunkDiff != null && node.Status != DiffStatus.Dependency;
             bool isWad = IsWadSourceMode && !_isBackupMode;
+            bool canOpenInStudio = TryResolveStudioTarget(node, out _, out _);
 
             foreach (var item in _assetContextMenu.Items)
             {
@@ -1048,6 +1051,9 @@ namespace AssetsManager.Views.Controls.Explorer
                         case "ViewChanges":
                         case "ViewChangesSep":
                             ctl.IsVisible = canViewChanges;
+                            break;
+                        case "OpenInStudio":
+                            ctl.IsEnabled = canOpenInStudio;
                             break;
                         case "PinNode":
                             ctl.IsEnabled = !FileSystemNodeModel.CanHaveChildren(node.Type);
@@ -1073,6 +1079,44 @@ namespace AssetsManager.Views.Controls.Explorer
 
         private async void CtxViewChanges_Click(object sender, RoutedEventArgs e)
             => await ShowNodeChangesAsync(GetAssetContextTarget(sender)?.Node);
+
+        private void CtxOpenInStudio_Click(object sender, RoutedEventArgs e)
+        {
+            var node = GetAssetContextTarget(sender)?.Node;
+            if (!TryResolveStudioTarget(node, out string path, out bool isMapWad))
+                return;
+
+            OpenInStudioRequested?.Invoke(path, isMapWad);
+        }
+
+        private bool TryResolveStudioTarget(FileSystemNodeModel node, out string path, out bool isMapWad)
+        {
+            path = null;
+            isMapWad = false;
+            if (node == null || _isBackupMode)
+                return false;
+
+            if (node.Type == NodeType.WadFile)
+            {
+                string wadPath = !string.IsNullOrWhiteSpace(node.SourceWadPath) ? node.SourceWadPath : node.VirtualPath;
+                if (!string.IsNullOrWhiteSpace(wadPath) && StudioProjectCatalog.IsMapWadFileName(wadPath))
+                {
+                    path = wadPath;
+                    isMapWad = true;
+                    return true;
+                }
+                return false;
+            }
+
+            if (!IsWadSourceMode && node.Type == NodeType.RealDirectory && !string.IsNullOrWhiteSpace(node.VirtualPath))
+            {
+                path = node.VirtualPath;
+                isMapWad = false;
+                return true;
+            }
+
+            return false;
+        }
 
         private async Task ShowNodeChangesAsync(FileSystemNodeModel node)
         {

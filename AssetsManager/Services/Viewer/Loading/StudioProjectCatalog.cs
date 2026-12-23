@@ -4,10 +4,12 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using AssetsManager.Services.Core;
+using AssetsManager.Utils;
 using AssetsManager.Services.Viewer.Parsing;
 using AssetsManager.Services.Viewer.Vfx.Parsing;
 using AssetsManager.Views.Models.Viewer;
 using LeagueToolkit.Core.Meta;
+using LeagueToolkit.Core.Wad;
 using LeagueToolkit.Core.Meta.Properties;
 using LeagueToolkit.Hashing;
 using LeagueToolkit.Utils.Exceptions;
@@ -53,6 +55,161 @@ internal static class StudioProjectCatalog
         IReadOnlyList<MapSceneSource> mapSources = DiscoverMapSources(root, cancellationToken);
         IReadOnlyList<StudioBrowserFolder> roots = BuildBrowserTree(root, scan.Entries, scan.Spells, mapSources);
         return new BrowserCatalog(scan.Entries, roots, mapSources, scan.MapVariants);
+    }
+
+    internal static bool IsMapWadFileName(string nameOrPath)
+    {
+        if (string.IsNullOrWhiteSpace(nameOrPath))
+            return false;
+
+        string name = Path.GetFileName(nameOrPath.Trim());
+        string stem;
+        if (name.EndsWith(".wad.client", StringComparison.OrdinalIgnoreCase))
+            stem = name[..^".wad.client".Length];
+        else if (name.EndsWith(".wad", StringComparison.OrdinalIgnoreCase))
+            stem = name[..^".wad".Length];
+        else
+            return false;
+
+        return stem.StartsWith("map", StringComparison.OrdinalIgnoreCase)
+            && stem.Length > 3
+            && char.IsDigit(stem[3])
+            && !stem.Contains('.');
+    }
+
+    internal static BrowserCatalog ScanMapWad(
+        string wadPath,
+        CancellationToken cancellationToken,
+        Func<ulong, string> resolveGamePath,
+        LogService log = null)
+    {
+        string fullWadPath = Path.GetFullPath(wadPath);
+        IReadOnlyList<MapSceneSource> mapSources = Array.Empty<MapSceneSource>();
+        IReadOnlyList<MapVariantData> mapVariants = Array.Empty<MapVariantData>();
+
+        if (File.Exists(fullWadPath))
+        {
+            try
+            {
+                using var wad = new WadFile(fullWadPath);
+                mapSources = InstallationMapCatalog.DiscoverFromWad(
+                    wad,
+                    fullWadPath,
+                    fullWadPath,
+                    resolveGamePath,
+                    cancellationToken);
+                mapVariants = DiscoverMapVariantsFromWad(
+                    wad,
+                    fullWadPath,
+                    resolveGamePath,
+                    cancellationToken,
+                    log);
+            }
+            catch (OperationCanceledException) { throw; }
+            catch (Exception ex) when (ex is IOException or InvalidDataException or ArgumentException or UnauthorizedAccessException)
+            {
+                log?.LogWarning($"Unable to inspect MAP WAD '{fullWadPath}': {ex.Message}");
+            }
+        }
+
+        IReadOnlyList<StudioBrowserFolder> roots = BuildBrowserTree(
+            fullWadPath,
+            Array.Empty<StudioSkinItem>(),
+            Array.Empty<SpellDiscovery>(),
+            mapSources);
+        return new BrowserCatalog(Array.Empty<StudioSkinItem>(), roots, mapSources, mapVariants);
+    }
+
+    private static IReadOnlyList<MapVariantData> DiscoverMapVariantsFromWad(
+        WadFile wad,
+        string wadPath,
+        Func<ulong, string> resolveGamePath,
+        CancellationToken cancellationToken,
+        LogService log)
+    {
+        string wadName = Path.GetFileName(wadPath) ?? string.Empty;
+        string rootStem = wadName.EndsWith(".wad.client", StringComparison.OrdinalIgnoreCase)
+            ? wadName[..^".wad.client".Length]
+            : wadName.EndsWith(".wad", StringComparison.OrdinalIgnoreCase)
+                ? wadName[..^".wad".Length]
+                : Path.GetFileNameWithoutExtension(wadName);
+        string conventionalBin = $"data/maps/shipping/{rootStem.ToLowerInvariant()}/{rootStem.ToLowerInvariant()}.bin";
+        ulong conventionalHash = XxHash64Ext.Hash(conventionalBin);
+
+        var mapDeclarations = new List<MapDeclaration>();
+        var mapVariantParser = new MapVariantParser();
+
+        foreach (KeyValuePair<ulong, WadChunk> entry in wad.Chunks)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            string resolved = entry.Key == conventionalHash
+                ? conventionalBin
+                : resolveGamePath?.Invoke(entry.Key);
+            if (string.IsNullOrWhiteSpace(resolved))
+                continue;
+
+            string normalized = PathUtils.ToVirtualPath(resolved)?.TrimStart('/');
+            if (string.IsNullOrWhiteSpace(normalized) ||
+                !normalized.StartsWith("data/maps/", StringComparison.OrdinalIgnoreCase) ||
+                !normalized.EndsWith(".bin", StringComparison.OrdinalIgnoreCase) ||
+                normalized.EndsWith(".materials.bin", StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            try
+            {
+                using var owner = wad.LoadChunkDecompressed(entry.Value);
+                using var stream = new MemoryStream(owner.Span.ToArray(), writable: false);
+                var tree = new BinTree(stream);
+                foreach (BinTreeObject mapObject in tree.Objects.Values.Where(item =>
+                             item.ClassHash == MapVariantParser.MapClass ||
+                             item.ClassHash == MapVariantParser.MapSkinClass ||
+                             item.ClassHash == MapVariantParser.MapContainerClass))
+                {
+                    IReadOnlyList<MapVariantData> variants = mapVariantParser.Parse(tree, mapObject.PathHash);
+                    if (variants.Count > 0)
+                        mapDeclarations.Add(new MapDeclaration(mapObject.ClassHash, variants));
+                }
+            }
+            catch (OperationCanceledException) { throw; }
+            catch (Exception ex) when (ex is IOException or InvalidDataException or ArgumentException or EndOfStreamException)
+            {
+                log?.LogWarning($"Studio skipped unreadable MAP WAD BIN '{normalized}' in '{wadName}': {ex.Message}");
+            }
+        }
+
+        return SelectMapVariants(mapDeclarations, rootStem);
+    }
+
+    private static IReadOnlyList<MapVariantData> SelectMapVariants(
+        IReadOnlyList<MapDeclaration> mapDeclarations,
+        string rootStem)
+    {
+        if (mapDeclarations == null || mapDeclarations.Count == 0)
+            return Array.Empty<MapVariantData>();
+
+        int MapDeclarationScore(MapDeclaration declaration)
+        {
+            int score = declaration.ClassHash == MapVariantParser.MapClass
+                ? 0
+                : declaration.ClassHash == MapVariantParser.MapSkinClass ? 100 : 200;
+            MapVariantData opening = MapVariantData.Opening(declaration.Variants);
+            string logical = opening?.Map?.Value?.Replace('\\', '/').ToLowerInvariant() ?? string.Empty;
+            if (!string.IsNullOrEmpty(rootStem) &&
+                logical.Split('/', StringSplitOptions.RemoveEmptyEntries)
+                    .Any(segment => segment.Equals(rootStem, StringComparison.OrdinalIgnoreCase)))
+            {
+                score -= 50;
+            }
+            return score;
+        }
+
+        return mapDeclarations
+            .OrderBy(MapDeclarationScore)
+            .ThenBy(declaration => MapVariantData.Opening(declaration.Variants)?.Map?.Value, StringComparer.OrdinalIgnoreCase)
+            .Select(declaration => declaration.Variants)
+            .FirstOrDefault() ?? Array.Empty<MapVariantData>();
     }
 
     private static ScanResult ScanCore(
@@ -182,27 +339,7 @@ internal static class StudioProjectCatalog
             .ThenBy(item => item.DisplayName, StringComparer.OrdinalIgnoreCase)
             .ToArray();
 
-        int MapDeclarationScore(MapDeclaration declaration)
-        {
-            int score = declaration.ClassHash == MapVariantParser.MapClass
-                ? 0
-                : declaration.ClassHash == MapVariantParser.MapSkinClass ? 100 : 200;
-            MapVariantData opening = MapVariantData.Opening(declaration.Variants);
-            string logical = opening?.Map?.Value?.Replace('\\', '/').ToLowerInvariant() ?? string.Empty;
-            if (!string.IsNullOrEmpty(rootStem) &&
-                logical.Split('/', StringSplitOptions.RemoveEmptyEntries)
-                    .Any(segment => segment.Equals(rootStem, StringComparison.OrdinalIgnoreCase)))
-            {
-                score -= 50;
-            }
-            return score;
-        }
-
-        IReadOnlyList<MapVariantData> selectedVariants = mapDeclarations
-            .OrderBy(MapDeclarationScore)
-            .ThenBy(declaration => MapVariantData.Opening(declaration.Variants)?.Map?.Value, StringComparer.OrdinalIgnoreCase)
-            .Select(declaration => declaration.Variants)
-            .FirstOrDefault() ?? Array.Empty<MapVariantData>();
+        IReadOnlyList<MapVariantData> selectedVariants = SelectMapVariants(mapDeclarations, rootStem);
 
         return new ScanResult(entries, spells.ToArray(), selectedVariants);
     }
@@ -306,7 +443,8 @@ internal static class StudioProjectCatalog
         };
         foreach (MapSceneSource source in mapSources ?? Array.Empty<MapSceneSource>())
         {
-            string title = Path.GetFileName(source.SelectedGeometryPath);
+            string title = Path.GetFileName(source.SelectedGeometryPath)
+                ?? Path.GetFileName(source.Map?.GeometryVirtualPath);
             mapRoot.Children.Add(new MapBrowserNode(
                 string.IsNullOrWhiteSpace(title) ? source.Map.Value : title,
                 MapBrowserNodeKind.MapFile,

@@ -54,35 +54,76 @@ namespace AssetsManager.Services.Viewer.Loading
                 foreach (string wadPath in mapWads)
                 {
                     cancellationToken.ThrowIfCancellationRequested();
-                    try
+                    foreach (MapSceneSource source in DiscoverFromWad(
+                        wadPath,
+                        projectRoot,
+                        resolveGamePath,
+                        cancellationToken,
+                        log))
                     {
-                        using var wad = new WadFile(wadPath);
-                        foreach (ulong pathHash in wad.Chunks.Keys)
-                        {
-                            cancellationToken.ThrowIfCancellationRequested();
-                            string path = NormalizeResolvedPath(resolveGamePath?.Invoke(pathHash));
-                            if (!TryMapGeometryPath(path, out MapPath map))
-                                continue;
-
-                            found.TryAdd(map.Value, new MapSceneSource(map, null, ProjectRoot(projectRoot)));
-                        }
-
-                        // Local hash catalogs can be partially populated. Always probe the conventional
-                        // shipping geometry names as well; dictionary identity deduplicates paths already
-                        // resolved from the catalog while recovering variants whose path hash is unnamed.
-                        foreach (string candidate in ConventionalGeometryPaths(wadPath))
-                        {
-                            ulong hash = XxHash64Ext.Hash(candidate);
-                            if (!wad.Chunks.ContainsKey(hash) || !TryMapGeometryPath(candidate, out MapPath map))
-                                continue;
-                            found.TryAdd(map.Value, new MapSceneSource(map, null, ProjectRoot(projectRoot)));
-                        }
-                    }
-                    catch (Exception ex) when (ex is IOException or InvalidDataException or ArgumentException or UnauthorizedAccessException)
-                    {
-                        log?.LogWarning($"Unable to inspect MAP WAD '{wadPath}': {ex.Message}");
+                        found.TryAdd(source.Map.Value, source);
                     }
                 }
+            }
+
+            return found.Values
+                .OrderBy(source => source.Map.Value, StringComparer.OrdinalIgnoreCase)
+                .ToArray();
+        }
+
+        internal static IReadOnlyList<MapSceneSource> DiscoverFromWad(
+            string wadPath,
+            string projectRoot,
+            Func<ulong, string> resolveGamePath,
+            CancellationToken cancellationToken,
+            LogService log = null)
+        {
+            if (string.IsNullOrWhiteSpace(wadPath) || !File.Exists(wadPath))
+                return Array.Empty<MapSceneSource>();
+
+            try
+            {
+                using var wad = new WadFile(wadPath);
+                return DiscoverFromWad(wad, wadPath, projectRoot, resolveGamePath, cancellationToken);
+            }
+            catch (Exception ex) when (ex is IOException or InvalidDataException or ArgumentException or UnauthorizedAccessException)
+            {
+                log?.LogWarning($"Unable to inspect MAP WAD '{wadPath}': {ex.Message}");
+                return Array.Empty<MapSceneSource>();
+            }
+        }
+
+        internal static IReadOnlyList<MapSceneSource> DiscoverFromWad(
+            WadFile wad,
+            string wadPath,
+            string projectRoot,
+            Func<ulong, string> resolveGamePath,
+            CancellationToken cancellationToken)
+        {
+            if (wad == null || string.IsNullOrWhiteSpace(wadPath))
+                return Array.Empty<MapSceneSource>();
+
+            var found = new Dictionary<string, MapSceneSource>(StringComparer.OrdinalIgnoreCase);
+            string normalizedProjectRoot = ProjectRoot(projectRoot);
+            foreach (ulong pathHash in wad.Chunks.Keys)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                string path = NormalizeResolvedPath(resolveGamePath?.Invoke(pathHash));
+                if (!TryMapGeometryPath(path, out MapPath map))
+                    continue;
+
+                found.TryAdd(map.Value, new MapSceneSource(map, null, normalizedProjectRoot));
+            }
+
+            // Local hash catalogs can be partially populated. Always probe the conventional
+            // shipping geometry names as well; dictionary identity deduplicates paths already
+            // resolved from the catalog while recovering variants whose path hash is unnamed.
+            foreach (string candidate in ConventionalGeometryPaths(wadPath))
+            {
+                ulong hash = XxHash64Ext.Hash(candidate);
+                if (!wad.Chunks.ContainsKey(hash) || !TryMapGeometryPath(candidate, out MapPath map))
+                    continue;
+                found.TryAdd(map.Value, new MapSceneSource(map, null, normalizedProjectRoot));
             }
 
             return found.Values

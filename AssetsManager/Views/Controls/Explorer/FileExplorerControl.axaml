@@ -35,6 +35,11 @@
         </MenuItem.Icon>
       </MenuItem>
       <Separator />
+      <MenuItem Header="Open in 3D Studio" Tag="OpenInStudio" Click="CtxOpenInStudio_Click">
+        <MenuItem.Icon>
+          <icons:MaterialIcon Kind="CubeOutline" Width="14" Height="14" Foreground="#38BDF8" />
+        </MenuItem.Icon>
+      </MenuItem>
       <MenuItem Header="Add to Image Merger" Click="CtxAddToMerger_Click">
         <MenuItem.Icon>
           <icons:MaterialIcon Kind="ImagePlusOutline" Width="14" Height="14" Foreground="#A78BFA" />

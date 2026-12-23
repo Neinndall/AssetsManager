@@ -27,6 +27,8 @@ namespace AssetsManager.Services.Viewer.Resolvers
         internal readonly ConcurrentDictionary<string, uint[]> ObjectHeaders = new(StringComparer.OrdinalIgnoreCase);
         private readonly ConcurrentDictionary<string, Lazy<ProjectResourceIndex>> _projectIndexes =
             new(StringComparer.OrdinalIgnoreCase);
+        private readonly ConcurrentDictionary<string, Lazy<HashSet<ulong>>> _wadChunkIndexes =
+            new(StringComparer.OrdinalIgnoreCase);
 
         public MapAssetResolver(
             WadContentProvider wadContentProvider,
@@ -76,10 +78,14 @@ namespace AssetsManager.Services.Viewer.Resolvers
                     MapAssetOrigin.ProjectFile);
             }
 
+            MapResolvedAsset selectedWadAsset = TryResolveSelectedWadAsset(projectRoot, virtualPath, reference.PathHash);
+            if (selectedWadAsset != null)
+                return selectedWadAsset;
+
             if (_wadContentProvider == null)
                 return null;
 
-            foreach (string root in GetInstallationRoots(_appSettings))
+            foreach (string root in GetInstallationRoots(_appSettings, projectRoot))
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 if (!string.IsNullOrWhiteSpace(virtualPath))
@@ -193,16 +199,23 @@ namespace AssetsManager.Services.Viewer.Resolvers
                 string virtualPath = NormalizeVirtualPath(reference.VirtualPath);
                 string projectFile = TryResolveProjectFile(projectRoot, virtualPath, reference.PathHash);
                 if (projectFile != null)
+                {
                     resolved[reference] = MapResolvedAsset.FromPhysical(
                         string.IsNullOrWhiteSpace(virtualPath) ? Path.GetFileName(projectFile) : virtualPath,
                         projectFile,
                         MapAssetOrigin.ProjectFile);
+                    continue;
+                }
+
+                MapResolvedAsset selectedWadAsset = TryResolveSelectedWadAsset(projectRoot, virtualPath, reference.PathHash);
+                if (selectedWadAsset != null)
+                    resolved[reference] = selectedWadAsset;
             }
 
             if (_wadContentProvider == null || resolved.Count == requested.Length)
                 return resolved;
 
-            foreach (string root in GetInstallationRoots(_appSettings))
+            foreach (string root in GetInstallationRoots(_appSettings, projectRoot))
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 MapTextureReference[] unresolved = requested
@@ -328,8 +341,45 @@ namespace AssetsManager.Services.Viewer.Resolvers
             return output.ToArray();
         }
 
-        internal static IReadOnlyList<string> GetInstallationRoots(AppSettings settings)
+        internal static bool IsWadPath(string path) =>
+            !string.IsNullOrWhiteSpace(path) &&
+            (path.EndsWith(".wad.client", StringComparison.OrdinalIgnoreCase) ||
+             path.EndsWith(".wad", StringComparison.OrdinalIgnoreCase));
+
+        internal static string TryGetInstallationRootFromWad(string wadPath)
         {
+            if (!IsWadPath(wadPath))
+                return null;
+
+            try
+            {
+                DirectoryInfo current = Directory.GetParent(Path.GetFullPath(wadPath));
+                while (current != null)
+                {
+                    if (string.Equals(current.Name, "Game", StringComparison.OrdinalIgnoreCase))
+                    {
+                        string installRoot = current.Parent?.FullName;
+                        return !string.IsNullOrWhiteSpace(installRoot) && Directory.Exists(installRoot)
+                            ? installRoot
+                            : null;
+                    }
+                    current = current.Parent;
+                }
+            }
+            catch (Exception ex) when (ex is ArgumentException or IOException or UnauthorizedAccessException or NotSupportedException)
+            {
+                return null;
+            }
+
+            return null;
+        }
+
+        internal static IReadOnlyList<string> GetInstallationRoots(AppSettings settings, string projectRoot = null)
+        {
+            string wadInstallRoot = TryGetInstallationRootFromWad(projectRoot);
+            if (!string.IsNullOrWhiteSpace(wadInstallRoot))
+                return new[] { wadInstallRoot };
+
             if (settings == null)
                 return Array.Empty<string>();
 
@@ -355,7 +405,7 @@ namespace AssetsManager.Services.Viewer.Resolvers
                     .Select(path => MapResolvedAsset.FromPhysical(Path.GetRelativePath(projectRoot, path), path, MapAssetOrigin.ProjectFile)));
             var primaryMaps = new List<MapResolvedAsset>();
             var otherBins = new List<MapResolvedAsset>();
-            foreach (string root in GetInstallationRoots(_appSettings))
+            foreach (string root in GetInstallationRoots(_appSettings, projectRoot))
             foreach (string file in Directory.EnumerateFiles(root, allGameBins ? "*.wad*" : "Map*.wad*", SearchOption.AllDirectories)
                 .Where(file => file.EndsWith(".wad", StringComparison.OrdinalIgnoreCase) || file.EndsWith(".wad.client", StringComparison.OrdinalIgnoreCase))
                 .OrderBy(path => path, StringComparer.OrdinalIgnoreCase))
@@ -426,10 +476,14 @@ namespace AssetsManager.Services.Viewer.Resolvers
             if (projectFile != null)
                 return MapResolvedAsset.FromPhysical(virtualPath, projectFile, MapAssetOrigin.ProjectFile);
 
+            MapResolvedAsset selectedWadAsset = TryResolveSelectedWadAsset(projectRoot, virtualPath);
+            if (selectedWadAsset != null)
+                return selectedWadAsset;
+
             if (_wadContentProvider == null)
                 return null;
 
-            foreach (string root in GetInstallationRoots(_appSettings))
+            foreach (string root in GetInstallationRoots(_appSettings, projectRoot))
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 IReadOnlyDictionary<string, FileSystemNodeModel> found =
@@ -502,6 +556,53 @@ namespace AssetsManager.Services.Viewer.Resolvers
                         () => ProjectResourceIndex.Build(root),
                         LazyThreadSafetyMode.ExecutionAndPublication))
                 .Value;
+
+        private MapResolvedAsset TryResolveSelectedWadAsset(
+            string projectRoot,
+            string virtualPath,
+            ulong pathHash = 0)
+        {
+            if (!IsWadPath(projectRoot) || !File.Exists(projectRoot))
+                return null;
+
+            string normalized = NormalizeVirtualPath(virtualPath);
+            ulong hash = pathHash;
+            if (hash == 0 && !string.IsNullOrWhiteSpace(normalized))
+                hash = XxHash64Ext.Hash(normalized.ToLowerInvariant());
+            if (hash == 0)
+                return null;
+
+            string fullWadPath = Path.GetFullPath(projectRoot);
+            HashSet<ulong> chunks = GetWadChunkIndex(fullWadPath);
+            if (!chunks.Contains(hash))
+                return null;
+
+            string resolvedPath = string.IsNullOrWhiteSpace(normalized)
+                ? hash.ToString("x16")
+                : normalized;
+            return MapResolvedAsset.FromWad(resolvedPath, fullWadPath, hash);
+        }
+
+        private HashSet<ulong> GetWadChunkIndex(string fullWadPath) =>
+            _wadChunkIndexes.GetOrAdd(
+                    Path.GetFullPath(fullWadPath),
+                    path => new Lazy<HashSet<ulong>>(
+                        () => BuildWadChunkIndex(path),
+                        LazyThreadSafetyMode.ExecutionAndPublication))
+                .Value;
+
+        private static HashSet<ulong> BuildWadChunkIndex(string wadPath)
+        {
+            try
+            {
+                using var wad = new WadFile(wadPath);
+                return new HashSet<ulong>(wad.Chunks.Keys);
+            }
+            catch (Exception ex) when (ex is IOException or InvalidDataException or ArgumentException or UnauthorizedAccessException)
+            {
+                return new HashSet<ulong>();
+            }
+        }
 
         private static string NormalizeVirtualPath(string virtualPath) =>
             PathUtils.ToVirtualPath(virtualPath);

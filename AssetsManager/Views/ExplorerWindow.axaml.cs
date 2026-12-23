@@ -34,6 +34,7 @@ namespace AssetsManager.Views
         private bool _isBreadcrumbVisible = true;
         private FileSystemNodeModel _currentBreadcrumbNode;
         private FileSystemNodeModel _currentGalleryFolder;
+        public event Action<string, bool> OpenInStudioRequested;
         private List<FileGridViewModel> _allGalleryItems = new();
         private List<FileGridViewModel> _filteredGalleryItems = new();
         private readonly SelectionSession<FileGridViewModel> _gallerySelection = new();
@@ -114,9 +115,13 @@ namespace AssetsManager.Views
             FileExplorer.ActiveFileSelected += OnActiveFileSelected;
             FileExplorer.BreadcrumbNodeChanged += OnBreadcrumbNodeChanged;
             FileExplorer.BreadcrumbVisibilityChanged += OnBreadcrumbVisibilityChanged;
+            FileExplorer.OpenInStudioRequested += OnOpenInStudioRequested;
 
             RebuildBreadcrumbBar();
         }
+
+        private void OnOpenInStudioRequested(string path, bool isMapWad)
+            => OpenInStudioRequested?.Invoke(path, isMapWad);
 
         private void OnBreadcrumbVisibilityChanged(bool isVisible)
         {
@@ -435,6 +440,7 @@ namespace AssetsManager.Views
             FileExplorer.ActiveFileSelected -= OnActiveFileSelected;
             FileExplorer.BreadcrumbNodeChanged -= OnBreadcrumbNodeChanged;
             FileExplorer.BreadcrumbVisibilityChanged -= OnBreadcrumbVisibilityChanged;
+            FileExplorer.OpenInStudioRequested -= OnOpenInStudioRequested;
             ClearGallery();
 
             FileExplorer?.CleanupResources();
