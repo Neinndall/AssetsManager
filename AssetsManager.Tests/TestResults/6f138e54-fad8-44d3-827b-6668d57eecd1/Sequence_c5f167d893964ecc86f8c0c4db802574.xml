@@ -1,4 +1,0 @@
-<?xml version="1.0"?>
-<TestSequence>
-  <Test Name="AssetsManager.Tests.xUnit.Services.Explorer.TreeBuilderAudioBankErrorTests.ExpandAudioBankAsyncClearsLoadingPlaceholderOnMalformedBankWithoutThrowing" DisplayName="AssetsManager.Tests.xUnit.Services.Explorer.TreeBuilderAudioBankErrorTests.ExpandAudioBankAsyncClearsLoadingPlaceholderOnMalformedBankWithoutThrowing" Source="C:\Users\danielpriego\Downloads\Workspace\AssetsManager\AssetsManager_v4.2.0.13\AssetsManager.Tests\bin\Debug\net10.0-windows10.0.19041.0\win-x64\AssetsManager.Tests.dll" Completed="False" />
-</TestSequence>
