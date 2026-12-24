@@ -13,7 +13,7 @@ namespace AssetsManager.Tests.xUnit.Services.Viewer.Map
         // 1x1 RGBA PNG. Keeping this fixture inline makes the regression independent of
         // League data on the machine running the suite.
         private static readonly byte[] ValidPng = Convert.FromBase64String(
-            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9Z0gAAAABJRU5ErkJggg==");
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==");
 
         [Fact]
         public async Task CorruptTextureDoesNotAbortOtherPreviewTextures()

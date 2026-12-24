@@ -737,13 +737,15 @@ namespace AssetsManager.Tests.xUnit.Services.Viewer.Map
         }
 
         [Theory]
-        [InlineData("ASSETS/Shaders/HLSL/ParticleSystem/QUAD_VS_FixedAlphaUV.vs", "vs", GameShaderTranslator.AppliedPatch.BaseVertexZero)]
-        [InlineData("ASSETS/Shaders/HLSL/ParticleSystem/QUAD_VS.vs", "vs", GameShaderTranslator.AppliedPatch.SafeHalfUnpack)]
-        [InlineData("Shaders/StaticMesh/Mantis_Env_Baked_PBR", "ps", GameShaderTranslator.AppliedPatch.MipLevelsOne)]
+        [InlineData("ASSETS/Shaders/HLSL/ParticleSystem/QUAD_VS_FixedAlphaUV.vs", "vs", GameShaderTranslator.AppliedPatch.BaseVertexZero, true)]
+        [InlineData("ASSETS/Shaders/HLSL/ParticleSystem/QUAD_VS.vs", "vs", GameShaderTranslator.AppliedPatch.SafeHalfUnpack, true)]
+        // PBE shader updates can drop OpImageQueryLevels from Mantis_Env_Baked_PBR; keep verifying OpenGL compilation across all permutations.
+        [InlineData("Shaders/StaticMesh/Mantis_Env_Baked_PBR", "ps", GameShaderTranslator.AppliedPatch.MipLevelsOne, false)]
         public void EsUnsupportedQueriesTranslateAndCompileOnDesktopOpenGl(
             string shader,
             string stage,
-            GameShaderTranslator.AppliedPatch expected)
+            GameShaderTranslator.AppliedPatch expected,
+            bool requirePatch)
         {
             // The only two causes the ShaderCache sweep found: BaseVertex and textureQueryLevels have no GLSL ES form.
             string root = FindInstalledShaderCacheRoot();
@@ -801,7 +803,8 @@ namespace AssetsManager.Tests.xUnit.Services.Viewer.Map
                     }
                 }
                 Assert.Empty(failures);
-                Assert.True(patched > 0, $"No permutation of {toc} needed {expected}.");
+                if (requirePatch)
+                    Assert.True(patched > 0, $"No permutation of {toc} needed {expected}.");
             }
             finally
             {
