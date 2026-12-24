@@ -4,6 +4,9 @@ Bug Fixes
   - Asset Explorer / Dual View keeps your panel widths when you switch tabs.
   - Asset Explorer / Switching to a pinned tab selects its file in the tree and keeps the temporary tab intact.
   - Find in Document / Ctrl+F keeps your search and refreshes matches when you switch or edit documents, preventing crashes with Previous or Next.
+  - 3D Studio / Transparent UHD snapshots keep a transparent background instead of saving the checkerboard pattern.
+  - 3D Studio / Exiting Studio or switching views releases graphics memory properly, including active visual effects and map depth buffers.
+  - 3D Studio / Switching between characters in a multi-character scene keeps attached visual effects running smoothly without resetting them.
 
 >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
 

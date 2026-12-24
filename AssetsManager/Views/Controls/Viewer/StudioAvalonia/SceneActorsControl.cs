@@ -612,7 +612,7 @@ namespace AssetsManager.Views.Controls.Viewer
             {
                 RetireSceneActorSession(_vfxRenderer);
                 _vfxRenderer = runtime.Session;
-                _vfxRenderer.SetBoneTransformSampler(null);
+                _vfxRenderer.SetBoneTransformSampler(null, replay: false);
             }
             _clipCatalog?.Dispose();
             _clipCatalog = runtime.ClipCatalog;
@@ -669,7 +669,7 @@ namespace AssetsManager.Views.Controls.Viewer
             }
         }
 
-        private void DisposeSceneActorResources()
+        private void DisposeSceneActorResources(bool disposeGpuSessions = true)
         {
             foreach (CancellationTokenSource operation in _sceneActorLoads.Values)
                 operation.Cancel();
@@ -677,12 +677,18 @@ namespace AssetsManager.Views.Controls.Viewer
             foreach (StudioSceneActorRuntime runtime in _sceneActorRuntimes.Values)
             {
                 RunReleaseStep("Scene actor", runtime.ReleaseCpuState);
-                RunReleaseStep(nameof(VfxRenderSession), runtime.Session.Dispose, gpuBound: true);
+                if (disposeGpuSessions || !runtime.Session.IsInitialized)
+                    RunReleaseStep(nameof(VfxRenderSession), runtime.Session.Dispose, gpuBound: true);
+                else
+                    _retiredSceneActorSessions.Add(runtime.Session);
             }
             _sceneActorRuntimes.Clear();
-            foreach (VfxRenderSession session in _retiredSceneActorSessions)
-                RunReleaseStep(nameof(VfxRenderSession), session.Dispose, gpuBound: true);
-            _retiredSceneActorSessions.Clear();
+            if (disposeGpuSessions)
+            {
+                foreach (VfxRenderSession session in _retiredSceneActorSessions)
+                    RunReleaseStep(nameof(VfxRenderSession), session.Dispose, gpuBound: true);
+                _retiredSceneActorSessions.Clear();
+            }
             _pendingActorAdoption = null;
             _pendingSystemAdoption = null;
         }

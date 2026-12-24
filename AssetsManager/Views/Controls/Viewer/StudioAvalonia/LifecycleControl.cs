@@ -311,6 +311,7 @@ namespace AssetsManager.Views.Controls.Viewer
             RunReleaseStep("Studio folder scan cancellation", () => _scanCancellation?.Cancel());
             RunReleaseStep("VFX BIN load cancellation", () => _binCancellation?.Cancel());
             RunReleaseStep("MAP scene load cancellation", () => _mapCancellation?.Cancel());
+            RunReleaseStep("MAP visibility load cancellation", () => _mapLayerCancellation?.Cancel());
             RunReleaseStep("MAP clip load cancellation", () => _mapClipCancellation?.Cancel());
             RunReleaseStep("Animation clip load cancellation", () => _animationClipCancellation?.Cancel());
 
@@ -323,68 +324,25 @@ namespace AssetsManager.Views.Controls.Viewer
             }
             RunReleaseStep(nameof(CustomCameraController), () => cameraController?.Dispose());
 
-            DisposeSceneActorResources();
-
-            var vfxRenderer = _vfxRenderer;
-            _vfxRenderer = null;
-            RunReleaseStep(nameof(VfxRenderSession), () => vfxRenderer?.Dispose(), gpuBound: true);
-
-            var particleShadows = _particleShadows;
-            _particleShadows = null;
-            RunReleaseStep(nameof(VfxParticleShadowScene), () => particleShadows?.Dispose(), gpuBound: true);
-            var previewSurfaceRenderer = _previewSurfaceRenderer;
-            _previewSurfaceRenderer = null;
-            RunReleaseStep(nameof(PreviewSurfaceRenderer), () => previewSurfaceRenderer?.Dispose(), gpuBound: true);
-
-            var mapGeometryRenderer = _mapGeometryRenderer;
-            _mapGeometryRenderer = null;
-            RunReleaseStep(nameof(MapGeometryRenderer), () => mapGeometryRenderer?.Dispose(), gpuBound: true);
-
-            var mapCharacterRenderer = _mapCharacterRenderer;
-            _mapCharacterRenderer = null;
-            RunReleaseStep(nameof(MapCharacterRenderer), () => mapCharacterRenderer?.Dispose(), gpuBound: true);
-
-            var mapParticleRenderer = _mapParticleRenderer;
-            _mapParticleRenderer = null;
-            RunReleaseStep(nameof(MapParticleRenderer), () => mapParticleRenderer?.Dispose(), gpuBound: true);
-
-            var terrainDepthCapture = _terrainDepthCapture;
-            _terrainDepthCapture = null;
-            _frameTerrainDepth = 0;
-            RunReleaseStep("TerrainDepthCapture", () => terrainDepthCapture?.Dispose(), gpuBound: true);
-            var sceneDepthPass = _sceneDepthPass;
-            _sceneDepthPass = null;
-            RunReleaseStep("SceneDepthPass", () => sceneDepthPass?.Dispose(), gpuBound: true);
-
-            var mapPostEffectsRenderer = _mapPostEffectsRenderer;
-            _mapPostEffectsRenderer = null;
-            RunReleaseStep(nameof(MapPostEffectsRenderer), () => mapPostEffectsRenderer?.Dispose(), gpuBound: true);
-
-            var checkerboardBackgroundRenderer = _checkerboardBackgroundRenderer;
-            _checkerboardBackgroundRenderer = null;
-            RunReleaseStep(nameof(CheckerboardBackgroundRenderer), () => checkerboardBackgroundRenderer?.Dispose(), gpuBound: true);
-
-            var fxaaRenderer = _fxaaRenderer;
-            _fxaaRenderer = null;
-            RunReleaseStep(nameof(FxaaPostEffectsRenderer), () => fxaaRenderer?.Dispose(), gpuBound: true);
-            var smaaRenderer = _smaaRenderer;
-            _smaaRenderer = null;
-            RunReleaseStep(nameof(SmaaPostEffectsRenderer), () => smaaRenderer?.Dispose(), gpuBound: true);
-
-            var skyRenderer = _skyRenderer;
-            _skyRenderer = null;
-            RunReleaseStep(nameof(SkyRenderer), () => skyRenderer?.Dispose(), gpuBound: true);
-            _genericSkyCube = null;
-            _mapSkyCube = null;
-            _skyCubeDirty = false;
+            // Avalonia destroys the OpenGL control on OnOpenGlDeinit with the shared context current.
+            // Defer GPU-bound renderer disposal to OpenTkControl_Deinit while GL is still started so
+            // glDelete* calls execute on an active context instead of leaking VRAM as off-context no-ops.
+            bool disposeGpuNow = !_isGlStarted && _gl == null;
+            DisposeSceneActorResources(disposeGpuSessions: disposeGpuNow);
+            if (disposeGpuNow)
+            {
+                DisposeGpuRenderers(keepCpuState: false);
+            }
+            else
+            {
+                _genericSkyCube = null;
+                _mapSkyCube = null;
+                _skyCubeDirty = false;
+            }
 
             var mapSceneRuntime = _mapSceneRuntime;
             _mapSceneRuntime = null;
             RunReleaseStep(nameof(MapSceneRuntime), () => mapSceneRuntime?.Dispose());
-
-            var championMeshRenderer = _championMeshRenderer;
-            _championMeshRenderer = null;
-            RunReleaseStep(nameof(GlMeshRenderer), () => championMeshRenderer?.Dispose(), gpuBound: true);
 
             var championAnimationService = _championAnimationService;
             _championAnimationService = null;
@@ -410,13 +368,10 @@ namespace AssetsManager.Views.Controls.Viewer
 
             _activeBundle = null;
             _championBundle = null;
+            _championPoseBoneTransformProvider = null;
             ClearCharacterFormState();
             _pendingSystem = null;
             _inspectedSystem = null;
-
-            // AvaloniaGlViewportControl owns and disposes the Silk.NET GL instance in OnOpenGlDeinit.
-            _gl = null;
-            _isGlStarted = false;
             ExitRequested = null;
 
             _model.LogMessages.Add("[GL] 3D Studio resources released.");

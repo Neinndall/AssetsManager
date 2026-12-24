@@ -291,6 +291,24 @@ namespace AssetsManager.Tests.xUnit.Services.Viewer.Semantics
         }
 
         [Theory]
+        [InlineData("Alpha", false, true)]
+        [InlineData("Transparent", false, true)]
+        [InlineData("Alpha", true, false)]
+        [InlineData("Transparent", true, false)]
+        [InlineData("Dark", false, false)]
+        [InlineData("Light", false, false)]
+        [InlineData("Dark", true, false)]
+        public void CheckerboardBackgroundRendersOnlyInLiveTransparentViewportAndNeverInSnapshots(
+            string bgMode,
+            bool snapshot,
+            bool expected)
+        {
+            Assert.Equal(
+                expected,
+                CharacterViewportSemantics.ShouldRenderCheckerboardBackground(bgMode, snapshot));
+        }
+
+        [Theory]
         [InlineData(true, false, false, false, true)]
         [InlineData(false, true, false, false, true)]
         [InlineData(false, false, true, false, true)]

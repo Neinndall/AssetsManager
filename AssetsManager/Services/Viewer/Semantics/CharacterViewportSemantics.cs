@@ -27,6 +27,9 @@ namespace AssetsManager.Services.Viewer.Semantics
             bool hasCurrentAnimation) =>
             !hasCurrentAnimation && (isBindPoseClip || hasSelectedSystem || hasSelectedSpell);
 
+        internal static bool ShouldRenderCheckerboardBackground(string bgMode, bool snapshot) =>
+            !snapshot && bgMode is "Alpha" or "Transparent";
+
         internal static void RotateSelectedActors(IEnumerable<StudioSceneActor> actors, double deltaSeconds, string backdropKey)
         {
             foreach (StudioSceneActor actor in actors)

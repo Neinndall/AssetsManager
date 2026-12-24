@@ -8,6 +8,7 @@ using AssetsManager.Utils.Viewport;
 using AssetsManager.Services.Viewer.Animation;
 using AssetsManager.Services.Viewer.Interaction;
 using AssetsManager.Services.Viewer.Rendering;
+using AssetsManager.Services.Viewer.Runtime;
 using AssetsManager.Services.Viewer.Semantics;
 using AssetsManager.Services.Viewer.Vfx.Rendering;
 using AssetsManager.Services.Viewer.Vfx.Resources;
@@ -26,6 +27,7 @@ namespace AssetsManager.Views.Controls.Viewer
         private readonly Queue<Action> _glInitializationSteps = new();
         private double _championMaterialLoopOffset;
         private SceneModel _championMaterialClockOwner;
+        private Func<string, uint, Matrix4x4?> _championPoseBoneTransformProvider;
         private AssetsManager.Services.Viewer.Rendering.Core.GlSceneDepthPass _sceneDepthPass;
 
         [System.Runtime.InteropServices.DllImport("opengl32.dll", EntryPoint = "wglGetProcAddress", CharSet = System.Runtime.InteropServices.CharSet.Ansi)]
@@ -196,34 +198,95 @@ namespace AssetsManager.Views.Controls.Viewer
 
         internal void OpenTkControl_Deinit(Silk.NET.OpenGL.GL gl)
         {
-            DisposeGpuRenderers();
+            _glInitializationSteps.Clear();
+            DisposeGpuRenderers(keepCpuState: !_isCleanedUp);
             _isGlStarted = false;
             _gl = null;
         }
 
-        private void DisposeGpuRenderers()
+        private void DisposeGpuRenderers(bool keepCpuState = false)
         {
-            void SafeDispose(IDisposable d) { try { d?.Dispose(); } catch { } }
+            foreach (VfxRenderSession session in _retiredSceneActorSessions)
+                RunReleaseStep(nameof(VfxRenderSession), session.Dispose, gpuBound: true);
+            _retiredSceneActorSessions.Clear();
 
-            SafeDispose(_vfxRenderer); _vfxRenderer = null;
-            SafeDispose(_particleShadows); _particleShadows = null;
-            SafeDispose(_previewSurfaceRenderer); _previewSurfaceRenderer = null;
-            SafeDispose(_mapGeometryRenderer); _mapGeometryRenderer = null;
-            SafeDispose(_mapCharacterRenderer); _mapCharacterRenderer = null;
-            SafeDispose(_mapParticleRenderer); _mapParticleRenderer = null;
-            SafeDispose(_terrainDepthCapture); _terrainDepthCapture = null; _frameTerrainDepth = 0;
-            SafeDispose(_sceneDepthPass); _sceneDepthPass = null;
-            SafeDispose(_mapPostEffectsRenderer); _mapPostEffectsRenderer = null;
-            SafeDispose(_checkerboardBackgroundRenderer); _checkerboardBackgroundRenderer = null;
-            SafeDispose(_fxaaRenderer); _fxaaRenderer = null;
-            SafeDispose(_smaaRenderer); _smaaRenderer = null;
-            SafeDispose(_skyRenderer); _skyRenderer = null;
-            _genericSkyCube = null; _mapSkyCube = null; _skyCubeDirty = false;
-            SafeDispose(_championMeshRenderer); _championMeshRenderer = null;
+            foreach (StudioSceneActorRuntime runtime in _sceneActorRuntimes.Values)
+                RunReleaseStep(nameof(VfxRenderSession), runtime.Session.Dispose, gpuBound: true);
+
+            var vfxRenderer = _vfxRenderer;
+            _vfxRenderer = null;
+            RunReleaseStep(nameof(VfxRenderSession), () => vfxRenderer?.Dispose(), gpuBound: true);
+
+            var particleShadows = _particleShadows;
+            _particleShadows = null;
+            RunReleaseStep(nameof(VfxParticleShadowScene), () => particleShadows?.Dispose(), gpuBound: true);
+
+            var previewSurfaceRenderer = _previewSurfaceRenderer;
+            _previewSurfaceRenderer = null;
+            RunReleaseStep(nameof(PreviewSurfaceRenderer), () => previewSurfaceRenderer?.Dispose(), gpuBound: true);
+
+            var mapGeometryRenderer = _mapGeometryRenderer;
+            _mapGeometryRenderer = null;
+            RunReleaseStep(nameof(MapGeometryRenderer), () => mapGeometryRenderer?.Dispose(), gpuBound: true);
+
+            var mapCharacterRenderer = _mapCharacterRenderer;
+            _mapCharacterRenderer = null;
+            RunReleaseStep(nameof(MapCharacterRenderer), () => mapCharacterRenderer?.Dispose(), gpuBound: true);
+
+            var mapParticleRenderer = _mapParticleRenderer;
+            _mapParticleRenderer = null;
+            RunReleaseStep(nameof(MapParticleRenderer), () => mapParticleRenderer?.Dispose(), gpuBound: true);
+
+            var terrainDepthCapture = _terrainDepthCapture;
+            _terrainDepthCapture = null;
+            _frameTerrainDepth = 0;
+            RunReleaseStep("TerrainDepthCapture", () => terrainDepthCapture?.Dispose(), gpuBound: true);
+
+            var sceneDepthPass = _sceneDepthPass;
+            _sceneDepthPass = null;
+            RunReleaseStep("SceneDepthPass", () => sceneDepthPass?.Dispose(), gpuBound: true);
+
+            var mapPostEffectsRenderer = _mapPostEffectsRenderer;
+            _mapPostEffectsRenderer = null;
+            RunReleaseStep(nameof(MapPostEffectsRenderer), () => mapPostEffectsRenderer?.Dispose(), gpuBound: true);
+
+            var checkerboardBackgroundRenderer = _checkerboardBackgroundRenderer;
+            _checkerboardBackgroundRenderer = null;
+            RunReleaseStep(nameof(CheckerboardBackgroundRenderer), () => checkerboardBackgroundRenderer?.Dispose(), gpuBound: true);
+
+            var fxaaRenderer = _fxaaRenderer;
+            _fxaaRenderer = null;
+            RunReleaseStep(nameof(FxaaPostEffectsRenderer), () => fxaaRenderer?.Dispose(), gpuBound: true);
+
+            var smaaRenderer = _smaaRenderer;
+            _smaaRenderer = null;
+            RunReleaseStep(nameof(SmaaPostEffectsRenderer), () => smaaRenderer?.Dispose(), gpuBound: true);
+
+            var skyRenderer = _skyRenderer;
+            _skyRenderer = null;
+            RunReleaseStep(nameof(SkyRenderer), () => skyRenderer?.Dispose(), gpuBound: true);
+
+            if (keepCpuState)
+            {
+                _skyCubeDirty = ActiveSkyCube != null;
+                _mapGpuSceneDirty = _mapSceneRuntime != null;
+                _groundAppearancePending = _groundTextureLoaded;
+            }
+            else
+            {
+                _genericSkyCube = null;
+                _mapSkyCube = null;
+                _skyCubeDirty = false;
+            }
+
+            var championMeshRenderer = _championMeshRenderer;
+            _championMeshRenderer = null;
+            RunReleaseStep(nameof(GlMeshRenderer), () => championMeshRenderer?.Dispose(), gpuBound: true);
         }
 
         internal void OpenTkControl_Render(Silk.NET.OpenGL.GL gl, int fb, TimeSpan delta)
         {
+            if (_isCleanedUp) return;
             _gl ??= gl;
             _currentFramebuffer = fb;
             if (_gl == null) return;
@@ -254,6 +317,12 @@ namespace AssetsManager.Views.Controls.Viewer
                 ApplyPendingMapGpuState();
                 _mapGeometryRenderer?.PurgeReleasedResources();
                 _vfxRenderer?.SetSystem(null);
+                _vfxRenderer?.ProcessPendingGpuState();
+                _terrainDepthCapture?.Dispose();
+                _terrainDepthCapture = null;
+                _frameTerrainDepth = 0;
+                _sceneDepthPass?.Dispose();
+                _sceneDepthPass = null;
                 _isExitPending = false;
                 ExitRequested?.Invoke(this, EventArgs.Empty);
                 return;
@@ -329,7 +398,9 @@ namespace AssetsManager.Views.Controls.Viewer
                     _gl.ClearColor(0.0f, 0.0f, 0.0f, 0.0f);
                     break;
                 default: // Dark Studio
-                    Color background = ((SolidColorBrush)StudioViewportView.ViewportBackgroundSurface.Background).Color;
+                    Color background = StudioViewportView.ViewportBackgroundSurface?.Background is SolidColorBrush brush
+                        ? brush.Color
+                        : Color.FromRgb(18, 20, 26);
                     _gl.ClearColor(background.R / 255f, background.G / 255f,
                         background.B / 255f, background.A / 255f);
                     break;
@@ -342,7 +413,7 @@ namespace AssetsManager.Views.Controls.Viewer
                 Silk.NET.OpenGL.ClearBufferMask.DepthBufferBit |
                 Silk.NET.OpenGL.ClearBufferMask.StencilBufferBit);
 
-            if (_model.BgMode is "Alpha" or "Transparent")
+            if (CharacterViewportSemantics.ShouldRenderCheckerboardBackground(_model.BgMode, snapshot))
             {
                 _checkerboardBackgroundRenderer ??= new CheckerboardBackgroundRenderer(_gl);
                 double dpiScale = TopLevel.GetTopLevel(this)?.RenderScaling ?? 1.0;
@@ -700,8 +771,9 @@ namespace AssetsManager.Views.Controls.Viewer
                 _championModel.SkinningMatrices = _championAnimationService.FinalBoneTransforms;
                 _championModel.GpuSkinningData = _championAnimationService.SkinningData;
                 _vfxRenderer?.SetOwnerSkinningMatrices(_championAnimationService.FinalBoneTransforms);
-                _vfxRenderer?.UpdateBoneTransforms((boneName, boneHash) =>
+                _championPoseBoneTransformProvider ??= (boneName, boneHash) =>
                 {
+                    if (_championAnimationService == null) return null;
                     if (!string.IsNullOrEmpty(boneName) &&
                         _championAnimationService.TryGetBoneTransformExactName(boneName, out Matrix4x4 transform))
                     {
@@ -710,7 +782,8 @@ namespace AssetsManager.Views.Controls.Viewer
                     if (boneHash != 0 && _championAnimationService.TryGetBoneTransformFnv(boneHash, out transform))
                         return transform;
                     return null;
-                });
+                };
+                _vfxRenderer?.UpdateBoneTransforms(_championPoseBoneTransformProvider);
             }
             else if (CharacterViewportSemantics.ShouldHoldOwnerBindPose(
                 _model.SelectedAnimation?.IsBindPose == true,

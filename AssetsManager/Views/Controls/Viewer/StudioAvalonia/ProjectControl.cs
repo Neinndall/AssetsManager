@@ -141,6 +141,7 @@ namespace AssetsManager.Views.Controls.Viewer
             {
                 // Finish GPU teardown on the render callback while the OpenGL context is current.
                 _isExitPending = true;
+                StudioViewportView.OpenTkControl?.RequestRender();
                 return;
             }
 

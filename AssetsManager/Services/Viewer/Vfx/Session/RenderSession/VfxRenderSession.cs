@@ -367,16 +367,16 @@ namespace AssetsManager.Services.Viewer.Vfx.Session
         internal void SetTerrainDepth(uint texture, uint width, uint height)
             => _renderer?.SetTerrainDepth(texture, width, height);
 
-        public void SetBoneTransformSampler(Func<double, string, uint, Matrix4x4?> sampler)
+        public void SetBoneTransformSampler(Func<double, string, uint, Matrix4x4?> sampler, bool replay = true)
         {
             if (Equals(_boneTransformSampler, sampler)) return;
             _boneTransformSampler = sampler;
             if (sampler is null)
             {
                 _boneTransformProvider = null;
-                ApplyBoneTransforms(null);
+                if (replay) ApplyBoneTransforms(null);
             }
-            ReplayAfterLineageResourceChange();
+            if (replay) ReplayAfterLineageResourceChange();
         }
 
         private Matrix4x4? SampleEmissionBoneTransform(float time, string name, uint hash)

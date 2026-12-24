@@ -120,6 +120,57 @@ public sealed class StudioSceneActorSystemTests
         Assert.Null(fixture.Runtime.Clip);
     }
 
+    [Fact]
+    public void AdoptPlayingClipRebindsBoneSamplerWithoutReplayingOrClearingCheckpoints()
+    {
+        using var fixture = new Fixture();
+        var systems = new System.Collections.Generic.Dictionary<uint, VfxSystemDefinition>
+        {
+            [fixture.Definition.PathHash] = fixture.Definition
+        };
+        var resourceMap = new System.Collections.Generic.Dictionary<uint, uint>
+        {
+            [0x1234u] = fixture.Definition.PathHash
+        };
+        var idleEffects = new[]
+        {
+            new VfxIdleEffectDefinition(0x1234u, "Idle", "Hand", 0xABCDu, null, 0u, Vector3.Zero)
+        };
+        fixture.Session.SetBoneTransformSampler((time, name, hash) =>
+            Matrix4x4.CreateTranslation(100f, 50f, 25f));
+        Assert.True(fixture.Session.SetAnimationSession(
+            composition: null,
+            idleEffects: idleEffects,
+            systems: systems,
+            resourceMap: resourceMap,
+            searchDirectory: null,
+            seed: 123,
+            animationDuration: 3d));
+        fixture.Session.Seek(1.5);
+        var graph = Assert.Single(fixture.Session.Graphs);
+        var particlesBeforeHandover = graph.Root.Emitters[0].Particles
+            .Select(particle => (particle.Age, particle.Pos))
+            .ToArray();
+        Assert.NotEmpty(particlesBeforeHandover);
+        Assert.Contains(particlesBeforeHandover, p => p.Pos.X > 99f);
+
+        var clip = new AnimationClipCatalogItem("Idle1", "Idle1", null, 3f, null, null, null, null, 0, false, null);
+        fixture.Runtime.AdoptPlayingClip(clip);
+
+        // Handover must keep the already-simulated particles anchored where they were born
+        // instead of replaying from t = 0 with a fresh delegate.
+        var particlesAfterHandover = graph.Root.Emitters[0].Particles
+            .Select(particle => (particle.Age, particle.Pos))
+            .ToArray();
+        Assert.Equal(particlesBeforeHandover, particlesAfterHandover);
+
+        // Promoting back to focused clears the background runtime closure without replaying.
+        fixture.Session.SetBoneTransformSampler(null, replay: false);
+        Assert.Equal(particlesBeforeHandover, graph.Root.Emitters[0].Particles
+            .Select(particle => (particle.Age, particle.Pos))
+            .ToArray());
+    }
+
     private sealed class Fixture : IDisposable
     {
         private readonly VfxLoadingService _loading = new();

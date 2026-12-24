@@ -296,7 +296,7 @@ namespace AssetsManager.Services.Viewer.Runtime
             SystemPlayback = null;
             Clip = clip;
             ConfigureClipCues(clip);
-            Session.SetBoneTransformSampler(SampleBone);
+            Session.SetBoneTransformSampler(SampleBone, replay: false);
         }
 
         /// <summary>Retains a standalone System's live graph, particles, clock and rig across focus changes.</summary>

@@ -4,6 +4,8 @@ using System.Linq;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using AssetsManager.Services.Viewer.Rendering;
+using AssetsManager.Services.Viewer.Semantics;
+using AssetsManager.Services.Viewer.Vfx.Session;
 using AssetsManager.Tests.Support;
 using AssetsManager.Utils.Rendering;
 using Silk.NET.OpenGL;
@@ -185,6 +187,74 @@ void main() { color = vec4(1.0); }");
                 gl.DeleteFramebuffer(previousFramebuffer);
                 if (sourceColor != 0) gl.DeleteRenderbuffer(sourceColor);
             }
+        }
+
+        [Fact]
+        public void TransparentSnapshotOmitsCheckerboardAndPreservesZeroBackgroundAlpha()
+        {
+            using var context = new HiddenWglContext();
+            using var gl = GL.GetApi(context.GetProcAddress);
+            using var checkerboard = new CheckerboardBackgroundRenderer(gl);
+            var service = new OpenGlSnapshotService();
+            const int width = 16, height = 16;
+
+            Bitmap snapshot = service.Capture(gl, width, height, width, height, () =>
+            {
+                gl.Viewport(0, 0, width, height);
+                gl.ClearColor(0f, 0f, 0f, 0f);
+                gl.Clear(ClearBufferMask.ColorBufferBit);
+                if (CharacterViewportSemantics.ShouldRenderCheckerboardBackground("Alpha", snapshot: true))
+                    checkerboard.Render(8f);
+            });
+
+            var pixels = new byte[width * height * 4];
+            snapshot.CopyPixels(pixels, width * 4, 0);
+            Assert.All(Enumerable.Range(0, width * height), index => Assert.Equal((byte)0, pixels[index * 4 + 3]));
+            Assert.Equal(GLEnum.NoError, gl.GetError());
+        }
+
+        [Fact]
+        public void ClearingSessionAndProcessingPendingGpuStateDeletesUploadedTextures()
+        {
+            using var context = new HiddenWglContext();
+            using var gl = GL.GetApi(context.GetProcAddress);
+            using var session = new VfxRenderSession();
+            session.Initialize(gl);
+
+            var emitter = AssetsManager.Tests.xUnit.Services.Viewer.Vfx.VfxBeamSupportTests.Definition() with
+            {
+                Rate = AssetsManager.Views.Models.Viewer.VfxCurveF.Const(10),
+                ParticleLifetime = AssetsManager.Views.Models.Viewer.VfxCurveF.Const(5),
+                EmitterLifetime = 5,
+                TexturePath = null,
+                PrimitiveKind = AssetsManager.Views.Models.Viewer.VfxPrimitiveKind.CameraQuad,
+                Beam = null
+            };
+            var def = new AssetsManager.Views.Models.Viewer.VfxSystemDefinition(1, "ExitPurge", "Effects/ExitPurge", new[] { emitter });
+            session.SetSystem(new AssetsManager.Views.Models.Viewer.VfxSystemModel
+            {
+                Name = def.Name,
+                Definition = def,
+                TotalDuration = 5,
+                PlaybackSeed = 1
+            });
+            var graph = Assert.Single(session.Graphs);
+            byte[] pixels = new byte[4 * 4 * 4];
+            Array.Fill(pixels, (byte)255);
+            using var bitmap = AvaloniaTestBitmapHelpers.CreateBgra32Bitmap(4, 4, pixels);
+            graph.Root.Emitters[0].PendingTexture = bitmap;
+
+            session.Seek(0.2);
+            session.PrepareRenderFrame(System.Numerics.Matrix4x4.Identity, System.Numerics.Matrix4x4.Identity);
+            uint uploadedTexture = graph.Root.Emitters[0].Texture;
+            Assert.NotEqual(0u, uploadedTexture);
+            Assert.True(gl.IsTexture(uploadedTexture));
+
+            session.SetSystem(null);
+            session.ProcessPendingGpuState();
+
+            Assert.False(gl.IsTexture(uploadedTexture));
+            Assert.Equal(GLEnum.NoError, gl.GetError());
         }
 
         private static void AssertRestored(GL gl, uint framebuffer)
