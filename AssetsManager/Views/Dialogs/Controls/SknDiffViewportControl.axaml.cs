@@ -62,7 +62,7 @@ namespace AssetsManager.Views.Dialogs.Controls
             GlViewport.GlRender += OnGlRender;
             GlViewport.GlDeinit += OnGlDeinit;
 
-            _frameScheduler = new ViewportFrameScheduler(() => GlViewport.RequestRender());
+            _frameScheduler = new ViewportFrameScheduler(this, () => GlViewport.RequestRender());
             Loaded += (_, _) => _frameScheduler.Start();
             Unloaded += (_, _) => _frameScheduler.Stop();
         }

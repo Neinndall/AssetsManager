@@ -13,6 +13,7 @@ Bug Fixes
   - 3D Studio / Rapidly switching skins, clips or maps no longer triggers cancellation errors or wastes work loading superseded character models.
   - 3D Studio / Looping character animations keep idle and persistent visual effects running smoothly instead of resetting them on every loop.
   - 3D Studio / Repeating trail effects with per-particle UV scrolling no longer show backwards texture seams across segments.
+  - 3D Studio / Viewport rendering now syncs with display refresh frames instead of a low-resolution timer, fixing jagged short-lived trail effects and improving frame pacing.
 
 >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
 
