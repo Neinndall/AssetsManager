@@ -23,11 +23,35 @@ namespace AssetsManager.Views.Helpers
     internal static class CameraNavigation
     {
         internal const double MinimumApproach = 80.0;
+        internal const double DefaultOrbitMinDistance = 10.0;
         internal const double MinimumHeight = 30.0;
         internal const double ZoomFraction = 0.08;
         internal const double MinimumZoomStep = 5.0;
         internal const double MaximumZoomStep = 120.0;
         internal const double WalkSpeed = 300.0;
+
+        internal static (Point3D Position, Vector3D LookDirection) DollyPerspective(
+            Point3D position,
+            Vector3D lookDirection,
+            int delta,
+            double speedMultiplier,
+            double minDistance,
+            double maxDistance)
+        {
+            double currentDistance = lookDirection.Length;
+            if (delta == 0 || !double.IsFinite(currentDistance) || currentDistance <= 0.001)
+                return (position, lookDirection);
+
+            Point3D heldTarget = position + lookDirection;
+            Vector3D unitLook = lookDirection / currentDistance;
+            double baseStep = Math.Clamp(currentDistance * ZoomFraction, MinimumZoomStep, MaximumZoomStep);
+            double step = baseStep * Math.Max(0.01, speedMultiplier);
+            double nearest = minDistance > 0d ? minDistance : DefaultOrbitMinDistance;
+            double farthest = double.IsFinite(maxDistance) ? Math.Max(nearest, maxDistance) : double.MaxValue;
+            double nextDistance = Math.Clamp(currentDistance - delta * step, nearest, farthest);
+            Vector3D nextLook = unitLook * nextDistance;
+            return (heldTarget - nextLook, nextLook);
+        }
 
         internal static CameraPose Rotate(CameraPose pose, double yawDegrees, double pitchDegrees, bool orbit)
         {
@@ -215,11 +239,16 @@ namespace AssetsManager.Views.Helpers
 
     public class CustomCameraController : IDisposable
     {
+        private static readonly Cursor RotateCursor = new(StandardCursorType.SizeAll);
+        private static readonly Cursor PanCursor = new(StandardCursorType.Hand);
+
         private Viewport3D _viewport;
         private Control _inputSurface;
         private TopLevel _topLevel;
         private DispatcherTimer _frameTimer;
         private readonly HashSet<Key> _heldKeys = new();
+        private bool _isAttached;
+        private bool _isActive = true;
         private bool _isRotating;
         private bool _isOrbiting;
         private Vector3D _pendingRotation;
@@ -264,22 +293,46 @@ namespace AssetsManager.Views.Helpers
 
             _frameTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(16) };
             _frameTimer.Tick += (_, _) => StepFrame();
-            _frameTimer.Start();
+            _isAttached = TopLevel.GetTopLevel(_inputSurface) != null;
+            UpdateTimerState();
 
             if (_viewport.Camera is ProjectionCamera camera)
                 SetCamera(camera);
         }
 
+        internal void SetActive(bool active)
+        {
+            if (_isActive == active) return;
+            _isActive = active;
+            if (!active)
+            {
+                _heldKeys.Clear();
+                _lastWalkTimestamp = 0;
+            }
+            UpdateTimerState();
+        }
+
+        private void UpdateTimerState()
+        {
+            if (_frameTimer == null) return;
+            if (_isActive && _isAttached)
+                _frameTimer.Start();
+            else
+                _frameTimer.Stop();
+        }
+
         private void OnAttachedToVisualTree(object sender, VisualTreeAttachmentEventArgs e)
         {
+            _isAttached = true;
             AttachTopLevelKeys();
-            _frameTimer?.Start();
+            UpdateTimerState();
         }
 
         private void OnDetachedFromVisualTree(object sender, VisualTreeAttachmentEventArgs e)
         {
+            _isAttached = false;
             DetachTopLevelKeys();
-            _frameTimer?.Stop();
+            UpdateTimerState();
         }
 
         private void AttachTopLevelKeys()
@@ -441,14 +494,14 @@ namespace AssetsManager.Views.Helpers
                 _isOrbiting = (e.KeyModifiers & KeyModifiers.Alt) != 0 || _viewport.Camera is OrthographicCamera;
                 _pendingRotation = default;
                 _lastMousePosition = e.GetPosition(_inputSurface);
-                _inputSurface.Cursor = new Cursor(StandardCursorType.SizeAll);
+                _inputSurface.Cursor = RotateCursor;
                 e.Pointer.Capture(_inputSurface);
             }
             else if (props.IsRightButtonPressed)
             {
                 _isPanning = true;
                 _lastMousePosition = e.GetPosition(_inputSurface);
-                _inputSurface.Cursor = new Cursor(StandardCursorType.Hand);
+                _inputSurface.Cursor = PanCursor;
                 e.Pointer.Capture(_inputSurface);
             }
         }
@@ -536,29 +589,15 @@ namespace AssetsManager.Views.Helpers
                 _isTransitioning = true;
             }
 
-            var lookDir = _targetLookDirection;
-            double currentDistance = lookDir.Length;
-            if (!double.IsFinite(currentDistance) || currentDistance <= 0.001) return;
-
-            Point3D heldTarget = _targetPosition + lookDir;
-            lookDir.Normalize();
-
-            double baseStep = Math.Clamp(currentDistance * 0.08, 5.0, 120.0);
-            double step = baseStep * speedMultiplier;
-            bool boundedPerspective = PerspectiveMinDistance > 0d || double.IsFinite(PerspectiveMaxDistance);
-            if (boundedPerspective)
-            {
-                double nearest = Math.Max(0.001d, PerspectiveMinDistance);
-                double farthest = double.IsFinite(PerspectiveMaxDistance) ? Math.Max(nearest, PerspectiveMaxDistance) : double.MaxValue;
-                double nextDistance = Math.Clamp(currentDistance - delta * step, nearest, farthest);
-                Vector3D nextLook = lookDir * nextDistance;
-                _targetPosition = ConstrainMapPosition(heldTarget - nextLook);
-                _targetLookDirection = nextLook;
-                e.Handled = true;
-                return;
-            }
-
-            _targetPosition = ConstrainMapPosition(_targetPosition + lookDir * (delta * step));
+            var (nextPosition, nextLook) = CameraNavigation.DollyPerspective(
+                _targetPosition,
+                _targetLookDirection,
+                delta,
+                speedMultiplier,
+                PerspectiveMinDistance,
+                PerspectiveMaxDistance);
+            _targetPosition = ConstrainMapPosition(nextPosition);
+            _targetLookDirection = nextLook;
             e.Handled = true;
         }
 

@@ -14,6 +14,9 @@ Bug Fixes
   - 3D Studio / Looping character animations keep idle and persistent visual effects running smoothly instead of resetting them on every loop.
   - 3D Studio / Repeating trail effects with per-particle UV scrolling no longer show backwards texture seams across segments.
   - 3D Studio / Viewport rendering now syncs with display refresh frames instead of a low-resolution timer, fixing jagged short-lived trail effects and improving frame pacing.
+  - 3D Studio / Mouse-wheel zoom in Orbit mode keeps the camera pivot centered on the subject without drifting through the model, and pauses camera updates while hidden.
+  - 3D Studio / Timeline scrubbing while paused, motion preset changes, and loop range handles now update smoothly without duplicate seeks, clipped needles or out-of-sync rig loops.
+  - 3D Studio / Project file browser releases preview and thumbnail bitmaps cleanly and avoids cancellation errors during rapid folder or selection changes.
 
 >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
 

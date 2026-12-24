@@ -133,9 +133,10 @@ namespace AssetsManager.Views.Controls.Viewer
             double totalDur = _model.TotalDuration > 0 ? _model.TotalDuration : 3.0;
             double ratio = Math.Clamp(_model.CurrentTime / totalDur, 0.0, 1.0);
             double posX = ratio * availableWidth;
+            double trackHeight = Math.Max(1d, StudioTimelineView.TracksCanvasContainer.Bounds.Height);
 
             StudioTimelineView.PlayheadLine.StartPoint = new Point(posX, 6);
-            StudioTimelineView.PlayheadLine.EndPoint = new Point(posX, 800);
+            StudioTimelineView.PlayheadLine.EndPoint = new Point(posX, trackHeight);
             if (StudioTimelineView.PlayheadHandle != null)
                 Canvas.SetLeft(StudioTimelineView.PlayheadHandle, posX - 5);
 
@@ -150,15 +151,16 @@ namespace AssetsManager.Views.Controls.Viewer
                 double endPosX = to / totalDur * availableWidth;
 
                 StudioTimelineView.LoopStartLine.StartPoint = new Point(startPosX, 0);
-                StudioTimelineView.LoopStartLine.EndPoint = new Point(startPosX, 800);
+                StudioTimelineView.LoopStartLine.EndPoint = new Point(startPosX, trackHeight);
                 Canvas.SetLeft(StudioTimelineView.LoopStartHandle, startPosX - 7);
 
                 StudioTimelineView.LoopBoundaryLine.StartPoint = new Point(endPosX, 0);
-                StudioTimelineView.LoopBoundaryLine.EndPoint = new Point(endPosX, 800);
+                StudioTimelineView.LoopBoundaryLine.EndPoint = new Point(endPosX, trackHeight);
                 Canvas.SetLeft(StudioTimelineView.LoopBoundaryHandle, endPosX - 7);
 
                 Canvas.SetLeft(StudioTimelineView.LoopRangeBand, startPosX);
                 StudioTimelineView.LoopRangeBand.Width = Math.Max(0d, endPosX - startPosX);
+                StudioTimelineView.LoopRangeBand.Height = trackHeight;
             }
         }
 
@@ -267,6 +269,7 @@ namespace AssetsManager.Views.Controls.Viewer
             _model.ActiveLoopStart = Math.Round(from, 3);
             _model.ActiveLoopDuration = Math.Round(to, 3);
             _model.IsPreviewLoopEnabled = true;
+            SyncStandaloneRigLooping(true);
             UpdatePlayheadPosition();
         }
 
@@ -283,6 +286,7 @@ namespace AssetsManager.Views.Controls.Viewer
             _model.ActiveLoopStart = Math.Round(from, 3);
             _model.ActiveLoopDuration = Math.Round(to, 3);
             _model.IsPreviewLoopEnabled = true;
+            SyncStandaloneRigLooping(true);
             UpdatePlayheadPosition();
         }
 
@@ -348,17 +352,28 @@ namespace AssetsManager.Views.Controls.Viewer
             UpdatePlayheadPosition();
         }
 
+        private bool _isSeekingTimeline;
+
         /// <summary>
         /// Moves the timeline of the focused preview and its MAP Character clip. Background scene
         /// actors keep their own transport.
         /// </summary>
         private void SeekTimeline(double time)
         {
-            _championMaterialLoopOffset = 0d;
-            _model.CurrentTime = time;
-            SyncMapCharacterClipTime(time);
-            _vfxRenderer?.Seek(time);
-            SynchronizeStudioTransport();
+            if (_isSeekingTimeline) return;
+            _isSeekingTimeline = true;
+            try
+            {
+                _championMaterialLoopOffset = 0d;
+                _model.CurrentTime = time;
+                SyncMapCharacterClipTime(time);
+                _vfxRenderer?.Seek(time);
+                SynchronizeStudioTransport();
+            }
+            finally
+            {
+                _isSeekingTimeline = false;
+            }
         }
 
         internal static double PlaybackStepTarget(double currentTime, int frames, double span)
@@ -517,11 +532,23 @@ namespace AssetsManager.Views.Controls.Viewer
             _model.ActiveLoopStart = Math.Round(from, 3);
             _model.ActiveLoopDuration = Math.Round(to, 3);
             _model.IsPreviewLoopEnabled = true;
+            SyncStandaloneRigLooping(true);
             UpdatePlayheadPosition();
         }
 
 
         private static string GetBlendModeName(int blendMode) => VfxBlendModes.Describe(blendMode);
+
+        private void SyncStandaloneRigLooping(bool enabled)
+        {
+            // Standalone Systems also use the rig lifecycle loop. Clips and Spells are
+            // replayed by the common timeline loop and do not need a separate engine path.
+            if (_model.IsRawSystemsMode && _vfxRenderer != null &&
+                _vfxRenderer.RigSettings.IsLooping != enabled)
+            {
+                _vfxRenderer.RigSettings = _vfxRenderer.RigSettings with { IsLooping = enabled };
+            }
+        }
 
         private void SetPreviewLoopEnabled(bool enabled)
         {
@@ -533,14 +560,7 @@ namespace AssetsManager.Views.Controls.Viewer
             }
 
             _model.IsPreviewLoopEnabled = enabled;
-
-            // Standalone Systems also use the rig lifecycle loop. Clips and Spells are
-            // replayed by the common timeline loop and do not need a separate engine path.
-            if (_model.IsRawSystemsMode && _vfxRenderer != null &&
-                _vfxRenderer.RigSettings.IsLooping != enabled)
-            {
-                _vfxRenderer.RigSettings = _vfxRenderer.RigSettings with { IsLooping = enabled };
-            }
+            SyncStandaloneRigLooping(enabled);
 
             UpdateTimelineTrackMetrics();
             UpdatePlayheadPosition();

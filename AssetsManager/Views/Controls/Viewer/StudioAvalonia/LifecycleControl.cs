@@ -197,9 +197,11 @@ namespace AssetsManager.Views.Controls.Viewer
 
         private void SetRenderLoopRunning(bool running)
         {
+            bool active = running && IsVisible && !_model.IsChromaLibraryVisible;
+            _cameraController?.SetActive(active);
             if (!_isGlStarted || StudioViewportView.OpenTkControl == null) return;
             _viewportFrameScheduler ??= new ViewportFrameScheduler(this, StudioViewportView.OpenTkControl.RequestRender);
-            if (running && IsVisible && !_model.IsChromaLibraryVisible)
+            if (active)
                 _viewportFrameScheduler.Start();
             else
                 _viewportFrameScheduler.Stop();

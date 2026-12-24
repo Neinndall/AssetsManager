@@ -22,7 +22,15 @@ namespace AssetsManager.Views.Models.Viewer
         public Bitmap Thumbnail
         {
             get => _thumbnail;
-            internal set { _thumbnail = value; OnPropertyChanged(); OnPropertyChanged(nameof(HasThumbnail)); }
+            internal set
+            {
+                if (ReferenceEquals(_thumbnail, value)) return;
+                Bitmap previous = _thumbnail;
+                _thumbnail = value;
+                OnPropertyChanged();
+                OnPropertyChanged(nameof(HasThumbnail));
+                previous?.Dispose();
+            }
         }
         public bool HasThumbnail => Thumbnail != null;
         internal bool IsThumbnailLoading { get; set; }

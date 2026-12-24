@@ -98,6 +98,7 @@ namespace AssetsManager.Views.Controls.Viewer
 
         internal void TimeSlider_ValueChanged(object sender, RangeBaseValueChangedEventArgs e)
         {
+            if (_isSeekingTimeline) return;
             if (!_model.IsPlaying || _isUserSeeking)
                 SeekTimeline(e.NewValue);
         }
@@ -206,8 +207,7 @@ namespace AssetsManager.Views.Controls.Viewer
                 else if (_model.CurrentTime >= _model.TotalDuration)
                 {
                     _vfxRenderer.Stop();
-                    _model.CurrentTime = 0;
-                    _vfxRenderer.Seek(0);
+                    SeekTimeline(0d);
                     _vfxRenderer.Play();
                     _model.IsPlaying = true;
                 }

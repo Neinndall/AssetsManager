@@ -153,6 +153,8 @@ namespace AssetsManager.Views.Controls.Viewer
                 _model.IsPlaying = true;
             }
             UpdateRigControlValues();
+            UpdateTimelineTrackMetrics();
+            UpdatePlayheadPosition();
         }
     }
 }

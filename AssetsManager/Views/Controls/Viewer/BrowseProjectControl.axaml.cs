@@ -27,8 +27,9 @@ namespace AssetsManager.Views.Controls.Viewer
         private readonly SemaphoreSlim _previewGate = new(1);
         private CancellationTokenSource _browseCancellation;
         private CancellationTokenSource _previewCancellation;
-        private CancellationTokenSource _treeCancellation;
-        private CancellationTokenSource _thumbnailsCancellation;
+        private SharedCancellation _treeCancellation;
+        private SharedCancellation _thumbnailsCancellation;
+        private Bitmap _previewBitmap;
         private readonly ObservableRangeCollection<ProjectBrowserFolder> _rootFolders = new();
         private string _root;
         private string _folder;
@@ -106,7 +107,9 @@ namespace AssetsManager.Views.Controls.Viewer
                 IsLoaded && IsVisible && _root != null &&
                 sender is TreeViewItem { DataContext: ProjectBrowserFolder { FullPath: not null } folder })
             {
-                try { await LoadFolderAsync(folder, TreeToken()); }
+                SharedCancellation scopeSource = EnsureTreeCancellation();
+                using IDisposable lease = scopeSource.Acquire(out CancellationToken token);
+                try { await LoadFolderAsync(folder, token); }
                 catch (OperationCanceledException) { }
                 catch (Exception ex) { LogService?.LogError(ex, "Failed to expand project folder."); }
             }
@@ -155,11 +158,9 @@ namespace AssetsManager.Views.Controls.Viewer
         {
             _browseCancellation?.Cancel();
             _previewCancellation?.Cancel();
-            _treeCancellation?.Cancel();
-            _treeCancellation?.Dispose();
-            _treeCancellation = null;
+            CancelSharedCancellation(ref _treeCancellation);
             CancelThumbnails();
-            PreviewImage.Source = null;
+            SetPreviewImage(null);
         }
 
         internal void Clear()
@@ -225,7 +226,7 @@ namespace AssetsManager.Views.Controls.Viewer
             {
                 CancelPreview();
                 CancelThumbnails();
-                if (IsThumbnailEnabled) _thumbnailsCancellation = new CancellationTokenSource();
+                if (IsThumbnailEnabled) _thumbnailsCancellation = new SharedCancellation();
                 _files.Clear();
                 EmptyMessage.Text = "Reading project files...";
                 EmptyMessage.IsVisible = true;
@@ -260,10 +261,23 @@ namespace AssetsManager.Views.Controls.Viewer
             }
         }
 
+        private void SetPreviewImage(Bitmap next)
+        {
+            if (ReferenceEquals(_previewBitmap, next))
+            {
+                PreviewImage.Source = next;
+                return;
+            }
+            Bitmap previous = _previewBitmap;
+            _previewBitmap = next;
+            PreviewImage.Source = next;
+            previous?.Dispose();
+        }
+
         private void CancelPreview()
         {
             _previewCancellation?.Cancel();
-            PreviewImage.Source = null;
+            SetPreviewImage(null);
             PreviewPanel.IsVisible = PreviewSplitter.IsVisible = false;
             PreviewMessage.Text = "Select a texture to preview it.";
             PreviewMessage.IsVisible = true;
@@ -279,23 +293,29 @@ namespace AssetsManager.Views.Controls.Viewer
             var cancellation = new CancellationTokenSource();
             _previewCancellation = cancellation;
             bool entered = false;
+            Bitmap image = null;
             try
             {
                 PreviewMessage.Text = "Loading texture...";
                 await _previewGate.WaitAsync(cancellation.Token);
                 entered = true;
-                Bitmap image = await Task.Run(() =>
+                image = await Task.Run(() =>
                 {
                     cancellation.Token.ThrowIfCancellationRequested();
                     return TextureUtils.LoadTextureFromFile(item.FullPath);
                 }, cancellation.Token);
                 cancellation.Token.ThrowIfCancellationRequested();
-                PreviewImage.Source = image;
+                SetPreviewImage(image);
+                image = null;
                 PreviewMessage.IsVisible = false;
             }
-            catch (OperationCanceledException) { }
+            catch (OperationCanceledException)
+            {
+                image?.Dispose();
+            }
             catch (Exception ex)
             {
+                image?.Dispose();
                 if (cancellation.IsCancellationRequested) return;
                 LogService?.LogError(ex, $"Failed to preview Studio texture: {item.FullPath}");
                 PreviewMessage.Text = "Texture preview unavailable.";
@@ -354,10 +374,14 @@ namespace AssetsManager.Views.Controls.Viewer
 
         private void Close_Click(object sender, RoutedEventArgs e) => CloseRequested?.Invoke(this, EventArgs.Empty);
 
-        private CancellationToken TreeToken()
+        private SharedCancellation EnsureTreeCancellation()
+            => _treeCancellation ??= new SharedCancellation();
+
+        private static void CancelSharedCancellation(ref SharedCancellation slot)
         {
-            _treeCancellation ??= new CancellationTokenSource();
-            return _treeCancellation.Token;
+            SharedCancellation current = slot;
+            slot = null;
+            current?.Cancel();
         }
 
         private async Task LoadFolderAsync(ProjectBrowserFolder folder, CancellationToken token)
@@ -426,9 +450,7 @@ namespace AssetsManager.Views.Controls.Viewer
 
         private void CancelThumbnails()
         {
-            _thumbnailsCancellation?.Cancel();
-            _thumbnailsCancellation?.Dispose();
-            _thumbnailsCancellation = null;
+            CancelSharedCancellation(ref _thumbnailsCancellation);
             foreach (ProjectBrowserFile file in _files) file.Thumbnail = null;
         }
 
@@ -438,7 +460,7 @@ namespace AssetsManager.Views.Controls.Viewer
             CancelThumbnails();
             if (IsThumbnailEnabled)
             {
-                _thumbnailsCancellation = new CancellationTokenSource();
+                _thumbnailsCancellation = new SharedCancellation();
                 foreach (var img in FilesList.GetVisualDescendants().OfType<Image>())
                     RequestThumbnail(img);
             }
@@ -448,30 +470,115 @@ namespace AssetsManager.Views.Controls.Viewer
 
         private async void RequestThumbnail(Control image)
         {
-            if (!IsThumbnailEnabled || !IsVisible || image == null || _thumbnailsCancellation == null ||
+            SharedCancellation scopeSource = _thumbnailsCancellation;
+            if (!IsThumbnailEnabled || !IsVisible || image == null || scopeSource == null ||
                 image.DataContext is not ProjectBrowserFile { IsDirectory: false } file ||
                 file.HasThumbnail || file.IsThumbnailLoading || !SupportedFileTypes.IsImage(file.FullPath)) return;
-            CancellationToken token = _thumbnailsCancellation.Token;
+            using IDisposable lease = scopeSource.Acquire(out CancellationToken token);
+            if (token.IsCancellationRequested) return;
             file.IsThumbnailLoading = true;
             bool entered = false;
+            Bitmap bitmap = null;
             try
             {
                 await _previewGate.WaitAsync(token);
                 entered = true;
-                Bitmap bitmap = await Task.Run(() =>
+                bitmap = await Task.Run(() =>
                 {
                     token.ThrowIfCancellationRequested();
                     return TextureUtils.LoadTextureFromFile(file.FullPath, 96, 96);
                 }, token);
                 token.ThrowIfCancellationRequested();
                 file.Thumbnail = bitmap;
+                bitmap = null;
             }
-            catch (OperationCanceledException) { }
-            catch (Exception ex) { LogService?.LogError(ex, $"Failed to load project thumbnail: {file.FullPath}"); }
+            catch (OperationCanceledException)
+            {
+                bitmap?.Dispose();
+            }
+            catch (Exception ex)
+            {
+                bitmap?.Dispose();
+                LogService?.LogError(ex, $"Failed to load project thumbnail: {file.FullPath}");
+            }
             finally
             {
                 if (entered) _previewGate.Release();
                 file.IsThumbnailLoading = false;
+            }
+        }
+
+        internal sealed class SharedCancellation
+        {
+            private readonly object _gate = new();
+            private readonly CancellationTokenSource _cts = new();
+            private int _activeLeases;
+            private bool _cancelled;
+            private bool _disposed;
+
+            internal bool IsDisposed
+            {
+                get { lock (_gate) return _disposed; }
+            }
+
+            internal IDisposable Acquire(out CancellationToken token)
+            {
+                lock (_gate)
+                {
+                    if (_cancelled || _disposed)
+                    {
+                        token = new CancellationToken(canceled: true);
+                        return EmptyLease.Instance;
+                    }
+                    _activeLeases++;
+                    token = _cts.Token;
+                    return new Lease(this);
+                }
+            }
+
+            internal void Cancel()
+            {
+                bool shouldCancel = false;
+                lock (_gate)
+                {
+                    if (_cancelled) return;
+                    _cancelled = true;
+                    _activeLeases++;
+                    shouldCancel = true;
+                }
+                if (shouldCancel)
+                {
+                    try { _cts.Cancel(); }
+                    finally { Release(); }
+                }
+            }
+
+            private void Release()
+            {
+                bool shouldDispose = false;
+                lock (_gate)
+                {
+                    if (_activeLeases > 0) _activeLeases--;
+                    if (_cancelled && !_disposed && _activeLeases == 0)
+                    {
+                        _disposed = true;
+                        shouldDispose = true;
+                    }
+                }
+                if (shouldDispose)
+                    _cts.Dispose();
+            }
+
+            private sealed class Lease(SharedCancellation owner) : IDisposable
+            {
+                private SharedCancellation _owner = owner;
+                public void Dispose() => Interlocked.Exchange(ref _owner, null)?.Release();
+            }
+
+            private sealed class EmptyLease : IDisposable
+            {
+                internal static readonly EmptyLease Instance = new();
+                public void Dispose() { }
             }
         }
 

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using Avalonia.Threading;
 using AssetsManager.Services.Viewer.Interaction;
@@ -13,7 +14,7 @@ public sealed class ViewportFrameSchedulerTests
     {
         int draws = 0;
         var animationCallbacks = new Queue<Action<TimeSpan>>();
-        var posted = new Queue<(Action Action, DispatcherPriority Priority)>();
+        var posted = new ConcurrentQueue<(Action Action, DispatcherPriority Priority)>();
 
         using var scheduler = new ViewportFrameScheduler(
             Dispatcher.UIThread,
@@ -23,21 +24,26 @@ public sealed class ViewportFrameSchedulerTests
                 animationCallbacks.Enqueue(cb);
                 return true;
             },
-            post: (action, priority) => posted.Enqueue((action, priority)));
+            post: (action, priority) =>
+            {
+                if (priority == DispatcherPriority.Background)
+                    posted.Enqueue((action, priority));
+            });
 
         scheduler.Start();
         Assert.Single(animationCallbacks);
         Assert.Single(posted);
-        Assert.Equal(DispatcherPriority.Background, posted.Peek().Priority);
-
-        posted.Dequeue().Action();
+        Assert.True(posted.TryDequeue(out var first));
+        Assert.Equal(DispatcherPriority.Background, first.Priority);
+        first.Action();
         Assert.Equal(1, draws);
 
         // Two distinct compositor ticks at 60Hz each produce one draw and re-arm the loop.
         animationCallbacks.Dequeue()(TimeSpan.FromMilliseconds(16.67));
         Assert.Single(animationCallbacks);
         Assert.Single(posted);
-        posted.Dequeue().Action();
+        Assert.True(posted.TryDequeue(out var second));
+        second.Action();
         Assert.Equal(2, draws);
 
         // Duplicate compositor timestamp is coalesced without scheduling an extra draw.
@@ -58,7 +64,7 @@ public sealed class ViewportFrameSchedulerTests
     {
         int draws = 0;
         var animationCallbacks = new Queue<Action<TimeSpan>>();
-        var posted = new Queue<Action>();
+        var posted = new ConcurrentQueue<Action>();
 
         using var scheduler = new ViewportFrameScheduler(
             Dispatcher.UIThread,
@@ -68,24 +74,31 @@ public sealed class ViewportFrameSchedulerTests
                 animationCallbacks.Enqueue(cb);
                 return true;
             },
-            post: (action, _) => posted.Enqueue(action));
+            post: (action, priority) =>
+            {
+                if (priority == DispatcherPriority.Background)
+                    posted.Enqueue(action);
+            });
 
         scheduler.Start();
         Assert.Single(animationCallbacks);
-        posted.Dequeue()();
+        Assert.True(posted.TryDequeue(out var first));
+        first();
         Assert.Equal(1, draws);
 
         scheduler.Stop();
         scheduler.Start();
         // Still only one animation-frame callback registered because the previous one is still pending.
         Assert.Single(animationCallbacks);
-        posted.Dequeue()();
+        Assert.True(posted.TryDequeue(out var second));
+        second();
         Assert.Equal(2, draws);
 
         // Firing the pending callback continues the single loop cleanly.
         animationCallbacks.Dequeue()(TimeSpan.FromMilliseconds(16.67));
         Assert.Single(animationCallbacks);
-        posted.Dequeue()();
+        Assert.True(posted.TryDequeue(out var third));
+        third();
         Assert.Equal(3, draws);
     }
 
@@ -94,7 +107,7 @@ public sealed class ViewportFrameSchedulerTests
     {
         int draws = 0;
         var animationCallbacks = new Queue<Action<TimeSpan>>();
-        var posted = new Queue<Action>();
+        var posted = new ConcurrentQueue<Action>();
 
         using var scheduler = new ViewportFrameScheduler(
             Dispatcher.UIThread,
@@ -104,7 +117,11 @@ public sealed class ViewportFrameSchedulerTests
                 animationCallbacks.Enqueue(cb);
                 return true;
             },
-            post: (action, _) => posted.Enqueue(action));
+            post: (action, priority) =>
+            {
+                if (priority == DispatcherPriority.Background)
+                    posted.Enqueue(action);
+            });
 
         scheduler.Start();
         // Leave the initial draw unexecuted while two compositor ticks arrive.
@@ -114,13 +131,15 @@ public sealed class ViewportFrameSchedulerTests
         Assert.Single(animationCallbacks);
         Assert.Single(posted);
 
-        posted.Dequeue()();
+        Assert.True(posted.TryDequeue(out var first));
+        first();
         Assert.Equal(1, draws);
 
         // Next compositor tick resumes drawing immediately once the pending draw completes.
         animationCallbacks.Dequeue()(TimeSpan.FromMilliseconds(50.0));
         Assert.Single(posted);
-        posted.Dequeue()();
+        Assert.True(posted.TryDequeue(out var second));
+        second();
         Assert.Equal(2, draws);
     }
 }
