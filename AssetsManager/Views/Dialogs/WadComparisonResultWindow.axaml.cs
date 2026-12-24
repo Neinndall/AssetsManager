@@ -56,6 +56,8 @@ namespace AssetsManager.Views.Dialogs
         private readonly SemaphoreSlim _thumbGate = new(4, 4);
         private readonly ConcurrentDictionary<SerializableChunkDiff, byte> _thumbRequested = new();
         private readonly SelectionSession<ISelectableTreeNode> _treeSelection = new();
+        private readonly DispatcherTimer _searchTimer = new() { Interval = TimeSpan.FromMilliseconds(150) };
+        private volatile bool _isClosing;
 
         private static readonly IBrush ActiveNavFg = new SolidColorBrush(Color.Parse("#38BDF8"));
         private static readonly IBrush InactiveNavFg = new SolidColorBrush(Color.Parse("#94A3B8"));
@@ -87,7 +89,12 @@ namespace AssetsManager.Views.Dialogs
 
             DataContext = ViewModel;
 
-            ViewModel.TreeModel.FilterChanged += (_, _) => RebuildFilteredViews();
+            _searchTimer.Tick += SearchTimer_Tick;
+            ViewModel.TreeModel.FilterChanged += (_, _) =>
+            {
+                _searchTimer.Stop();
+                RebuildFilteredViews();
+            };
             ResultsTreeView.AddHandler(InputElement.PointerPressedEvent, ResultsTreeView_PointerPressed, RoutingStrategies.Tunnel);
             ResultsView.ExportRequested += HandleBatchExportAsync;
             ResultsView.InspectRequested += OpenDiffForItemAsync;
@@ -95,9 +102,9 @@ namespace AssetsManager.Views.Dialogs
 
             Closing += (_, _) =>
             {
-                _thumbCts?.Cancel();
-                _thumbCts?.Dispose();
-                _thumbGate.Dispose();
+                _isClosing = true;
+                _searchTimer.Stop();
+                _thumbCts.Cancel();
             };
         }
 
@@ -283,8 +290,9 @@ namespace AssetsManager.Views.Dialogs
 
         private void OnResultsRowRealized(IReadOnlyList<WadResultItemModel> row)
         {
-            if (_wadContentProvider == null || row == null) return;
+            if (_isClosing || _wadContentProvider == null || row == null) return;
             var ct = _thumbCts.Token;
+            if (ct.IsCancellationRequested) return;
 
             foreach (var item in row)
             {
@@ -294,29 +302,31 @@ namespace AssetsManager.Views.Dialogs
 
                 _ = Task.Run(async () =>
                 {
+                    bool acquired = false;
                     try
                     {
                         await _thumbGate.WaitAsync(ct);
-                        try
-                        {
-                            if (ct.IsCancellationRequested || diff.ImagePreview != null) return;
-                            bool useOld = diff.Type == ChunkDiffType.Removed;
-                            byte[] data = await _wadContentProvider.GetDiffSideBytesAsync(diff, useOld ? _oldPath : _newPath, isOld: useOld);
-                            if (data == null || data.Length == 0 || ct.IsCancellationRequested) return;
+                        acquired = true;
+                        if (ct.IsCancellationRequested || diff.ImagePreview != null) return;
+                        bool useOld = diff.Type == ChunkDiffType.Removed;
+                        byte[] data = await _wadContentProvider.GetDiffSideBytesAsync(diff, useOld ? _oldPath : _newPath, isOld: useOld);
+                        if (data == null || data.Length == 0 || ct.IsCancellationRequested) return;
 
-                            using var ms = new MemoryStream(data);
-                            var bmp = TextureUtils.LoadTexture(ms, Path.GetExtension(diff.FileName), maxWidth: 160, maxHeight: 160);
-                            if (bmp != null && !ct.IsCancellationRequested)
-                            {
-                                Dispatcher.UIThread.Post(() => diff.ImagePreview = bmp);
-                            }
-                        }
-                        finally
+                        using var ms = new MemoryStream(data);
+                        var bmp = TextureUtils.LoadTexture(ms, Path.GetExtension(diff.FileName), maxWidth: 160, maxHeight: 160);
+                        if (bmp != null && !ct.IsCancellationRequested)
                         {
-                            _thumbGate.Release();
+                            Dispatcher.UIThread.Post(() =>
+                            {
+                                if (!_isClosing) diff.ImagePreview = bmp;
+                            });
                         }
                     }
                     catch { }
+                    finally
+                    {
+                        if (acquired) _thumbGate.Release();
+                    }
                 }, ct);
             }
         }
@@ -356,7 +366,17 @@ namespace AssetsManager.Views.Dialogs
         private void NavResults_Click(object sender, RoutedEventArgs e) => SwitchView(ComparisonViewMode.Results);
         private void NavOverview_Click(object sender, RoutedEventArgs e) => SwitchView(ComparisonViewMode.Overview);
 
-        private void TxtGlobalSearch_TextChanged(object sender, TextChangedEventArgs e) => RebuildFilteredViews();
+        private void TxtGlobalSearch_TextChanged(object sender, TextChangedEventArgs e)
+        {
+            _searchTimer.Stop();
+            _searchTimer.Start();
+        }
+
+        private void SearchTimer_Tick(object sender, EventArgs e)
+        {
+            _searchTimer.Stop();
+            if (!_isClosing) RebuildFilteredViews();
+        }
 
         private void ResultsTreeView_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {

@@ -6,6 +6,7 @@ using Avalonia.Media;
 using Material.Icons;
 using AssetsManager.Services.Formatting;
 using AssetsManager.Utils;
+using AssetsManager.Views.Helpers;
 using AssetsManager.Views.Models.Explorer;
 using AssetsManager.Views.Models.Wad;
 
@@ -22,7 +23,7 @@ namespace AssetsManager.Views.Models.Dialogs.Controls
     /// Grid card model for the "Results" view. Wraps a diff plus its extraction
     /// outcome and exposes the exact properties the card template binds to.
     /// </summary>
-    public class WadResultItemModel : INotifyPropertyChanged
+    public class WadResultItemModel : INotifyPropertyChanged, IMultiSelectable
     {
         private static readonly IBrush BrushSuccess = new SolidColorBrush(Color.Parse("#10B981"));
         private static readonly IBrush BrushFailed = new SolidColorBrush(Color.Parse("#EF4444"));
@@ -33,6 +34,7 @@ namespace AssetsManager.Views.Models.Dialogs.Controls
         private static readonly IBrush BrushRenamed = new SolidColorBrush(Color.Parse("#F59E0B"));
 
         private ExtractResultItem _result;
+        private bool _isSelected;
         private bool _isMultiSelected;
         private readonly WadExportMode _defaultMode;
 
@@ -118,6 +120,12 @@ namespace AssetsManager.Views.Models.Dialogs.Controls
         {
             get => Diff.ImagePreview;
             set => Diff.ImagePreview = value;
+        }
+
+        public bool IsSelected
+        {
+            get => _isSelected;
+            set { if (_isSelected != value) { _isSelected = value; OnPropertyChanged(); } }
         }
 
         public bool IsMultiSelected

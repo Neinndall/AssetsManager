@@ -17,6 +17,7 @@ Bug Fixes
   - 3D Studio / Mouse-wheel zoom in Orbit mode keeps the camera pivot centered on the subject without drifting through the model, and pauses camera updates while hidden.
   - 3D Studio / Timeline scrubbing while paused, motion preset changes, and loop range handles now update smoothly without duplicate seeks, clipped needles or out-of-sync rig loops.
   - 3D Studio / Project file browser releases preview and thumbnail bitmaps cleanly and avoids cancellation errors during rapid folder or selection changes.
+  - Comparison Results / Retry Failed now keeps each item's original RAW or Smart export mode, Shift+Click selects card ranges in Results, search typing is debounced, and closing the window while thumbnails load no longer triggers disposal errors.
 
 >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
 

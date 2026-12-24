@@ -7,7 +7,9 @@ using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using AssetsManager.Services.Formatting;
 using AssetsManager.Utils;
+using AssetsManager.Views.Helpers;
 using AssetsManager.Views.Models.Dialogs.Controls;
 using AssetsManager.Views.Models.Wad;
 
@@ -17,7 +19,7 @@ namespace AssetsManager.Views.Dialogs.Controls
     {
         private List<WadResultItemModel> _allItems = new();
         private List<WadResultItemModel> _filteredItems = new();
-        private readonly List<WadResultItemModel> _selectedItems = new();
+        private readonly SelectionSession<WadResultItemModel> _selection = new();
         private string _activeFilter = "All";
         private int _columnsPerRow = 7;
 
@@ -60,7 +62,11 @@ namespace AssetsManager.Views.Dialogs.Controls
         public void UpdateExtractionResults(List<ExtractResultItem> results)
         {
             if (results == null) return;
-            var map = results.ToDictionary(r => r.Diff);
+            var map = new Dictionary<SerializableChunkDiff, ExtractResultItem>(results.Count);
+            foreach (var res in results)
+            {
+                if (res?.Diff != null) map[res.Diff] = res;
+            }
             foreach (var item in _allItems)
             {
                 if (map.TryGetValue(item.Diff, out var res))
@@ -136,6 +142,7 @@ namespace AssetsManager.Views.Dialogs.Controls
         private async void ResultCard_PointerPressed(object sender, PointerPressedEventArgs e)
         {
             if (sender is not Control ctl || ctl.DataContext is not WadResultItemModel item) return;
+            if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
 
             if (e.ClickCount >= 2 && InspectRequested != null)
             {
@@ -143,20 +150,9 @@ namespace AssetsManager.Views.Dialogs.Controls
                 return;
             }
 
-            bool isMulti = e.KeyModifiers.HasFlag(KeyModifiers.Control) || e.KeyModifiers.HasFlag(KeyModifiers.Shift);
-            if (!isMulti)
+            if (!_selection.HandleLeftClick(item, e.KeyModifiers, () => _filteredItems))
             {
-                ClearSelection();
-            }
-
-            item.IsMultiSelected = !item.IsMultiSelected;
-            if (item.IsMultiSelected)
-            {
-                if (!_selectedItems.Contains(item)) _selectedItems.Add(item);
-            }
-            else
-            {
-                _selectedItems.Remove(item);
+                _selection.SetSelected(item, true);
             }
 
             UpdateActionBar();
@@ -164,34 +160,33 @@ namespace AssetsManager.Views.Dialogs.Controls
 
         private void ClearSelection()
         {
-            foreach (var item in _selectedItems) item.IsMultiSelected = false;
-            _selectedItems.Clear();
+            _selection.Clear(resetAnchor: true);
             UpdateActionBar();
         }
 
         private void UpdateActionBar()
         {
-            int count = _selectedItems.Count;
+            int count = _selection.Count;
             ActionBarBorder.IsVisible = count > 0;
             SelectedCountText.Text = count == 1 ? "1 selected" : $"{count} selected";
-            OpenFolderButton.IsVisible = _selectedItems.Any(i => i.IsSuccess && !string.IsNullOrEmpty(i.OutputPath));
+            OpenFolderButton.IsVisible = _selection.SelectedItems.Any(i => i.IsSuccess && !string.IsNullOrEmpty(i.OutputPath));
         }
 
         private async void ActionExtract_Click(object sender, RoutedEventArgs e)
         {
-            var diffs = _selectedItems.Select(i => i.Diff).ToList();
+            var diffs = _selection.SelectedItems.Select(i => i.Diff).ToList();
             if (diffs.Count > 0 && ExportRequested != null) await ExportRequested(diffs, false);
         }
 
         private async void ActionSaveSmart_Click(object sender, RoutedEventArgs e)
         {
-            var diffs = _selectedItems.Select(i => i.Diff).ToList();
+            var diffs = _selection.SelectedItems.Select(i => i.Diff).ToList();
             if (diffs.Count > 0 && ExportRequested != null) await ExportRequested(diffs, true);
         }
 
         private void ActionOpenFolder_Click(object sender, RoutedEventArgs e)
         {
-            string dir = _selectedItems.FirstOrDefault(i => i.IsSuccess && !string.IsNullOrEmpty(i.OutputPath))?.OutputPath;
+            string dir = _selection.SelectedItems.FirstOrDefault(i => i.IsSuccess && !string.IsNullOrEmpty(i.OutputPath))?.OutputPath;
             if (!string.IsNullOrEmpty(dir) && Directory.Exists(dir))
             {
                 Process.Start(new ProcessStartInfo("explorer.exe", $"\"{dir}\"") { UseShellExecute = true });
@@ -201,8 +196,8 @@ namespace AssetsManager.Views.Dialogs.Controls
         private async void ActionCopyPaths_Click(object sender, RoutedEventArgs e)
         {
             var top = TopLevel.GetTopLevel(this);
-            if (top?.Clipboard == null || _selectedItems.Count == 0) return;
-            string text = string.Join(Environment.NewLine, _selectedItems.Select(i => i.DisplayPath));
+            if (top?.Clipboard == null || _selection.Count == 0) return;
+            string text = string.Join(Environment.NewLine, _selection.SelectedItems.Select(i => i.DisplayPath));
             await top.Clipboard.SetTextAsync(text);
         }
 
@@ -210,8 +205,12 @@ namespace AssetsManager.Views.Dialogs.Controls
 
         private async void RetryFailed_Click(object sender, RoutedEventArgs e)
         {
-            var failed = _allItems.Where(i => i.IsFailed).Select(i => i.Diff).ToList();
-            if (failed.Count > 0 && ExportRequested != null) await ExportRequested(failed, false);
+            if (ExportRequested == null) return;
+            var failedRaw = _allItems.Where(i => i.IsFailed && i.Mode != WadExportMode.Smart).Select(i => i.Diff).ToList();
+            var failedSmart = _allItems.Where(i => i.IsFailed && i.Mode == WadExportMode.Smart).Select(i => i.Diff).ToList();
+
+            if (failedRaw.Count > 0) await ExportRequested(failedRaw, false);
+            if (failedSmart.Count > 0) await ExportRequested(failedSmart, true);
         }
     }
 }
