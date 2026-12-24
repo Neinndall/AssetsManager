@@ -758,6 +758,16 @@ namespace AssetsManager.Services.Viewer.Vfx.Parsing
                     blend == null ? 0f : GetF32(blend.Properties, VfxParsingHash.Fnv1a("BlendToDefaultDuration")) ?? 0f);
             }
 
+            if (eventData.ClassHash == VfxParsingHash.Fnv1a("DynamicsChainBlendEventData"))
+            {
+                return new AnimationDynamicsChainBlendEventDefinition(
+                    eventHash,
+                    startFrame,
+                    endFrame,
+                    GetF32(properties, VfxParsingHash.Fnv1a("BlendFromDefaultDuration")) ?? 0f,
+                    GetF32(properties, VfxParsingHash.Fnv1a("BlendToDefaultDuration")) ?? 0f);
+            }
+
             return new AnimationOtherClipEventDefinition(
                 eventHash,
                 startFrame,

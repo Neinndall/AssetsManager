@@ -9,6 +9,7 @@ internal static class AnimationPoseCues
         AnimationSpringEventDefinition spring => new AnimationSpringCue(at, until, spring.SpringHash, spring.BlendOutSeconds),
         AnimationLockOrientationEventDefinition held => new AnimationLockOrientationCue(at, until, held.JointHash, held.BlendOutSeconds),
         AnimationOrientationEventDefinition turn => new AnimationOrientationCue(at, until, turn.BlendFromSeconds, turn.BlendToSeconds),
+        AnimationDynamicsChainBlendEventDefinition chain => new AnimationDynamicsChainBlendCue(at, until, chain.BlendFromSeconds, chain.BlendToSeconds),
         _ => null
     };
 

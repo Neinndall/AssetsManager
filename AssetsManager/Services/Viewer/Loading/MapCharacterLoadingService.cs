@@ -161,6 +161,16 @@ namespace AssetsManager.Services.Viewer.Loading
             SknMaterialTextureResolution materials = SknMaterialTextureResolver.Resolve(
                 metadata,
                 textures.Keys);
+            SkinPoseDefinition poseWithColliders = await SkinDynamicsChainSolver.LoadCollidersAsync(
+                materials.PoseDefinition,
+                skeleton,
+                _assetResolver,
+                projectRoot,
+                null,
+                _logService,
+                cancellationToken);
+            if (!ReferenceEquals(poseWithColliders, materials.PoseDefinition))
+                materials = materials with { PoseDefinition = poseWithColliders };
             // Graph keys use value names; class, field, object and asset hashes retain their own resolvers.
             Func<uint, string> graphHashNameResolver = _hashResolver == null
                 ? hash => hash.ToString("x8")

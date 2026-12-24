@@ -1,5 +1,8 @@
 AssetsManager - League of Legends | v4.2.0.15
 
+New Features
+  - 3D Studio / Character cloth, hair and cape bone chains now simulate gravity, collisions and motion physics during animation playback and live movement.
+
 Bug Fixes
   - Asset Explorer / Dual View keeps your panel widths when you switch tabs.
   - Asset Explorer / Switching to a pinned tab selects its file in the tree and keeps the temporary tab intact.

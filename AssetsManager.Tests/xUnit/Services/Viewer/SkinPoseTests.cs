@@ -27,7 +27,9 @@ public sealed class SkinPoseTests
             List("rigPoseModifierData", Struct("", "SpringPhysicsRigPoseModifierData",
                 new BinTreeString(H("Joint"), "Hand"), new BinTreeHash(H("name"), H("Hair")),
                 new BinTreeBitBool(H("DoTranslation"), true), new BinTreeF32(H("Mass"), float.NaN)),
-                Struct("", "ConformToPathRigPoseModifierData"), Struct("", "DynamicsChainRigPoseModifierData")),
+                Struct("", "ConformToPathRigPoseModifierData"),
+                Struct("", "DynamicsChainRigPoseModifierData"),
+                Struct("", "SyncedAnimationRigPoseModifierData")),
             List("SocketDefinitions", Struct("", "SocketDefinitionWorld", new BinTreeString(H("name"), "Anchor"),
                 new BinTreeVector3(H("PositionOffset"), new(1, 2, 3)))));
 
@@ -39,7 +41,8 @@ public sealed class SkinPoseTests
         Assert.True(spring.DefaultOn);
         Assert.Equal(2.5f, spring.Stiffness);
         Assert.Equal(65f, Assert.Single(definition.Conforms).MaxAngle);
-        Assert.Equal(H("DynamicsChainRigPoseModifierData"), Assert.Single(definition.UnsupportedClasses));
+        Assert.Single(definition.Chains);
+        Assert.Equal(H("SyncedAnimationRigPoseModifierData"), Assert.Single(definition.UnsupportedClasses));
         Assert.Equal(new Vector3(1, 2, 3), Assert.Single(definition.Sockets).Position);
     }
 

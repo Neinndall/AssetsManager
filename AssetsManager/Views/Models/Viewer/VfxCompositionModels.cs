@@ -47,6 +47,9 @@ namespace AssetsManager.Views.Models.Viewer
     public sealed record AnimationOrientationEventDefinition(uint EventHash, float StartFrame, float EndFrame,
         float? BlendFromSeconds, float BlendToSeconds) : AnimationClipEventDefinition(EventHash, StartFrame, EndFrame);
 
+    public sealed record AnimationDynamicsChainBlendEventDefinition(uint EventHash, float StartFrame, float EndFrame,
+        float BlendFromSeconds, float BlendToSeconds) : AnimationClipEventDefinition(EventHash, StartFrame, EndFrame);
+
     /// <summary>Preserves unsupported authored events so event counts remain truthful.</summary>
     public sealed record AnimationOtherClipEventDefinition(
         uint EventHash,
@@ -89,6 +92,9 @@ namespace AssetsManager.Views.Models.Viewer
 
     public sealed record AnimationOrientationCue(double AtSeconds, double? UntilSeconds,
         float? BlendFromSeconds, float BlendToSeconds) : AnimationClipTimedCue(AtSeconds, UntilSeconds);
+
+    public sealed record AnimationDynamicsChainBlendCue(double AtSeconds, double? UntilSeconds,
+        float BlendFromSeconds, float BlendToSeconds) : AnimationClipTimedCue(AtSeconds, UntilSeconds);
 
     public sealed record VfxParticleEventAttachment(uint SourceBoneHash, uint TargetBoneHash);
 

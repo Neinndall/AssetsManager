@@ -19,6 +19,7 @@ internal static class SkinPoseReader
         var springs = new List<SkinSpringDefinition>();
         var conforms = new List<SkinConformDefinition>();
         var orientations = new List<SkinOrientationDefinition>();
+        var chains = new List<SkinDynamicsChainDefinition>();
         var unsupported = new List<uint>();
         foreach (BinTreeStruct modifier in Items(Get(mesh, "rigPoseModifierData")).OfType<BinTreeStruct>())
         {
@@ -54,6 +55,10 @@ internal static class SkinPoseReader
                     Bool(Get(modifier, 0x1a30a486)), Number(Get(modifier, 0x420b233d), 180f),
                     Flag(modifier, "DefaultOn", true)));
             }
+            else if (modifier.ClassHash == Hash("DynamicsChainRigPoseModifierData"))
+            {
+                chains.Add(ReadDynamicsChain(modifier));
+            }
             else if (modifier.ClassHash != Hash("JointSnapRigPoseModifilerData") &&
                      modifier.ClassHash != Hash("LockRootOrientationRigPoseModifierData"))
             {
@@ -72,8 +77,113 @@ internal static class SkinPoseReader
         }
 
         return new() { Springs = springs.ToArray(), Sockets = sockets.ToArray(), Conforms = conforms.ToArray(),
-            Orientations = orientations.ToArray(), UnsupportedClasses = unsupported.Distinct().ToArray() };
+            Orientations = orientations.ToArray(), Chains = chains.ToArray(), UnsupportedClasses = unsupported.Distinct().ToArray() };
     }
+
+    private const uint DynamicsColliderFileField = 0xbb1d1aacu;
+    private const uint SharedCurveLengthField = 0x04e1a2c8u;
+    private const uint TipsWithoutRadiusField = 0x23382109u;
+    private const uint RestLengthFromPoseField = 0x56670932u;
+    private const byte DefaultLateralLinkMaterial = 2; // Leather preset in the game's XPBD material table.
+
+    private static SkinDynamicsChainDefinition ReadDynamicsChain(BinTreeStruct modifier)
+    {
+        var settings = Get(modifier, "PhysicsSimLocalSettings") as BinTreeStruct;
+        Vector3? gravityOverride = Get(settings, "GravityOverride") is BinTreeVector3 gravity && IsFinite(gravity.Value)
+            ? gravity.Value
+            : null;
+        string colliderFile = Get(modifier, DynamicsColliderFileField) switch
+        {
+            BinTreeString text when !string.IsNullOrWhiteSpace(text.Value) => text.Value,
+            _ => null
+        };
+        var groups = Items(Get(modifier, "JointTreeGroups"))
+            .OfType<BinTreeStruct>()
+            .Select(ReadDynamicsTreeGroup)
+            .ToArray();
+
+        return new SkinDynamicsChainDefinition(
+            DefaultOn: Flag(modifier, "DefaultOn", true),
+            GlobalEnvelope: Number(modifier, "GlobalEnvelope", 1f),
+            GravityScale: Number(settings, "GravityScale", 1f),
+            GravityOverride: gravityOverride,
+            ColliderFile: colliderFile,
+            Groups: groups);
+    }
+
+    private static SkinDynamicsTreeGroupDefinition ReadDynamicsTreeGroup(BinTreeStruct group)
+    {
+        var trees = Items(Get(group, "JointTrees"))
+            .OfType<BinTreeStruct>()
+            .Select(tree => new SkinDynamicsTreeDefinition(
+                Root: Reference(Get(tree, "RootJointName")),
+                Excluded: Items(Get(tree, "ExcludeJointNames"))
+                    .Select(Reference)
+                    .Where(hash => hash != 0u)
+                    .ToArray()))
+            .ToArray();
+
+        var props = Get(group, "ChainProperties") as BinTreeStruct;
+        var properties = new SkinDynamicsChainProperties(
+            UseRodPhysics: Flag(props, "UseRodPhysics", false),
+            Damping: ReadScaledCurve(props, "Damping", 0.5f),
+            Attraction: ReadScaledCurve(props, "AnimPoseAttraction", 0.5f),
+            Radius: ReadScaledCurve(props, "JointRadius", 5f),
+            Envelope: ReadScaledCurve(props, "Envelope", 1f),
+            LimitAngle: ReadScaledCurve(props, "LimitAngle", 180f),
+            Stretch: ReadScaledCurve(props, "Stretch", 0f),
+            RodBend: ReadScaledCurve(props, "RodBendStiffness", 1f),
+            RodTwist: ReadScaledCurve(props, "RodTwistStiffness", 1f),
+            RodStretch: ReadScaledCurve(props, "RodStretchStiffness", 1f),
+            RodShear: ReadScaledCurve(props, "RodShearStiffness", 1f));
+
+        return new SkinDynamicsTreeGroupDefinition(
+            Trees: trees,
+            Properties: properties,
+            SharedCurveLength: Bool(Get(group, SharedCurveLengthField), false),
+            LateralLinks: Flag(group, "GenerateLateralLinks", false),
+            LateralLinkMaterial: UnsignedByte(Get(group, "LateralLinkMaterial"), DefaultLateralLinkMaterial),
+            RestLengthFromPose: Bool(Get(group, RestLengthFromPoseField), true),
+            TipsWithoutRadius: Bool(Get(group, TipsWithoutRadiusField), false));
+    }
+
+    private static SkinDynamicsScaledCurve ReadScaledCurve(BinTreeStruct properties, string fieldName, float defaultValue)
+    {
+        if (Get(properties, fieldName) is not BinTreeStruct scaled)
+            return SkinDynamicsScaledCurve.Constant(defaultValue);
+
+        float value = Number(scaled, "value", defaultValue);
+        bool useCurve = Flag(scaled, "UseCurve", true);
+        SkinDynamicsCurveKeys curve = null;
+        if (Get(scaled, "Curve") is BinTreeStruct curveStruct)
+        {
+            float[] times = Items(Get(curveStruct, "times"))
+                .OfType<BinTreeF32>()
+                .Select(item => float.IsFinite(item.Value) ? item.Value : 0f)
+                .ToArray();
+            float[] values = Items(Get(curveStruct, "values"))
+                .OfType<BinTreeF32>()
+                .Select(item => float.IsFinite(item.Value) ? item.Value : 0f)
+                .ToArray();
+            byte[] modes = Items(Get(curveStruct, "InterpModes"))
+                .Select(item => UnsignedByte(item, 0))
+                .ToArray();
+            curve = new SkinDynamicsCurveKeys(times, values, modes);
+        }
+
+        return new SkinDynamicsScaledCurve(value, useCurve, curve);
+    }
+
+    private static byte UnsignedByte(BinTreeProperty property, byte fallback) => property switch
+    {
+        BinTreeU8 value => value.Value,
+        BinTreeU16 value when value.Value <= byte.MaxValue => (byte)value.Value,
+        BinTreeU32 value when value.Value <= byte.MaxValue => (byte)value.Value,
+        BinTreeI8 value when value.Value >= 0 => (byte)value.Value,
+        BinTreeI16 value when value.Value is >= 0 and <= byte.MaxValue => (byte)value.Value,
+        BinTreeI32 value when value.Value is >= 0 and <= byte.MaxValue => (byte)value.Value,
+        _ => fallback
+    };
 
     internal static uint Hash(string name) => Fnv1a.HashLower(name);
     private static BinTreeProperty Get(BinTreeStruct data, string name) => Get(data, Hash(name));

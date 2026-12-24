@@ -62,6 +62,7 @@ namespace AssetsManager.Services.Viewer.Animation
             ObjectDisposedException.ThrowIf(_disposed, this);
             ArgumentNullException.ThrowIfNull(asset);
             _projectRoot = projectRoot;
+            _bindState.Evaluator.ConfigurePose(asset.Materials?.PoseDefinition, Matrix4x4.Identity);
 
             string[] requested = (requestedAnimations ?? Enumerable.Empty<string>())
                 .Select(NormalizeRequested)
@@ -271,7 +272,9 @@ namespace AssetsManager.Services.Viewer.Animation
         internal Matrix4x4[] EvaluateClip(
             MapCharacterAssetData asset,
             AnimationClipDefinition clip,
-            float timeSeconds)
+            float timeSeconds,
+            Matrix4x4? rootTransform = null,
+            float deltaSeconds = 0f)
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
             ArgumentNullException.ThrowIfNull(asset);
@@ -279,16 +282,21 @@ namespace AssetsManager.Services.Viewer.Animation
             PoseState state = clip != null && _previewStates.TryGetValue(clip.OwnerPathHash, out PoseState prepared)
                 ? prepared
                 : _bindState;
+            if (ReferenceEquals(state, _bindState) || rootTransform.HasValue)
+                state.Evaluator.ConfigurePose(asset.Materials?.PoseDefinition, rootTransform ?? Matrix4x4.Identity);
             return state.Evaluator.EvaluateSkinningTransforms(
                 timeSeconds,
                 state.Animation,
-                asset.Skeleton);
+                asset.Skeleton,
+                deltaSeconds);
         }
 
         internal Matrix4x4[] Evaluate(
             MapCharacterAssetData asset,
             string requestedAnimation,
-            float timeSeconds)
+            float timeSeconds,
+            Matrix4x4? rootTransform = null,
+            float deltaSeconds = 0f)
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
             ArgumentNullException.ThrowIfNull(asset);
@@ -296,10 +304,13 @@ namespace AssetsManager.Services.Viewer.Animation
             string key = NormalizeRequested(requestedAnimation);
             if (!_byRequested.TryGetValue(key, out PoseState state))
                 state = _bindState;
+            if (ReferenceEquals(state, _bindState) || rootTransform.HasValue)
+                state.Evaluator.ConfigurePose(asset.Materials?.PoseDefinition, rootTransform ?? Matrix4x4.Identity);
             return state.Evaluator.EvaluateSkinningTransforms(
                 timeSeconds,
                 state.Animation,
-                asset.Skeleton);
+                asset.Skeleton,
+                deltaSeconds);
         }
 
         internal static IReadOnlyList<AnimationClipTimedCue> BuildTimedCues(

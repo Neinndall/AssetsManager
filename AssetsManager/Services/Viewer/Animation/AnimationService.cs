@@ -47,13 +47,18 @@ namespace AssetsManager.Services.Viewer.Animation
         private SkinSocketResolver _sockets;
         private IReadOnlyList<AnimationClipTimedCue> _poseCues = Array.Empty<AnimationClipTimedCue>();
         private IReadOnlyList<AnimationMaskDefinition> _poseMasks = Array.Empty<AnimationMaskDefinition>();
+        private bool _hasLockOrientationCue;
         private Matrix4x4 _unitTransform = Matrix4x4.Identity;
         private long _lastDynamicsTick;
         private IAnimationAsset _dynamicsAnimation;
+        private readonly Action<float, Matrix4x4[]> _sampleBaseAction;
+        private readonly Action<float, Matrix4x4[]> _applyJointSnapsAction;
 
         public AnimationService(LogService logService = null)
         {
             _logService = logService;
+            _sampleBaseAction = (time, into) => SampleBaseLocals(time, _evaluatedAnimation, _evaluatedSkeleton, into);
+            _applyJointSnapsAction = (time, into) => ApplyJointSnapsToLocals(time, _evaluatedAnimation, _evaluatedSkeleton, into);
         }
 
         internal Matrix4x4[] FinalBoneTransforms => _finalBoneTransforms;
@@ -84,6 +89,7 @@ namespace AssetsManager.Services.Viewer.Animation
             _sockets = null;
             _poseCues = Array.Empty<AnimationClipTimedCue>();
             _poseMasks = Array.Empty<AnimationMaskDefinition>();
+            _hasLockOrientationCue = false;
             _dynamicsAnimation = null;
             _lastDynamicsTick = 0;
             _currentPose.Clear();
@@ -160,7 +166,8 @@ namespace AssetsManager.Services.Viewer.Animation
         internal Matrix4x4[] EvaluateSkinningTransforms(
             float totalSeconds,
             IAnimationAsset animation,
-            RigResource skeleton)
+            RigResource skeleton,
+            float deltaSeconds = 0f)
         {
             if (_isDisposed || animation == null || skeleton == null)
                 return Array.Empty<Matrix4x4>();
@@ -168,7 +175,18 @@ namespace AssetsManager.Services.Viewer.Animation
             EnsurePoseBuffers(skeleton);
             _lastAnimation = animation;
             _lastSkeleton = skeleton;
-            EvaluatePose(totalSeconds, animation, skeleton);
+            if (!ReferenceEquals(_dynamicsAnimation, animation))
+            {
+                _poseDynamics?.ResetLive();
+                _dynamicsAnimation = animation;
+            }
+            if (_poseDefinition.HasDynamics || _hasLockOrientationCue)
+            {
+                float elapsed = deltaSeconds > 0f && float.IsFinite(deltaSeconds) ? deltaSeconds : 1f / 60f;
+                _poseDynamics?.Advance(FoldAnimationTime(totalSeconds, animation.Duration), _unitTransform, elapsed, animation.Duration);
+                _evaluatedTime = float.NaN;
+            }
+            EvaluatePose(totalSeconds, animation, skeleton, SkinPoseRuntime.DefaultInteractiveBakeBudgetMs);
             for (int i = 0; i < skeleton.Joints.Count; i++)
                 _finalBoneTransforms[i] = skeleton.Joints[i].InverseBindTransform * _boneTransforms[i];
             return _finalBoneTransforms;
@@ -185,6 +203,7 @@ namespace AssetsManager.Services.Viewer.Animation
         {
             _poseCues = cues ?? Array.Empty<AnimationClipTimedCue>();
             _poseMasks = masks ?? Array.Empty<AnimationMaskDefinition>();
+            _hasLockOrientationCue = _poseCues.OfType<AnimationLockOrientationCue>().Any();
             SetJointSnapCues(_poseCues.OfType<AnimationJointSnapCue>().ToArray());
             _poseDynamics?.SetCues(_poseCues, _poseMasks);
         }
@@ -201,10 +220,12 @@ namespace AssetsManager.Services.Viewer.Animation
 
         private void RebuildPoseDynamics(RigResource skeleton)
         {
+            Matrix4x4[] bindWorlds = CreateBindWorldTransforms(skeleton);
+            Vector3[] bindLocals = skeleton.Joints.Select(joint => joint.LocalTransform.Translation).ToArray();
             _poseDynamics = new SkinPoseRuntime(_poseDefinition, _hierarchyParents, _hierarchyOrder,
-                hash => FindJointIndex(skeleton, hash));
+                hash => FindJointIndex(skeleton, hash), bindLocals, bindWorlds);
             _poseDynamics.SetCues(_poseCues, _poseMasks);
-            _sockets = new SkinSocketResolver(_poseDefinition, CreateBindWorldTransforms(skeleton),
+            _sockets = new SkinSocketResolver(_poseDefinition, bindWorlds,
                 hash => FindJointIndex(skeleton, hash));
             _lastDynamicsTick = 0;
             _dynamicsAnimation = null;
@@ -254,10 +275,10 @@ namespace AssetsManager.Services.Viewer.Animation
                 : (float)Stopwatch.GetElapsedTime(_lastDynamicsTick, now).TotalSeconds;
             _lastDynamicsTick = now;
             _poseDynamics?.Advance(FoldAnimationTime(totalSeconds, animation.Duration), _unitTransform, elapsed, animation.Duration);
-            if (_poseDefinition.HasDynamics || _poseCues.OfType<AnimationLockOrientationCue>().Any())
+            if (_poseDefinition.HasDynamics || _hasLockOrientationCue)
                 _evaluatedTime = float.NaN;
 
-            EvaluatePose(totalSeconds, animation, skeleton);
+            EvaluatePose(totalSeconds, animation, skeleton, SkinPoseRuntime.DefaultInteractiveBakeBudgetMs);
 
             // Final Skinning Matrices for GPU vertex shader
             for (int i = 0; i < skeleton.Joints.Count; i++)
@@ -271,43 +292,54 @@ namespace AssetsManager.Services.Viewer.Animation
         /// world-space transform. Seeking needs this path because the runtime replays VFX
         /// events at many intermediate times rather than only at the final pose.
         /// </summary>
-        public bool TrySampleBoneTransform(
-            float totalSeconds,
-            string boneName,
-            uint boneHash,
-            out Matrix4x4 transform)
+        public bool TrySampleBoneTransform(float totalSeconds, string boneName, uint boneHash, out Matrix4x4 transform) =>
+            TrySampleTransform(totalSeconds, BoneLookup.Standard, boneName, boneHash, out transform);
+
+        internal bool TrySampleBoneTransformFnv(float totalSeconds, string boneName, uint boneHash, out Matrix4x4 transform) =>
+            TrySampleTransform(totalSeconds, BoneLookup.Fnv, boneName, boneHash, out transform);
+
+        public bool TrySampleRootTransform(float totalSeconds, out Matrix4x4 transform) =>
+            TrySampleTransform(totalSeconds, BoneLookup.Root, null, 0, out transform);
+
+        private enum BoneLookup { Standard, Fnv, Root }
+
+        private bool TrySampleTransform(float totalSeconds, BoneLookup lookup, string name, uint hash, out Matrix4x4 transform)
         {
             transform = Matrix4x4.Identity;
             if (_isDisposed || _lastAnimation == null || _lastSkeleton == null || _boneTransforms == null)
                 return false;
 
+            // VFX can sample another time while the visible clip is still baking.
             float visibleTime = _evaluatedTime;
-            EvaluatePose(totalSeconds, _lastAnimation, _lastSkeleton);
-            bool found = TryGetBoneTransform(boneName, boneHash, out transform);
-            if (float.IsFinite(visibleTime)) EvaluatePose(visibleTime, _lastAnimation, _lastSkeleton);
-            return found;
+            try
+            {
+                EvaluatePose(totalSeconds, _lastAnimation, _lastSkeleton, 0d);
+                if (lookup == BoneLookup.Standard)
+                    return TryGetBoneTransform(name, hash, out transform);
+                if (lookup == BoneLookup.Fnv)
+                {
+                    if (!string.IsNullOrWhiteSpace(name) && TryGetBoneTransformExactName(name, out transform)) return true;
+                    return hash != 0 && TryGetBoneTransformFnv(hash, out transform);
+                }
+
+                int rootIndex = FindRootIndex(_lastSkeleton);
+                if (rootIndex < 0 || rootIndex >= _boneTransforms.Length) return false;
+                transform = _boneTransforms[rootIndex];
+                return true;
+            }
+            finally
+            {
+                if (float.IsFinite(visibleTime) && visibleTime != totalSeconds)
+                    EvaluatePose(visibleTime, _lastAnimation, _lastSkeleton, 0d);
+            }
         }
 
-        public bool TrySampleRootTransform(float totalSeconds, out Matrix4x4 transform)
-        {
-            transform = Matrix4x4.Identity;
-            if (_isDisposed || _lastAnimation == null || _lastSkeleton == null || _boneTransforms == null)
-                return false;
-
-            float visibleTime = _evaluatedTime;
-            EvaluatePose(totalSeconds, _lastAnimation, _lastSkeleton);
-            int rootIndex = FindRootIndex(_lastSkeleton);
-            if (rootIndex < 0 || rootIndex >= _boneTransforms.Length) return false;
-            transform = _boneTransforms[rootIndex];
-            if (float.IsFinite(visibleTime)) EvaluatePose(visibleTime, _lastAnimation, _lastSkeleton);
-            return true;
-        }
-
-        private void EvaluatePose(float totalSeconds, IAnimationAsset animation, RigResource skeleton)
+        private void EvaluatePose(float totalSeconds, IAnimationAsset animation, RigResource skeleton, double bakeBudgetMs)
         {
             if (ReferenceEquals(animation, _evaluatedAnimation) &&
                 ReferenceEquals(skeleton, _evaluatedSkeleton) &&
-                totalSeconds == _evaluatedTime)
+                totalSeconds == _evaluatedTime &&
+                (bakeBudgetMs <= 0d || !_poseDynamics.IsChainBakeInProgress))
             {
                 return;
             }
@@ -315,122 +347,86 @@ namespace AssetsManager.Services.Viewer.Animation
             _evaluatedAnimation = animation;
             _evaluatedSkeleton = skeleton;
             _evaluatedTime = totalSeconds;
-            _currentPose.Clear();
-            // LTK samples a clip as a looping pose. Fold the scene clock into one pass
-            // before handing it to LeagueToolkit, whose animation evaluator itself clamps.
             float currentTime = FoldAnimationTime(totalSeconds, animation.Duration);
-            AnimationGraphPlayback.Evaluate(animation, currentTime, _currentPose, skeleton);
-
-            // Build the base local/world pose first. LTK resolves joint-snap targets and
-            // parents against this unmodified pose, then rewrites the snapped local joint.
-            for (int orderIndex = 0; orderIndex < _hierarchyOrder.Length; orderIndex++)
-            {
-                int i = _hierarchyOrder[orderIndex];
-                var joint = skeleton.Joints[i];
-                Matrix4x4 localTransform = joint.LocalTransform;
-                if (_currentPose.TryGetValue(_jointHashes[i], out var pose))
-                {
-                    localTransform = Matrix4x4.CreateScale(pose.Scale) *
-                                     Matrix4x4.CreateFromQuaternion(pose.Rotation) *
-                                     Matrix4x4.CreateTranslation(pose.Translation);
-                }
-
-                _localTransforms[i] = localTransform;
-                int parentIndex = _hierarchyParents[i];
-                _baseBoneTransforms[i] = parentIndex > -1
-                    ? localTransform * _baseBoneTransforms[parentIndex]
-                    : localTransform;
-            }
-
-            _poseDynamics?.ApplyLocks(currentTime, _localTransforms);
-            _poseDynamics?.ApplyConforms(currentTime, animation.Duration, animation, _localTransforms,
-                (time, into) => SampleBaseLocals(time, animation, skeleton, into));
-            foreach (int slot in _hierarchyOrder)
-                _baseBoneTransforms[slot] = _localTransforms[slot] *
-                    (_hierarchyParents[slot] < 0 ? Matrix4x4.Identity : _baseBoneTransforms[_hierarchyParents[slot]]);
-
-            if (_jointSnapCues.Count > 0)
-            {
-                double folded = animation.Duration > 0f
-                    ? PositiveModulo(totalSeconds, animation.Duration)
-                    : 0d;
-
-                foreach (AnimationJointSnapCue snap in _jointSnapCues)
-                {
-                    if (folded < snap.AtSeconds ||
-                        (snap.UntilSeconds.HasValue && folded >= snap.UntilSeconds.Value))
-                    {
-                        continue;
-                    }
-
-                    int jointIndex = FindJointIndex(skeleton, snap.JointHash);
-                    int targetIndex = FindJointIndex(skeleton, snap.SnapToHash);
-                    Matrix4x4 target;
-                    if (targetIndex >= 0) target = _baseBoneTransforms[targetIndex];
-                    else if (_sockets?.TryResolve(null, snap.SnapToHash, _baseBoneTransforms, out target) != true)
-                        continue;
-                    if (jointIndex < 0)
-                        continue;
-
-                    Matrix4x4 snappedLocal =
-                        Matrix4x4.CreateTranslation(snap.Offset) * target;
-                    int parentIndex = _hierarchyParents[jointIndex];
-                    if (parentIndex >= 0 &&
-                        Matrix4x4.Invert(_baseBoneTransforms[parentIndex], out Matrix4x4 inverseParent))
-                    {
-                        snappedLocal *= inverseParent;
-                    }
-
-                    // Three.js decomposes the snapped local and writes all three components.
-                    // Recompose after decomposition to normalize the quaternion/matrix path.
-                    if (Matrix4x4.Decompose(
-                            snappedLocal,
-                            out Vector3 snappedScale,
-                            out Quaternion snappedRotation,
-                            out Vector3 snappedTranslation))
-                    {
-                        _localTransforms[jointIndex] =
-                            Matrix4x4.CreateScale(snappedScale) *
-                            Matrix4x4.CreateFromQuaternion(snappedRotation) *
-                            Matrix4x4.CreateTranslation(snappedTranslation);
-                    }
-                }
-            }
-
-            // Recompose from the (possibly snapped) locals so descendants and VFX
-            // attachments follow the same pose that GPU skinning draws.
-            for (int orderIndex = 0; orderIndex < _hierarchyOrder.Length; orderIndex++)
-            {
-                int i = _hierarchyOrder[orderIndex];
-                int parentIndex = _hierarchyParents[i];
-                _boneTransforms[i] = parentIndex > -1
-                    ? _localTransforms[i] * _boneTransforms[parentIndex]
-                    : _localTransforms[i];
-            }
-            _poseDynamics?.ApplyPost(currentTime, _localTransforms, _boneTransforms);
+            SampleBaseLocals(currentTime, animation, skeleton, _localTransforms);
+            _poseDynamics.ApplyLocks(currentTime, _localTransforms);
+            _poseDynamics.ApplyConforms(currentTime, animation.Duration, animation, _localTransforms, _sampleBaseAction);
+            ApplyJointSnapsToLocals(totalSeconds, animation, skeleton, _localTransforms);
+            _poseDynamics.ApplyPost(currentTime, _localTransforms, _boneTransforms, animation.Duration, animation,
+                _sampleBaseAction, bakeBudgetMs, _applyJointSnapsAction);
         }
 
-        internal bool TrySampleBoneTransformFnv(float totalSeconds, string boneName, uint boneHash, out Matrix4x4 transform)
+        private void ApplyJointSnapsToLocals(float time, IAnimationAsset animation, RigResource skeleton, Matrix4x4[] into)
         {
-            transform = Matrix4x4.Identity;
-            if (_isDisposed || _lastAnimation == null || _lastSkeleton == null || _boneTransforms == null) return false;
-            float visibleTime = _evaluatedTime;
-            try
+            if (_jointSnapCues.Count == 0)
+                return;
+            for (int orderIndex = 0; orderIndex < _hierarchyOrder.Length; orderIndex++)
             {
-                EvaluatePose(totalSeconds, _lastAnimation, _lastSkeleton);
-                if (!string.IsNullOrWhiteSpace(boneName) && TryGetBoneTransformExactName(boneName, out transform)) return true;
-                return boneHash != 0 && TryGetBoneTransformFnv(boneHash, out transform);
+                int i = _hierarchyOrder[orderIndex];
+                int parentIndex = _hierarchyParents[i];
+                _baseBoneTransforms[i] = parentIndex > -1
+                    ? into[i] * _baseBoneTransforms[parentIndex]
+                    : into[i];
             }
-            finally
+            ApplyJointSnaps(time, animation.Duration, skeleton, into, _baseBoneTransforms);
+        }
+
+        private void ApplyJointSnaps(
+            float totalSeconds,
+            float duration,
+            RigResource skeleton,
+            Matrix4x4[] locals,
+            Matrix4x4[] baseWorlds)
+        {
+            double folded = duration > 0f
+                ? PositiveModulo(totalSeconds, duration)
+                : 0d;
+
+            for (int cueIndex = 0; cueIndex < _jointSnapCues.Count; cueIndex++)
             {
-                if (float.IsFinite(visibleTime)) EvaluatePose(visibleTime, _lastAnimation, _lastSkeleton);
+                AnimationJointSnapCue snap = _jointSnapCues[cueIndex];
+                if (folded < snap.AtSeconds ||
+                    (snap.UntilSeconds.HasValue && folded >= snap.UntilSeconds.Value))
+                {
+                    continue;
+                }
+
+                int jointIndex = FindJointIndex(skeleton, snap.JointHash);
+                int targetIndex = FindJointIndex(skeleton, snap.SnapToHash);
+                Matrix4x4 target;
+                if (targetIndex >= 0) target = baseWorlds[targetIndex];
+                else if (_sockets?.TryResolve(null, snap.SnapToHash, baseWorlds, out target) != true)
+                    continue;
+                if (jointIndex < 0)
+                    continue;
+
+                Matrix4x4 snappedLocal =
+                    Matrix4x4.CreateTranslation(snap.Offset) * target;
+                int parentIndex = _hierarchyParents[jointIndex];
+                if (parentIndex >= 0 &&
+                    Matrix4x4.Invert(baseWorlds[parentIndex], out Matrix4x4 inverseParent))
+                {
+                    snappedLocal *= inverseParent;
+                }
+
+                if (Matrix4x4.Decompose(
+                        snappedLocal,
+                        out Vector3 snappedScale,
+                        out Quaternion snappedRotation,
+                        out Vector3 snappedTranslation))
+                {
+                    locals[jointIndex] =
+                        Matrix4x4.CreateScale(snappedScale) *
+                        Matrix4x4.CreateFromQuaternion(snappedRotation) *
+                        Matrix4x4.CreateTranslation(snappedTranslation);
+                }
             }
         }
 
         private void SampleBaseLocals(float time, IAnimationAsset animation, RigResource skeleton, Matrix4x4[] into)
         {
             _currentPose.Clear();
-            AnimationGraphPlayback.Evaluate(animation, FoldAnimationTime(time, animation.Duration), _currentPose, skeleton);
+            AnimationGraphPlayback.Evaluate(animation, time, _currentPose, skeleton);
             for (int i = 0; i < into.Length; i++)
             {
                 into[i] = _currentPose.TryGetValue(_jointHashes[i], out var pose)

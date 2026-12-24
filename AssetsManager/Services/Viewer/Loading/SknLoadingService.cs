@@ -1,3 +1,4 @@
+using AssetsManager.Services.Viewer.Animation;
 using AssetsManager.Services.Viewer.Resources;
 using System;
 using System.IO;
@@ -357,6 +358,15 @@ namespace AssetsManager.Services.Viewer.Loading
                 skeleton = new RigResource(stream);
             }
 
+            SkinPoseDefinition poseDefinition = await SkinDynamicsChainSolver.LoadCollidersAsync(
+                materialTextures?.PoseDefinition ?? SkinPoseDefinition.Empty,
+                skeleton,
+                _assetResolver,
+                null,
+                Path.GetDirectoryName(filePath),
+                _logService,
+                cancellationToken);
+
             return await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(() =>
             {
                 var sceneModel = new SceneModel
@@ -365,7 +375,7 @@ namespace AssetsManager.Services.Viewer.Loading
                     SkinnedMesh = skinnedMesh,
                     FilePath = filePath,
                     Skeleton = skeleton,
-                    PoseDefinition = materialTextures?.PoseDefinition ?? SkinPoseDefinition.Empty,
+                    PoseDefinition = poseDefinition,
                     Scale = materialTextures?.SkinScale ?? 1f,
                     SelfIllumination = materialTextures?.SelfIllumination ?? 0f,
                     EmissiveTexturePath = materialTextures?.EmissiveTexturePath
