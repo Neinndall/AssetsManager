@@ -58,9 +58,10 @@ namespace AssetsManager.Services.Viewer.Vfx.Session
             public double StartTime { get; set; }
             public bool IsDetachable { get; set; }
             public bool IsIdleEffect { get; set; }
+            public bool WasKilledByClipEvent { get; set; }
         }
 
-        private sealed record AttachmentSnapshot(bool HasBoneTransform, Matrix4x4 BoneTransform);
+        private sealed record AttachmentSnapshot(bool HasBoneTransform, Matrix4x4 BoneTransform, bool WasKilledByClipEvent);
         private sealed record SessionSnapshot(
             double Time,
             Vector3? LastRigOrigin,

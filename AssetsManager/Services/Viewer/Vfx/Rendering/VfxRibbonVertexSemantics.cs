@@ -64,10 +64,14 @@ namespace AssetsManager.Services.Viewer.Vfx.Rendering
             Vector2 baseOffset = new(
                 instances[instanceOffset + 19],
                 instances[instanceOffset + 20]);
-            baseOffset = VfxUvSemantics.Periodic(
-                baseOffset + VfxUvSemantics.PreFlipEmitterScroll(definition.EmitterUvScrollRate, state.RenderTime,
+            Vector2 basePan = VfxUvSemantics.Periodic(
+                VfxUvSemantics.PreFlipEmitterScroll(definition.EmitterUvScrollRate, state.RenderTime,
                     renderState.FlipU, renderState.FlipV),
                 renderState.TextureAddressMode);
+            baseOffset = VfxPlaybackRuntime.UsesContinuousTrailUv(
+                    definition, definition.TexDiv, renderState.ClampUvScroll, renderState.TextureAddressMode)
+                ? baseOffset + basePan
+                : VfxUvSemantics.Periodic(baseOffset + basePan, renderState.TextureAddressMode);
             Vector2 baseScale = new(
                 instances[instanceOffset + 21],
                 instances[instanceOffset + 22]);
@@ -91,10 +95,14 @@ namespace AssetsManager.Services.Viewer.Vfx.Rendering
             Vector2 multOffset = new(
                 instances[instanceOffset + 29],
                 instances[instanceOffset + 30]);
-            multOffset = VfxUvSemantics.Periodic(
-                multOffset + VfxUvSemantics.PreFlipEmitterScroll(definition.TextureMultEmitterUvScrollRate, state.RenderTime,
+            Vector2 multPan = VfxUvSemantics.Periodic(
+                VfxUvSemantics.PreFlipEmitterScroll(definition.TextureMultEmitterUvScrollRate, state.RenderTime,
                     definition.TextureMultFlipU, definition.TextureMultFlipV),
                 definition.TextureMultAddressMode);
+            multOffset = VfxPlaybackRuntime.UsesContinuousTrailUv(
+                    definition, definition.TextureMultTexDiv, definition.TextureMultClampUvScroll, definition.TextureMultAddressMode)
+                ? multOffset + multPan
+                : VfxUvSemantics.Periodic(multOffset + multPan, definition.TextureMultAddressMode);
             Vector2 multScale = new(
                 instances[instanceOffset + 31],
                 instances[instanceOffset + 32]);

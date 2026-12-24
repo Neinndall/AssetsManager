@@ -133,12 +133,16 @@ namespace AssetsManager.Services.Viewer.Vfx.Runtime
                 }
                 buf[k++] = sizeZ;
                 VfxEmitterRenderState renderState = d.RenderState ?? VfxEmitterRenderState.Default;
-                Vector2 uvRamp = VfxUvSemantics.BirthRamp(
-                    p.BirthUvOffset + p.BirthUvScrollRate * p.Age + p.FlexUvOffset * FlexChannel(p.FlexUvChannel),
-                    renderState.ClampUvScroll);
-                Vector2 uvOffset = VfxUvSemantics.Periodic(
-                    uvRamp + IntegratedUv(d.ParticleUvScrollRate, p),
-                    renderState.TextureAddressMode);
+                bool continuousTrailBase = UsesContinuousTrailUv(d, d.TexDiv, renderState.ClampUvScroll, renderState.TextureAddressMode);
+                Vector2 rawBaseOffset = p.BirthUvOffset + p.BirthUvScrollRate * p.Age + p.FlexUvOffset * FlexChannel(p.FlexUvChannel);
+                Vector2 uvRamp = continuousTrailBase
+                    ? rawBaseOffset
+                    : VfxUvSemantics.BirthRamp(rawBaseOffset, renderState.ClampUvScroll);
+                Vector2 uvOffset = continuousTrailBase
+                    ? uvRamp + IntegratedUv(d.ParticleUvScrollRate, p)
+                    : VfxUvSemantics.Periodic(
+                        uvRamp + IntegratedUv(d.ParticleUvScrollRate, p),
+                        renderState.TextureAddressMode);
                 Vector2 uvScale = d.UvScale?.SampleOver(t, Vector2.One) ?? Vector2.One;
                 float uvRotationDegrees = (d.UvRotation?.Sample(t) ?? 0f) + p.BirthUvRotateRate * p.Age
                     + IntegratedUv(d.ParticleUvRotateRate, p);
@@ -153,12 +157,16 @@ namespace AssetsManager.Services.Viewer.Vfx.Runtime
                 Vector4 erosionMixer = d.AlphaErosion?.ChannelMixer?.Sample(0f) ?? new Vector4(0f, 0f, 0f, 1f);
                 buf[k++] = erosionMixer.X; buf[k++] = erosionMixer.Y;
                 buf[k++] = erosionMixer.Z; buf[k++] = erosionMixer.W;
-                Vector2 textureMultRamp = VfxUvSemantics.BirthRamp(
-                    p.TextureMultBirthUvOffset + p.TextureMultBirthUvScrollRate * p.Age,
-                    d.TextureMultClampUvScroll);
-                Vector2 textureMultUvOffset = VfxUvSemantics.Periodic(
-                    textureMultRamp + IntegratedUv(d.TextureMultParticleUvScroll, p),
-                    d.TextureMultAddressMode);
+                bool continuousTrailMult = UsesContinuousTrailUv(d, d.TextureMultTexDiv, d.TextureMultClampUvScroll, d.TextureMultAddressMode);
+                Vector2 rawMultOffset = p.TextureMultBirthUvOffset + p.TextureMultBirthUvScrollRate * p.Age;
+                Vector2 textureMultRamp = continuousTrailMult
+                    ? rawMultOffset
+                    : VfxUvSemantics.BirthRamp(rawMultOffset, d.TextureMultClampUvScroll);
+                Vector2 textureMultUvOffset = continuousTrailMult
+                    ? textureMultRamp + IntegratedUv(d.TextureMultParticleUvScroll, p)
+                    : VfxUvSemantics.Periodic(
+                        textureMultRamp + IntegratedUv(d.TextureMultParticleUvScroll, p),
+                        d.TextureMultAddressMode);
                 Vector2 textureMultUvScale = d.TextureMultUvScale?.SampleOver(t, Vector2.One) ?? Vector2.One;
 
                 float textureMultUvRotationDegrees = (d.TextureMultUvRotation?.Sample(t) ?? 0f)
@@ -183,6 +191,17 @@ namespace AssetsManager.Services.Viewer.Vfx.Runtime
             }
             s.MarkInstancesPrepared(k / InstanceStride);
         }
+
+        // Trails interpolate UV between consecutive particles of different ages, so folding each
+        // particle's scroll independently to [0, 1) creates a backwards-wrapped seam whenever
+        // neighbours cross an integer boundary. Single-cell repeating/mirrored textures wrap in
+        // hardware seamlessly without per-particle folding.
+        internal static bool UsesContinuousTrailUv(VfxEmitterDefinition definition, Vector2 texDiv, bool clampUvScroll, int addressMode)
+            => definition.Trail != null &&
+               !clampUvScroll &&
+               addressMode is 0 or 1 &&
+               MathF.Round(texDiv.X) <= 1f &&
+               MathF.Round(texDiv.Y) <= 1f;
 
         private static float ParticleAge01(float age, float lifetime)
             => lifetime > 0f ? Math.Clamp(age / lifetime, 0f, 1f) : 1f;

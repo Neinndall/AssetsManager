@@ -171,6 +171,124 @@ public sealed class StudioSceneActorSystemTests
             .ToArray());
     }
 
+    [Fact]
+    public void LoopingClipKeepsIdleEffectsContinuousWhileRestartingClipCues()
+    {
+        using var fixture = new Fixture();
+        var idleEmitter = VfxBeamSupportTests.Definition() with
+        {
+            Name = "IdleWings",
+            Rate = VfxCurveF.Const(20),
+            ParticleLifetime = VfxCurveF.Const(5),
+            EmitterLifetime = null,
+            TexturePath = null,
+            PrimitiveKind = VfxPrimitiveKind.CameraQuad,
+            Beam = null
+        };
+        var cueEmitter = VfxBeamSupportTests.Definition() with
+        {
+            Name = "ClipBurst",
+            Rate = VfxCurveF.Const(20),
+            ParticleLifetime = VfxCurveF.Const(2),
+            EmitterLifetime = 0.5f,
+            TexturePath = null,
+            PrimitiveKind = VfxPrimitiveKind.CameraQuad,
+            Beam = null
+        };
+        var idleSystem = new VfxSystemDefinition(101u, "Lux_Skin07_I_wings", "Effects/LuxFireWings", new[] { idleEmitter });
+        var cueSystem = new VfxSystemDefinition(102u, "Idle3Burst", "Effects/Idle3Burst", new[] { cueEmitter });
+        var systems = new System.Collections.Generic.Dictionary<uint, VfxSystemDefinition>
+        {
+            [idleSystem.PathHash] = idleSystem,
+            [cueSystem.PathHash] = cueSystem
+        };
+        var resourceMap = new System.Collections.Generic.Dictionary<uint, uint>
+        {
+            [0x1001u] = idleSystem.PathHash,
+            [0x1002u] = cueSystem.PathHash
+        };
+        var idleEffects = new[]
+        {
+            new VfxIdleEffectDefinition(0x1001u, "Lux_Skin07_I_wings", "Chest", 0xABCDu, null, 0u, Vector3.Zero)
+        };
+        var composition = new VfxAbilityComposition(
+            SequencePathHash: 0x10A5E8B0u,
+            SequenceClassHash: 0u,
+            StartFrame: 0f,
+            EndFrame: 90f,
+            TickDuration: 1f / 30f,
+            Events: new[]
+            {
+                new VfxCompositionEvent(
+                    new VfxParticleEventDefinition(
+                        EventHash: 0x99u,
+                        NameHash: 0u,
+                        StartFrame: 0f,
+                        EndFrame: 30f,
+                        EffectKey: 0x1002u,
+                        EnemyEffectKey: 0u,
+                        EffectName: "Idle3Burst",
+                        IsLoop: false,
+                        IsKillEvent: false,
+                        IsDetachable: false,
+                        IsSelfOnly: false,
+                        FireIfAnimationEndsEarly: false,
+                        SkipIfPastEndFrame: false,
+                        ScalePlaySpeedWithAnimation: false,
+                        Scale: 1f,
+                        Attachments: Array.Empty<VfxParticleEventAttachment>()),
+                    ResolvedSystemHash: cueSystem.PathHash,
+                    System: cueSystem,
+                    UsesEnemyEffect: false)
+            },
+            ClipName: "Idle3");
+
+        Assert.True(fixture.Session.SetAnimationSession(
+            composition: composition,
+            idleEffects: idleEffects,
+            systems: systems,
+            resourceMap: resourceMap,
+            searchDirectory: null,
+            seed: 1337,
+            animationDuration: 3d));
+
+        var clip = new AnimationClipCatalogItem("Idle3", "Idle3", null, 3f, null, null, composition, null, 0, false, null);
+        fixture.Runtime.AdoptPlayingClip(clip);
+
+        // Advance near the end of pass 1 (2.95s), then cross the 3.0s loop boundary.
+        fixture.Session.Seek(2.95);
+        var idleGraph = fixture.Session.Graphs[0];
+        var cueGraph = fixture.Session.Graphs[1];
+        float idleTimeBeforeWrap = idleGraph.Root.Emitters[0].RenderTime;
+        int idleParticlesBeforeWrap = idleGraph.Root.LiveParticleCount;
+        Assert.True(idleTimeBeforeWrap >= 2.9f);
+        Assert.True(idleParticlesBeforeWrap > 10);
+
+        fixture.Runtime.Advance(0.1f, playing: true, speed: 1f, fixture.Actor);
+
+        // Clip clock wrapped back to 0 and cue restarted, while idle wings stayed live and continuous.
+        Assert.Equal(0d, fixture.Session.PlaybackTime, 4);
+        Assert.True(
+            idleGraph.Root.Emitters[0].RenderTime >= idleTimeBeforeWrap,
+            $"Idle effect reset across clip loop: before={idleTimeBeforeWrap:F3}s, after={idleGraph.Root.Emitters[0].RenderTime:F3}s");
+        Assert.True(
+            idleGraph.Root.LiveParticleCount >= idleParticlesBeforeWrap,
+            $"Idle particles were wiped on clip loop: before={idleParticlesBeforeWrap}, after={idleGraph.Root.LiveParticleCount}");
+        Assert.Equal(0f, cueGraph.Root.Emitters[0].RenderTime, 4);
+
+        // Non-zero loop start advances only restarted clip cues while keeping idle graphs continuous.
+        float idleTimeBeforePartialLoop = idleGraph.Root.Emitters[0].RenderTime;
+        fixture.Session.LoopTo(0.5d);
+        Assert.Equal(0.5d, fixture.Session.PlaybackTime, 4);
+        Assert.Equal(idleTimeBeforePartialLoop, idleGraph.Root.Emitters[0].RenderTime, 4);
+        Assert.True(cueGraph.Root.Emitters[0].RenderTime >= 0.45f);
+
+        // Explicit manual Seek still resets everything deterministically.
+        fixture.Session.Seek(0d);
+        Assert.Equal(0f, idleGraph.Root.Emitters[0].RenderTime, 4);
+        Assert.Equal(0f, cueGraph.Root.Emitters[0].RenderTime, 4);
+    }
+
     private sealed class Fixture : IDisposable
     {
         private readonly VfxLoadingService _loading = new();

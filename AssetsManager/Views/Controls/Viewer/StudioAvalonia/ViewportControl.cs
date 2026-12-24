@@ -731,7 +731,10 @@ namespace AssetsManager.Views.Controls.Viewer
                     _model.TotalDuration);
                 if (_activeSpellPlan == null && wrappedFrom > loopStart)
                     _championMaterialLoopOffset += wrappedFrom - loopStart;
-                _vfxRenderer.Seek(loopStart);
+                if (_activeSpellPlan == null)
+                    _vfxRenderer.LoopTo(loopStart);
+                else
+                    _vfxRenderer.Seek(loopStart);
                 _vfxRenderer.Play();
                 _model.CurrentTime = loopStart;
             }

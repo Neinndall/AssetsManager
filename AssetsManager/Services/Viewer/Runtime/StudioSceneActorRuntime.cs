@@ -448,7 +448,7 @@ namespace AssetsManager.Services.Viewer.Runtime
                 Session.Update(deltaSeconds);
                 if (Session.PlaybackTime >= LoopDuration)
                 {
-                    Session.Seek(0d);
+                    Session.LoopTo(0d);
                     Session.Play();
                 }
             }

@@ -105,7 +105,8 @@ namespace AssetsManager.Services.Viewer.Vfx.Session
                 {
                     attachments[index] = new AttachmentSnapshot(
                         attachment.HasBoneTransform,
-                        attachment.BoneTransform);
+                        attachment.BoneTransform,
+                        attachment.WasKilledByClipEvent);
                     bytes += 80;
                 }
             }
@@ -137,6 +138,7 @@ namespace AssetsManager.Services.Viewer.Vfx.Session
                 {
                     attachment.HasBoneTransform = savedAttachment.HasBoneTransform;
                     attachment.BoneTransform = savedAttachment.BoneTransform;
+                    attachment.WasKilledByClipEvent = savedAttachment.WasKilledByClipEvent;
                 }
             }
         }
@@ -205,7 +207,45 @@ namespace AssetsManager.Services.Viewer.Vfx.Session
                 if (seconds >= kill.Time)
                     foreach (var (graph, attachment) in _graphAttachments)
                         if (attachment.EffectKey == kill.EffectKey && attachment.StartTime <= kill.Time)
+                        {
+                            attachment.WasKilledByClipEvent = true;
                             graph.Kill();
+                        }
+        }
+
+        private void AdvanceRestartedGraphsTo(double target, HashSet<VfxPlaybackGraphRuntime> restartedGraphs)
+        {
+            if (!double.IsFinite(target) || restartedGraphs.Count == 0)
+            {
+                _activeSystem.CurrentTime = target;
+                return;
+            }
+
+            while (_activeSystem.CurrentTime < target)
+            {
+                double previous = _activeSystem.CurrentTime;
+                double next = Math.Min(target, previous + SeekStep);
+                foreach (var kill in _scheduledEffectKills)
+                    if (kill.Time > previous && kill.Time < next) next = kill.Time;
+                foreach (var (graph, stopTime) in _graphStopTimes)
+                    if (restartedGraphs.Contains(graph) && stopTime > previous && stopTime < next) next = stopTime;
+                foreach (var (graph, attachment) in _graphAttachments)
+                    if (restartedGraphs.Contains(graph) && attachment.StartTime > previous && attachment.StartTime < next) next = attachment.StartTime;
+
+                KillGraphsAt(previous);
+                _activeSystem.CurrentTime = next;
+                _prepareGraphStep ??= PrepareGraphStep;
+                foreach (VfxPlaybackGraphRuntime graph in _graphs)
+                {
+                    if (!restartedGraphs.Contains(graph)) continue;
+                    if (_boneTransformSampler != null)
+                        ApplyBoneTransforms((name, hash) => _boneTransformSampler(next, name, hash), graph, next);
+                    else if (_boneTransformProvider != null)
+                        ApplyBoneTransforms(_boneTransformProvider, graph, next);
+                    graph.Update((float)(next - previous), next, _prepareGraphStep);
+                }
+                KillGraphsAt(next);
+            }
         }
     }
 }

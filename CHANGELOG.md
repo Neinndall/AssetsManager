@@ -11,6 +11,8 @@ Bug Fixes
   - 3D Studio / Switching to a character form that reloads the model now updates idle effects and active state indicators reliably.
   - 3D Studio / Custom map sun, fog, post-processing and ambient occlusion overrides reset when switching to another map or closing the project.
   - 3D Studio / Rapidly switching skins, clips or maps no longer triggers cancellation errors or wastes work loading superseded character models.
+  - 3D Studio / Looping character animations keep idle and persistent visual effects running smoothly instead of resetting them on every loop.
+  - 3D Studio / Repeating trail effects with per-particle UV scrolling no longer show backwards texture seams across segments.
 
 >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
 

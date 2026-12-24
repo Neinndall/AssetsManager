@@ -128,11 +128,69 @@ namespace AssetsManager.Services.Viewer.Vfx.Session
             AdvanceTo(target, fixedSeekSteps: true);
         }
 
+        /// <summary>
+        /// Wraps a looping animation clip back to <paramref name="seconds"/> while keeping live
+        /// character idle and persistent effects continuous across loop boundaries.
+        /// Explicit timeline seeks continue to use <see cref="Seek"/> for deterministic replay.
+        /// </summary>
+        public void LoopTo(double seconds)
+        {
+            if (_activeSystem == null || !double.IsFinite(seconds)) return;
+            if (_usesStandaloneRig || _spellSteps.Count > 0 || !HasContinuousIdleEffect())
+            {
+                Seek(seconds);
+                return;
+            }
+
+            double target = Math.Max(0d, QuantizeLtkSeek(seconds));
+            ClearCheckpoints();
+            LastSeekRestoreTime = target;
+            _lastRigOrigin = null;
+
+            var restartedGraphs = new System.Collections.Generic.HashSet<VfxPlaybackGraphRuntime>();
+            foreach (VfxPlaybackGraphRuntime graph in _graphs)
+            {
+                if (IsContinuousIdleGraph(graph)) continue;
+                graph.Reset();
+                restartedGraphs.Add(graph);
+                if (_graphAttachments.TryGetValue(graph, out GraphAttachmentInfo attachment))
+                {
+                    attachment.HasBoneTransform = false;
+                    attachment.WasKilledByClipEvent = false;
+                }
+            }
+
+            _activeSystem.CurrentTime = 0d;
+            if (restartedGraphs.Count > 0 && target > 0d)
+                AdvanceRestartedGraphsTo(target, restartedGraphs);
+            else
+                _activeSystem.CurrentTime = target;
+
+            if (_boneTransformSampler != null)
+                ApplyBoneTransforms((name, hash) => _boneTransformSampler(target, name, hash));
+            else if (_boneTransformProvider != null)
+                ApplyBoneTransforms(_boneTransformProvider);
+            KillGraphsAt(target);
+        }
+
+        private bool IsContinuousIdleGraph(VfxPlaybackGraphRuntime graph)
+            => _graphAttachments.TryGetValue(graph, out GraphAttachmentInfo attachment) &&
+               attachment.IsIdleEffect &&
+               !attachment.WasKilledByClipEvent &&
+               !graph.IsStopped;
+
+        private bool HasContinuousIdleEffect()
+            => _graphs.Any(IsContinuousIdleGraph);
+
         private void ResetSimulationToStart()
         {
             _lastRigOrigin = null;
             foreach (VfxPlaybackGraphRuntime graph in _graphs) graph.Reset();
-            foreach (var attachment in _graphAttachments.Values) attachment.HasBoneTransform = false;
+            foreach (var attachment in _graphAttachments.Values)
+            {
+                attachment.HasBoneTransform = false;
+                attachment.WasKilledByClipEvent = false;
+            }
             _activeSystem.CurrentTime = 0;
             ApplyRigTransform();
             ApplySpellTransforms(0d);

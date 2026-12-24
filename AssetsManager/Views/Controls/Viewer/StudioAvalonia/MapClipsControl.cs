@@ -396,7 +396,7 @@ namespace AssetsManager.Views.Controls.Viewer
                         _model.ActiveLoopStart,
                         _model.ActiveLoopDuration,
                         _model.TotalDuration);
-                    _vfxRenderer?.Seek(next);
+                    _vfxRenderer?.LoopTo(next);
                     _vfxRenderer?.Play();
                 }
                 else if (next >= _model.TotalDuration)

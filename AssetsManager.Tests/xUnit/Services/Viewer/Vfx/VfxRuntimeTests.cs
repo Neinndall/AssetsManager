@@ -6275,6 +6275,54 @@ namespace AssetsManager.Tests.xUnit.Services.Viewer.Vfx
             }
         }
 
+        [Fact]
+        public void TrailBirthAndEmitterScrollStayContinuousAcrossWrapBoundaryWithoutUvSeam()
+        {
+            VfxEmitterDefinition definition = CreateEmitter(new Vector3(45f, 75f, 0f), VfxEmitterRenderState.Default) with
+            {
+                Name = "Temp_Trail5",
+                Rate = VfxCurveF.Const(100f),
+                ParticleLifetime = VfxCurveF.Const(0.08f),
+                IsSingleParticle = false,
+                IsMeshPrimitive = false,
+                PrimitiveKind = VfxPrimitiveKind.ArbitraryTrail,
+                Trail = new VfxTrailDefinition(VfxCurve3.Const(Vector3.Zero), 0, 1, 0, 300f),
+                BirthVelocity = VfxCurve3.Const(new Vector3(-500f, 100f, 0f)),
+                UvScrollRate = new Vector2(-2.8f, 0f),
+                BirthUvScrollRateCurve = VfxCurve2.Const(new Vector2(-2.8f, 0f)),
+                EmitterUvScrollRate = new Vector2(0.4f, 0f),
+                TexDiv = Vector2.One
+            };
+            var system = new VfxSystemDefinition(0xDE0BB1CDu, "Lux_Skin07_I_wings", "Effects/LuxFireWings", new[] { definition });
+            var runtime = new VfxPlaybackRuntime(1337);
+            runtime.SetSystem(system, Vector3.Zero);
+            var geometry = new VfxTrailGeometry();
+
+            // Step across multiple emitter scroll phases including wrap boundaries.
+            for (int step = 0; step < 30; step++)
+            {
+                runtime.Update(0.01f);
+                VfxPlaybackRuntime.EmitterState state = Assert.Single(runtime.Emitters);
+                if (state.InstanceCount < 3) continue;
+
+                int vertices = geometry.Build(state, Vector3.UnitZ);
+                Assert.True(vertices >= 12);
+
+                int stride = VfxTrailGeometry.VertexStride;
+                int segments = vertices / 6;
+                for (int seg = 0; seg < segments; seg++)
+                {
+                    // Each segment connects point (held-1) [v-2] to point (held) [v].
+                    float uCurrent = geometry.Vertices[(seg * 6 + 0) * stride];
+                    float uPrevious = geometry.Vertices[(seg * 6 + 1) * stride];
+                    float delta = MathF.Abs(uCurrent - uPrevious);
+                    Assert.True(
+                        delta < 0.2f,
+                        $"UV wrap seam at step {step}, segment {seg}: previous u={uPrevious:F4}, current u={uCurrent:F4}, delta={delta:F4}");
+                }
+            }
+        }
+
         private static VfxEmitterDefinition CreateEmitter(Vector3 birthScale, VfxEmitterRenderState renderState)
             => new(
                 Name: "mesh",
