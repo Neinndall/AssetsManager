@@ -374,6 +374,9 @@ namespace AssetsManager.Views.Controls.Viewer
                 TryPlayPendingSpell();
                 return;
             }
+            _championModelCancellation?.Cancel();
+            var operation = new System.Threading.CancellationTokenSource();
+            _championModelCancellation = operation;
             int generation = ++_championLoadGeneration;
             var bundle = _activeBundle;
             try
@@ -383,8 +386,12 @@ namespace AssetsManager.Views.Controls.Viewer
                 {
                     var (loaded, sknPath) = await SknLoadingService.LoadStudioModelAsync(
                         skin, bundle, null, VfxLoadingService, searchDir,
-                        System.Threading.CancellationToken.None);
-                    if (generation != _championLoadGeneration || !ReferenceEquals(bundle, _activeBundle) || _isCleanedUp)
+                        operation.Token);
+                    operation.Token.ThrowIfCancellationRequested();
+                    if (generation != _championLoadGeneration ||
+                        !ReferenceEquals(operation, _championModelCancellation) ||
+                        !ReferenceEquals(bundle, _activeBundle) ||
+                        _isCleanedUp)
                     {
                         loaded?.Dispose();
                         return;
@@ -397,10 +404,17 @@ namespace AssetsManager.Views.Controls.Viewer
                 }
                 _model.HasChampionMesh = false;
             }
+            catch (OperationCanceledException) { }
             catch (Exception ex)
             {
                 LogService?.LogDebug($"Champion mesh not loaded: {ex.Message}");
                 _model.HasChampionMesh = false;
+            }
+            finally
+            {
+                if (ReferenceEquals(_championModelCancellation, operation))
+                    _championModelCancellation = null;
+                operation.Dispose();
             }
         }
 
@@ -419,6 +433,8 @@ namespace AssetsManager.Views.Controls.Viewer
             uint formPathHash = 0,
             float? formSkinScale = null)
         {
+            _championModelCancellation?.Cancel();
+            _championModelCancellation = null;
             var oldModel = _championModel;
             _championModel = loaded;
             _championBundle = bundle;

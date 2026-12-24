@@ -76,6 +76,7 @@ namespace AssetsManager.Views.Controls.Viewer
         private int _championLoadGeneration;
         private System.Threading.CancellationTokenSource _scanCancellation;
         private System.Threading.CancellationTokenSource _binCancellation;
+        private System.Threading.CancellationTokenSource _championModelCancellation;
         private System.Threading.CancellationTokenSource _mapCancellation;
         private System.Threading.CancellationTokenSource _mapLayerCancellation;
         private System.Threading.CancellationTokenSource _mapClipCancellation;
@@ -110,10 +111,12 @@ namespace AssetsManager.Views.Controls.Viewer
         private bool _mapVisibilityDirty;
         private bool _mapLightingDirty;
         private bool _mapTexturesDirty;
+        private MapPath _mapLookOverrideOwner;
         private MapSunPreviewOverride? _mapSunPreviewOverride;
         private bool _hasMapPostEffectsOverride;
         private MapPostEffectsData _mapPostEffectsOverride;
         private MapSsaoPreviewOverride? _mapSsaoPreviewOverride;
+        private Func<string, uint, Matrix4x4?> _mapClipPoseBoneTransformProvider;
         private bool _isUpdatingMapPreviewControls;
         private bool _isSwitchingWorkspaceTab;
         private StudioWorkspaceTab _pendingWorkspaceRestoreTab;

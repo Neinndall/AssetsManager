@@ -42,9 +42,25 @@ namespace AssetsManager.Views.Controls.Viewer
             }
         }
 
+        private void ResetMapPreviewOverrides()
+        {
+            _mapLookOverrideOwner = null;
+            _mapSunPreviewOverride = null;
+            _hasMapPostEffectsOverride = false;
+            _mapPostEffectsOverride = null;
+            _mapSsaoPreviewOverride = null;
+        }
+
+        private void ClearMapOverrideOwnerIfUnused()
+        {
+            if (!_mapSunPreviewOverride.HasValue && !_hasMapPostEffectsOverride && !_mapSsaoPreviewOverride.HasValue)
+                _mapLookOverrideOwner = null;
+        }
+
         internal void MapSunReset_Click(object sender, RoutedEventArgs e)
         {
             _mapSunPreviewOverride = null;
+            ClearMapOverrideOwnerIfUnused();
             SyncMapPreviewControls();
             MarkMapLightingDirty();
         }
@@ -54,6 +70,7 @@ namespace AssetsManager.Views.Controls.Viewer
             _hasMapPostEffectsOverride = false;
             _mapPostEffectsOverride = null;
             _mapSsaoPreviewOverride = null;
+            ClearMapOverrideOwnerIfUnused();
             SyncMapPreviewControls();
             MarkMapLightingDirty();
         }
@@ -69,6 +86,7 @@ namespace AssetsManager.Views.Controls.Viewer
             if (_isUpdatingMapPreviewControls || _mapSceneRuntime == null || StudioInspectorView.MapSsaoQualityCombo == null)
                 return;
 
+            _mapLookOverrideOwner = _mapSceneRuntime.Scene.Source?.Map;
             _mapSsaoPreviewOverride = new MapSsaoPreviewOverride(
                 StudioInspectorView.MapSsaoEnabledCheck.IsChecked == true,
                 new MapSsaoData(
@@ -93,6 +111,7 @@ namespace AssetsManager.Views.Controls.Viewer
             if (!TryParseMapPreviewColor(StudioInspectorView.MapHeightFogColorTextBox.Text, out Vector4 heightColor))
                 heightColor = Vector4.UnitW;
 
+            _mapLookOverrideOwner = _mapSceneRuntime.Scene.Source?.Map;
             _hasMapPostEffectsOverride = true;
             _mapPostEffectsOverride = new MapPostEffectsData(
                 new MapFogData(
@@ -129,6 +148,7 @@ namespace AssetsManager.Views.Controls.Viewer
             if (!TryParseMapPreviewColor(StudioInspectorView.MapSunGroundColorTextBox.Text, out Vector4 ground))
                 ground = new Vector4(0.1f, 0.1f, 0.1f, 1f);
 
+            _mapLookOverrideOwner = _mapSceneRuntime.Scene.Source?.Map;
             _mapSunPreviewOverride = new MapSunPreviewOverride(
                 MapPreviewSemantics.SunDirection(
                     (float)StudioInspectorView.MapSunAzimuthSlider.Value,

@@ -113,6 +113,9 @@ namespace AssetsManager.Services.Viewer.Semantics
                 ? previewOverride.Value.Enabled ? previewOverride.Value.Settings : null
                 : authored;
 
+        internal static bool ShouldResetPreviewOverrides(MapPath previousMap, MapPath nextMap) =>
+            previousMap != null && (nextMap == null || !previousMap.Equals(nextMap));
+
         internal static (float Azimuth, float Elevation) SunAngles(Vector3 direction)
         {
             Vector3 unit = NormalizeOrDefault(direction);

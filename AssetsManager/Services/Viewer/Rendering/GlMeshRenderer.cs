@@ -487,6 +487,9 @@ namespace AssetsManager.Services.Viewer.Rendering
         /// <summary>The frame's glow, which other renderers of the same viewport (map characters) add to.</summary>
         internal GameShaderBloom Bloom => _bloom;
 
+        internal static GameMaterialState ResolvePartGameState(SceneModel model, ModelPart part) =>
+            (model?.GameState ?? GameMaterialState.Resting) with { Gear = part?.EquippedGearIndex ?? -1 };
+
         private bool TryDrawProgramPass(
             SceneModel model,
             PartDraw draw,
@@ -506,7 +509,7 @@ namespace AssetsManager.Services.Viewer.Rendering
                     in gameFrame,
                     path => _resources.ResolveProgramTexture(part, resources, path),
                     model.SelfIllumination,
-                    model.GameState is { } game ? game with { Gear = part.EquippedGearIndex } : part.EquippedGearIndex,
+                    ResolvePartGameState(model, part),
                     hasColors: resources.ColorVbo != 0))
             {
                 return false;
@@ -539,8 +542,12 @@ namespace AssetsManager.Services.Viewer.Rendering
                     ConfigureSkinIndexAttribute(resources, integer: true);
                     if (_gameShaderRuntime.TryBindSkinned(outline.Material, 0, world, gamePalette,
                         resources.TangentVbo != 0, in frame, texture, model.SelfIllumination,
+                        ResolvePartGameState(model, part),
                         hasColors: resources.ColorVbo != 0))
                     {
+                        _gl.FrontFace(world.GetDeterminant() < 0f
+                            ? FrontFaceDirection.CW
+                            : FrontFaceDirection.Ccw);
                         _gameShaderRuntime.DrawBoundPass(_drawElements, resources.IndexCount, IntPtr.Zero);
                         _gameShaderRuntime.ResetBindings();
                         continue;

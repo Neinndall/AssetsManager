@@ -32,7 +32,7 @@ namespace AssetsManager.Views.Controls.Viewer
                 return;
 
             _mapCancellation?.Cancel();
-            _mapCancellation?.Dispose();
+            _mapCancellation = null;
             ClearPendingMapTextureUpdates();
             var operation = new System.Threading.CancellationTokenSource();
             _mapCancellation = operation;
@@ -62,6 +62,8 @@ namespace AssetsManager.Views.Controls.Viewer
                 _mapClipCancellation?.Cancel();
                 ClearMapCharacterClipPreview();
                 MapSceneRuntime previous = _mapSceneRuntime;
+                if (MapPreviewSemantics.ShouldResetPreviewOverrides(_mapLookOverrideOwner, source.Map))
+                    ResetMapPreviewOverrides();
                 _mapSceneRuntime = staged;
                 _mapSceneIsCharacterBackdrop = asCharacterBackdrop;
                 if (source.ProjectRoot != null && _projectFolders.TryGetValue(source.ProjectRoot, out ProjectFolderCatalog folder) &&

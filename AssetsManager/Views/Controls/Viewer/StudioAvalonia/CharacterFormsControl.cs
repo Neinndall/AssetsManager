@@ -133,7 +133,7 @@ namespace AssetsManager.Views.Controls.Viewer
                 else if (selected?.IsBindPose == true)
                     ConfigureBindPoseEffects();
             }
-            UpdatePersistentEffectState();
+            UpdateChampionGameState();
             StudioViewportView.OpenTkControl?.RequestRender();
         }
 
@@ -161,6 +161,8 @@ namespace AssetsManager.Views.Controls.Viewer
         private async Task LoadCharacterFormModelAsync(
             CharacterFormDefinition form, uint formPathHash, string sknPath, int formGeneration)
         {
+            _championModelCancellation?.Cancel();
+            _championModelCancellation = null;
             int generation = ++_championLoadGeneration;
             var bundle = _championBundle;
             string searchDir = _championSearchDir;
@@ -192,6 +194,8 @@ namespace AssetsManager.Views.Controls.Viewer
                     _ = PlaySelectedSpellAsync(_model.SelectedSpell);
                 else if (_model.SelectedAnimation is { IsBindPose: false } animation)
                     _ = PlaySelectedAnimationAsync(animation);
+                else if (_model.SelectedAnimation?.IsBindPose == true)
+                    ConfigureBindPoseEffects();
                 StudioViewportView.OpenTkControl?.RequestRender();
             }
             catch (Exception ex)

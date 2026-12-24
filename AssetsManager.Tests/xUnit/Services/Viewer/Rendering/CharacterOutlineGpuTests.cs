@@ -144,4 +144,22 @@ public sealed class CharacterOutlineGpuTests
     {
         for (int channel = 0; channel < 3; channel++) Assert.InRange(Math.Abs(pixel[channel] - rgb[channel]), 0, 1);
     }
+
+    [Fact]
+    public void ResolvePartGameStateCombinesModelBuffsWithPartEquippedGear()
+    {
+        var part = new ModelPart("Body", null) { EquippedGearIndex = 2 };
+        var model = new SceneModel
+        {
+            GameState = GameMaterialState.Preview(new[] { "AatroxR" }, null, null)
+        };
+
+        GameMaterialState resolved = GlMeshRenderer.ResolvePartGameState(model, part);
+        Assert.Equal(2, resolved.Gear);
+        Assert.Contains("AatroxR", resolved.Buffs);
+
+        GameMaterialState withoutModelState = GlMeshRenderer.ResolvePartGameState(new SceneModel(), part);
+        Assert.Equal(2, withoutModelState.Gear);
+        Assert.Empty(withoutModelState.Buffs);
+    }
 }

@@ -163,7 +163,8 @@ namespace AssetsManager.Views.Controls.Viewer
             _startNextPreviewTime = 0;
             ClearWorkspaceTabs();
             CancelMapLoadAndClearScene();
-            _mapClipCancellation?.Dispose();
+            ResetMapPreviewOverrides();
+            _mapClipCancellation?.Cancel();
             _mapClipCancellation = null;
             ClearLoadedSkinState();
             _standaloneRunMemory.Clear();

@@ -179,8 +179,9 @@ namespace AssetsManager.Views.Controls.Viewer
             _pendingSystemAdoption = null;
             _bindPoseReturnAnimation = null;
             _binCancellation?.Cancel();
+            _championModelCancellation?.Cancel();
+            _championModelCancellation = null;
             _animationClipCancellation?.Cancel();
-            _animationClipCancellation?.Dispose();
             _animationClipCancellation = null;
             _model.IsPlaying = false;
             _vfxRenderer?.Pause();

@@ -7,6 +7,10 @@ Bug Fixes
   - 3D Studio / Transparent UHD snapshots keep a transparent background instead of saving the checkerboard pattern.
   - 3D Studio / Exiting Studio or switching views releases graphics memory properly, including active visual effects and map depth buffers.
   - 3D Studio / Switching between characters in a multi-character scene keeps attached visual effects running smoothly without resetting them.
+  - 3D Studio / Character outlines rendered with game shaders now follow the active form and game state conditions, including mirrored models.
+  - 3D Studio / Switching to a character form that reloads the model now updates idle effects and active state indicators reliably.
+  - 3D Studio / Custom map sun, fog, post-processing and ambient occlusion overrides reset when switching to another map or closing the project.
+  - 3D Studio / Rapidly switching skins, clips or maps no longer triggers cancellation errors or wastes work loading superseded character models.
 
 >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
 

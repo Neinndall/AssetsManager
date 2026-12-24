@@ -310,6 +310,7 @@ namespace AssetsManager.Views.Controls.Viewer
 
             RunReleaseStep("Studio folder scan cancellation", () => _scanCancellation?.Cancel());
             RunReleaseStep("VFX BIN load cancellation", () => _binCancellation?.Cancel());
+            RunReleaseStep("Champion model load cancellation", () => _championModelCancellation?.Cancel());
             RunReleaseStep("MAP scene load cancellation", () => _mapCancellation?.Cancel());
             RunReleaseStep("MAP visibility load cancellation", () => _mapLayerCancellation?.Cancel());
             RunReleaseStep("MAP clip load cancellation", () => _mapClipCancellation?.Cancel());
@@ -369,6 +370,8 @@ namespace AssetsManager.Views.Controls.Viewer
             _activeBundle = null;
             _championBundle = null;
             _championPoseBoneTransformProvider = null;
+            _mapClipPoseBoneTransformProvider = null;
+            ResetMapPreviewOverrides();
             ClearCharacterFormState();
             _pendingSystem = null;
             _inspectedSystem = null;

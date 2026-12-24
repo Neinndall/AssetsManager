@@ -26,7 +26,7 @@ namespace AssetsManager.Views.Controls.Viewer
                 return;
 
             _mapClipCancellation?.Cancel();
-            _mapClipCancellation?.Dispose();
+            _mapClipCancellation = null;
             var operation = new System.Threading.CancellationTokenSource();
             _mapClipCancellation = operation;
             MapSceneRuntime scene = _mapSceneRuntime;
@@ -351,14 +351,17 @@ namespace AssetsManager.Views.Controls.Viewer
 
             _vfxRenderer.SetOwnerSkinningMatrices(
                 _activeMapCharacterGroup.Animation.PreparedClipSkinningMatrices(_activeMapCharacterClip));
-            _vfxRenderer.UpdateBoneTransforms((boneName, boneHash) =>
+            _mapClipPoseBoneTransformProvider ??= (boneName, boneHash) =>
+                _activeMapCharacterGroup?.Animation != null &&
+                _activeMapCharacterClip != null &&
                 _activeMapCharacterGroup.Animation.TryGetPreparedClipBoneTransform(
                     _activeMapCharacterClip,
                     boneName,
                     boneHash,
                     out Matrix4x4 transform)
                     ? transform
-                    : null);
+                    : null;
+            _vfxRenderer.UpdateBoneTransforms(_mapClipPoseBoneTransformProvider);
         }
 
         private bool HasSelectedMapClipReady() =>

@@ -107,6 +107,19 @@ namespace AssetsManager.Tests.xUnit.Services.Viewer.Map
                 MapPreviewSemantics.EffectivePostEffects(authored, MapPreviewSemantics.NoPostEffects, true));
         }
 
+        [Fact]
+        public void PreviewOverridesResetWhenSwitchingMapsOrClosingProjectAndStayForSameMap()
+        {
+            MapPath map11 = MapPath.FromEntryPath("Maps/MapGeometry/Map11/Base_SRX");
+            MapPath map11Same = MapPath.FromEntryPath("maps/mapgeometry/map11/base_srx");
+            MapPath map12 = MapPath.FromEntryPath("Maps/MapGeometry/Map12/Base");
+
+            Assert.False(MapPreviewSemantics.ShouldResetPreviewOverrides(null, map11));
+            Assert.False(MapPreviewSemantics.ShouldResetPreviewOverrides(map11, map11Same));
+            Assert.True(MapPreviewSemantics.ShouldResetPreviewOverrides(map11, map12));
+            Assert.True(MapPreviewSemantics.ShouldResetPreviewOverrides(map11, null));
+        }
+
         private static MapSunData Sun(float intensity, float skyScale) => new(
             new Vector3(-0.25f, 0.75f, -0.05f),
             Vector4.One,
