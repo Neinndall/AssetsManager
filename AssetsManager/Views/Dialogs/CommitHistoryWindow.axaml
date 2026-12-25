@@ -73,7 +73,7 @@
                   <ItemsControl ItemsSource="{Binding Commits}">
                     <ItemsControl.ItemTemplate>
                       <DataTemplate x:DataType="models:GitHubCommit">
-                        <Grid ColumnDefinitions="28,*,Auto" Margin="0,0,0,16">
+                        <Grid ColumnDefinitions="28,*,104" Margin="0,0,0,16">
                           <!-- Connection Dot -->
                           <Border Grid.Column="0"
                                   Width="9" Height="9"
@@ -154,8 +154,10 @@
                                     IsVisible="{Binding HasDirectAsset}"
                                     Tag="{Binding}"
                                     Click="BtnDownload_Click"
-                                    Padding="12,6">
-                              <StackPanel Orientation="Horizontal" Spacing="6">
+                                    HorizontalAlignment="Stretch"
+                                    HorizontalContentAlignment="Center"
+                                    Padding="10,6">
+                              <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
                                 <icons:MaterialIcon Kind="CloudDownloadOutline" Width="15" Height="15" Foreground="#FFFFFF" />
                                 <TextBlock Text="Install" FontSize="11.5" FontWeight="SemiBold" VerticalAlignment="Center" />
                               </StackPanel>
@@ -167,8 +169,10 @@
                                     Tag="{Binding}"
                                     Click="BtnDownload_Click"
                                     ToolTip.Tip="Install inherited build artifact"
-                                    Padding="11,6">
-                              <StackPanel Orientation="Horizontal" Spacing="6">
+                                    HorizontalAlignment="Stretch"
+                                    HorizontalContentAlignment="Center"
+                                    Padding="10,6">
+                              <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
                                 <icons:MaterialIcon Kind="PackageVariantClosed" Width="14" Height="14" Foreground="#38BDF8" />
                                 <TextBlock Text="{Binding ParentBuildSha}" FontFamily="Cascadia Code, Consolas, monospace" FontSize="11" FontWeight="Bold" Foreground="#38BDF8" VerticalAlignment="Center" />
                               </StackPanel>
@@ -180,9 +184,10 @@
                                     BorderBrush="#1C2433"
                                     BorderThickness="1"
                                     CornerRadius="6"
-                                    Padding="11,6"
+                                    HorizontalAlignment="Stretch"
+                                    Padding="10,6"
                                     Opacity="0.6">
-                              <StackPanel Orientation="Horizontal" Spacing="6">
+                              <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
                                 <icons:MaterialIcon Kind="CloudOffOutline" Width="14" Height="14" Foreground="#64748B" />
                                 <TextBlock Text="No Build" FontSize="11" FontWeight="SemiBold" Foreground="#64748B" VerticalAlignment="Center" />
                               </StackPanel>

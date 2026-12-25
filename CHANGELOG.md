@@ -19,6 +19,7 @@ Bug Fixes
   - 3D Studio / Project file browser releases preview and thumbnail bitmaps cleanly and avoids cancellation errors during rapid folder or selection changes.
   - Comparison Results / Retry Failed now keeps each item's original RAW or Smart export mode, Shift+Click selects card ranges in Results, search typing is debounced, and closing the window while thumbnails load no longer triggers disposal errors.
   - Comparison Results / Removed asset cards in Results now show their previous file size instead of N/A.
+  - Commit History / Commit cards and right-side action buttons now share a uniform width and alignment across all rows.
 
 >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
 
