@@ -66,6 +66,7 @@ namespace AssetsManager.Views.Models.Dialogs.Controls
         public string FileName => Diff.FileName;
         public string DisplayPath => Diff.DisplayPath;
         public string NewSizeString => Diff.NewSizeString;
+        public string DisplaySizeString => Diff.Type == ChunkDiffType.Removed ? Diff.OldSizeString : Diff.NewSizeString;
         public string ErrorMessage => _result?.ErrorMessage;
         public string OutputPath => _result?.OutputPath;
 

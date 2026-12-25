@@ -128,7 +128,7 @@
                             <icons:MaterialIcon Kind="CogOutline" Width="10" Height="10" Foreground="#64748B" VerticalAlignment="Center" />
                             <TextBlock Text="{Binding ModeText}" FontSize="9.5" Foreground="#94A3B8" VerticalAlignment="Center" />
                             <TextBlock Text="·" FontSize="9.5" Foreground="#64748B" VerticalAlignment="Center" />
-                            <TextBlock Text="{Binding NewSizeString}" FontSize="9.5" Foreground="#94A3B8" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding DisplaySizeString}" FontSize="9.5" Foreground="#94A3B8" VerticalAlignment="Center" />
                           </StackPanel>
                         </StackPanel>
                       </Border>
